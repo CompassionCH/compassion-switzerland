@@ -696,6 +696,10 @@ class PartnerCommunication(models.Model):
         :return dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
+        module = "partner_communication_switzerland."
+        # The engagement is ending: nothing left to pay (T3740).
+        if self.config_id == self.env.ref(module + "cc_call_to_continue_no_rule"):
+            return {}
         account_payment_mode_obj = self.env["account.payment.mode"].with_context(
             lang="en_US"
         )
@@ -715,10 +719,12 @@ class PartnerCommunication(models.Model):
                 ("sds_state", "in", ["active", "sub_waiting", "sub", "sub_accept"]),
             ]
         )
-        # The welcome of a limited-time Compassion Communities engagement only
-        # carries its own slip, as it is paid separately (T3716).
-        if self.config_id == self.env.ref(
-            "partner_communication_switzerland.cc_welcome_rule"
+        # Communications about a limited-time Compassion Communities engagement
+        # only carry its own slip, as it is paid separately (T3716, T3740).
+        if self.config_id in (
+            self.env.ref(module + "cc_welcome_rule")
+            | self.env.ref(module + "cc_call_to_continue_rule")
+            | self.env.ref(module + "cc_call_to_continue_yes_rule")
         ):
             limited_cc = self.get_objects().filtered(lambda c: c.end_date)
             if limited_cc:
