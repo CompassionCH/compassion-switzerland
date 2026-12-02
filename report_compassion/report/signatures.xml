@@ -1,4 +1,4 @@
-<odoo noupdate="1">
+<odoo>
 <!-- This template is used to generate the signature of the user in the email template.
      It is a copy from the gmail signatures of the team
 
@@ -75,7 +75,7 @@
                                                                              style="display: block; width: 14px; height: 14px; border: 0;"/>
                                                                     </td>
                                                                     <td style="margin: 0.1px; padding: 0px; font-style: normal; font-variant: normal; font-size-adjust: none; font-language-override: normal; font-kerning: auto; font-optical-sizing: auto; font-feature-settings: normal; font-variation-settings: normal; font-stretch: normal; font-size: 13.1px; line-height: 16.5px; font-family: Arial;">
-                                                                        <a href="https://img.newoldstamp.com/r/539418/e?id=1"
+                                                                        <a href="mailto:info@compassion.ch"
                                                                            target="_blank"
                                                                            style="color: rgb(0, 0, 0); font-style: normal; font-variant: normal; font-size-adjust: none; font-language-override: normal; font-kerning: auto; font-optical-sizing: auto; font-feature-settings: normal; font-variation-settings: normal; font-stretch: normal; font-size: 13px; line-height: normal; font-family: Arial;">
                                                                             info@compassion.ch</a>
