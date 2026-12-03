@@ -56,14 +56,37 @@
                 FROM res_partner p
                 JOIN recurring_contract c ON c.partner_id = p.id
                     OR c.correspondent_id = p.id
-                WHERE p.number_sponsorships = 0
-                  AND c.child_id IS NOT NULL
+                WHERE c.child_id IS NOT NULL
                   AND c.state = 'terminated'
                   AND NOT EXISTS (
                     SELECT 1
                     FROM recurring_contract rc
                     WHERE rc.partner_id = p.id
                       AND rc.state IN ('draft', 'waiting', 'active')
+                  )
+                  AND p.id NOT IN (
+                    SELECT sc.partner_id
+                    FROM recurring_contract sc
+                    WHERE sc.child_id IS NOT NULL
+                      AND sc.activation_date IS NOT NULL
+                      AND sc.state NOT IN ('cancelled', 'terminated')
+                      AND sc.partner_id IS NOT NULL
+                    UNION
+                    SELECT sc.correspondent_id
+                    FROM recurring_contract sc
+                    WHERE sc.child_id IS NOT NULL
+                      AND sc.activation_date IS NOT NULL
+                      AND sc.state NOT IN ('cancelled', 'terminated')
+                      AND sc.correspondent_id IS NOT NULL
+                    UNION
+                    SELECT m.church_id
+                    FROM res_partner m
+                    JOIN recurring_contract sc
+                      ON m.id IN (sc.partner_id, sc.correspondent_id)
+                    WHERE m.church_id IS NOT NULL
+                      AND sc.child_id IS NOT NULL
+                      AND sc.activation_date IS NOT NULL
+                      AND sc.state NOT IN ('cancelled', 'terminated')
                   );
             </field>
         </record>
