@@ -22,8 +22,14 @@ class PartnerCategory(models.Model):
                         split=80,
                     )
             tag_added = new_partners - old_partners
-            prayer = self.env.ref("partner_compassion.res_partner_category_prayer")
-            prayer_engagement = self.env.ref("partner_compassion.engagement_pray")
+            # The module's data creates tags before the Prayer tag exists.
+            prayer = self.env.ref(
+                "partner_compassion.res_partner_category_prayer",
+                raise_if_not_found=False,
+            )
+            is_prayer = bool(prayer) and prayer in self
+            if is_prayer:
+                prayer_engagement = self.env.ref("partner_compassion.engagement_pray")
             if tag_added:
                 contacts = tag_added.mapped("mass_mailing_contact_ids")
                 if contacts:
@@ -34,11 +40,11 @@ class PartnerCategory(models.Model):
                         channel="root.mailchimp",
                         split=80,
                     )
-                if prayer in self:
+                if is_prayer:
                     for partner in tag_added:
                         partner.engagement_ids += prayer_engagement
             if tag_removed:
-                if prayer in self:
+                if is_prayer:
                     for partner in tag_removed:
                         partner.engagement_ids -= prayer_engagement
         return True
