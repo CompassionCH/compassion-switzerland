@@ -28,7 +28,7 @@
         <field name="name">Download photos (ZIP)</field>
         <field name="model_id" ref="partner_communication.model_partner_communication_job"/>
         <field name="binding_model_id" ref="partner_communication.model_partner_communication_job"/>
-        <field name="binding_view_types">list,form</field>
+        <field name="binding_view_types">form</field>
         <field name="state">code</field>
         <field name="code">action = records.action_download_photos_zip()</field>
     </record>
