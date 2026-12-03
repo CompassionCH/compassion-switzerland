@@ -575,6 +575,8 @@ class ResPartner(models.Model):
             {
                 "partner_id": self.id,
                 "config_id": config.id,
+                # T3741 reset links must never go by SMS
+                "send_mode": "digital",
                 "auto_send": False,
             }
         )
