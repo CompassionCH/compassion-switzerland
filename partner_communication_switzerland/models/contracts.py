@@ -79,7 +79,7 @@ class RecurringContract(models.Model):
         if pl_sponsorships:
             return pl_sponsorships._get_payment_type_attachment_string_pl()
         payment_mode = (
-            self.with_context(lang="en_US").mapped("payment_mode_id")[:1].name
+            self.with_context(lang="en_US").mapped("payment_mode_id")[:1].name or ""
         )
         if payment_mode == "Permanent Order":
             total_paid = self.mapped("group_id.contract_ids").filtered(
