@@ -7,5 +7,8 @@
     name="sponsorship_url"
   >/parrainages/parrainer-un-enfant</field>
         <field name="host">compassion.ch</field>
+        <!-- Placeholders: set the real WordPress credentials in the settings. -->
+        <field name="user">to-configure</field>
+        <field name="password">to-configure</field>
     </record>
 </odoo>
