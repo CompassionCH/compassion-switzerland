@@ -218,27 +218,6 @@
       >get_sponsorship_payment_slip_attachments</field>
         </record>
         <record
-      id="config_onboarding_sponsorship_confirmation_not_read"
-      model="partner.communication.config"
-    >
-            <field
-        name="name"
-      >Sponsorship Onboarding - Welcome and payment information by paper (email not read)</field>
-            <field name="send_mode">physical</field>
-            <field
-        name="email_template_id"
-        ref="mail_onboarding_sponsorship_confirmation_not_read"
-      />
-            <field
-        name="report_id"
-        ref="report_compassion.report_partner_communication"
-      />
-            <field name="model_id" ref="model_recurring_contract" />
-            <field
-        name="attachments_function"
-      >get_sponsorship_payment_slip_attachments</field>
-        </record>
-        <record
       id="config_onboarding_step1"
       model="partner.communication.config"
     >

@@ -14,7 +14,7 @@ child_accord_x_fr,accord_x,fr_CH,Child,"",x,"",x
 child_accord_s_fr,accord_s,fr_CH,Child,"",s,"",s
 child_this_child_fr,this child,fr_CH,Child,cet enfant,ces enfants,cet enfant,ces enfants
 child_the_child_fr,the child,fr_CH,Child,l'enfant,les enfants,l'enfant,les enfants
-child_each of_fr,each of,fr_CH,Child,"",chacun de ,"",chacun de
+child_each_of_fr,each of,fr_CH,Child,"",chacun de ,"",chacun de
 child_par_enfant_fr,per child,fr_CH,Child,"",par enfant ,"",par enfant
 child_ihn_de,ihn,de_DE,Child,ihn,sie,sie,sie
 child_ihm_de,ihm,de_DE,Child,ihm,ihnen,ihr,ihnen

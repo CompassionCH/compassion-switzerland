@@ -290,13 +290,6 @@
             <field name="model_id" ref="base.model_res_users" />
         </record>
 
-        <record
-      id="thankyou_letters.config_thankyou_summary"
-      model="partner.communication.config"
-    >
-            <field name="user_id" search="[('name', 'like', 'Maglo Rachel')]" />
-        </record>
-
         <record id="csp_1" model="partner.communication.config">
             <field name="name">CSP 1 - Welcome and payment</field>
             <field name="model_id" ref="model_recurring_contract" />
