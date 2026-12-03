@@ -206,6 +206,19 @@ class PartnerCommunication(models.Model):
             attachments = sponsorships.get_bvr_gift_attachment(family, background)
         return attachments
 
+    @api.model
+    def _get_yearly_gift_products(self):
+        """
+        Products of the 3 gift slips attached to the yearly communications:
+        birthday, family and project (center) gifts, in that order.
+        """
+        gift_types = (
+            self.env.ref("sponsorship_compassion.gift_type_birthday")
+            + self.env.ref("sponsorship_compassion.gift_type_family")
+            + self.env.ref("sponsorship_compassion.gift_type_project")
+        )
+        return gift_types.mapped("product_id.product_variant_id")
+
     def get_all_gift_bvr(self):
         """
         attach all 3 gifts slip with background for sending by e-mail
@@ -215,11 +228,7 @@ class PartnerCommunication(models.Model):
         attachments = dict()
         background = self.send_mode and "physical" not in self.send_mode
         sponsorships = self.get_objects()
-        all_gifts = (
-            self.env["sponsorship.gift.type"]
-            .search([], limit=3, order="id asc")
-            .mapped("product_id.product_variant_id")
-        )
+        all_gifts = self._get_yearly_gift_products()
         gifts_to = sponsorships[0].gift_partner_id
         if sponsorships and gifts_to == self.partner_id:
             attachments = sponsorships.filtered(
@@ -361,12 +370,7 @@ class PartnerCommunication(models.Model):
             if sponsorship.mapped(sponsorship.send_gifts_to) == self.partner_id:
                 pays_gift += sponsorship
         if pays_gift:
-            all_gifts = (
-                self.env["sponsorship.gift.type"]
-                .search([], limit=3, order="id asc")
-                .mapped("product_id.product_variant_id")
-            )
-            product_ids = all_gifts.ids
+            product_ids = self._get_yearly_gift_products().ids
             report_name = "report_compassion.2bvr_gift_sponsorship"
             data = {"doc_ids": pays_gift.ids, "product_ids": product_ids}
             pdf = self._get_pdf_from_data(
