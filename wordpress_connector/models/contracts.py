@@ -17,6 +17,8 @@ from markupsafe import Markup, escape
 from odoo import _, api, fields, models
 from odoo.tools import config, html2plaintext
 
+from .utm import find_utm
+
 _logger = logging.getLogger(__name__)
 
 # Mapping from Website form fields to res.partner fields in Odoo
@@ -263,14 +265,9 @@ class Contracts(models.Model):
 
         # Check origin
         internet = self.env.ref("utm.utm_medium_website")
-        u_source = self.env["utm.source"].search([("name", "=", utm_source)], limit=1)
-        u_campaign = self.env["utm.campaign"].search(
-            [("name", "=", utm_campaign)], limit=1
-        )
-        u_medium = (
-            self.env["utm.medium"].search([("name", "=", utm_medium)], limit=1)
-            or internet
-        )
+        u_source = find_utm(self.env, "utm.source", utm_source)
+        u_campaign = find_utm(self.env, "utm.campaign", utm_campaign)
+        u_medium = find_utm(self.env, "utm.medium", utm_medium) or internet
 
         # Create sponsorship values
         child = self.env["compassion.child"].search(
@@ -516,6 +513,7 @@ class Contracts(models.Model):
                 ref = f"M2M-{partner.ref or randint(1000, 9999)}"
                 custom_values.update(self._get_cc_form_values(partner, form_data))
 
+            ref = self._get_free_reference(ref)
             custom_values.update(
                 {
                     "partner_id": partner.id,
@@ -556,6 +554,21 @@ class Contracts(models.Model):
                 message_type="email",
             )
         return contract
+
+    def _get_free_reference(self, ref):
+        """A donor can sign up again (renewal, second engagement): suffix the
+        reference instead of failing on its unique constraint (T3727)."""
+        taken = (
+            self.with_context(active_test=False)
+            .search(["|", ("reference", "=", ref), ("reference", "=like", f"{ref}-%")])
+            .mapped("reference")
+        )
+        if not taken:
+            return ref
+        suffixes = [
+            int(r[len(ref) + 1 :]) for r in taken if r[len(ref) + 1 :].isdigit()
+        ]
+        return f"{ref}-{max(suffixes, default=1) + 1}"
 
     def _parse_wp_sponsorship_form(self, data_string):
         """
