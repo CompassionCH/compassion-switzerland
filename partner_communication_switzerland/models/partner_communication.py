@@ -19,13 +19,9 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.pdf import PdfReader, PdfWriter
 
 _logger = logging.getLogger(__name__)
-
-try:
-    from pypdf import PdfReader, PdfWriter
-except ImportError:
-    _logger.warning("Please install pypdf to download the photos of biennials")
 
 
 class PartnerCommunication(models.Model):
@@ -56,6 +52,7 @@ class PartnerCommunication(models.Model):
                     country = child.field_office_id.country_id
             job.child_country_id = country
 
+    @api.depends("config_id")
     def _compute_is_biennial(self):
         biennial = self.env.ref("partner_communication_compassion.biennial")
         for job in self:

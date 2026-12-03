@@ -11,12 +11,12 @@ from io import BytesIO
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from pypdf import PdfReader
 from reportlab.lib.units import mm
 from reportlab.pdfgen.canvas import Canvas
 
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools.pdf import PdfReader
 
 from .common import create_consigned_child
 
@@ -133,6 +133,7 @@ class TestBiennialPhotosZip(TransactionCase):
 
     def test_only_for_biennials(self):
         job = self._biennial(["ZZ9980001", "ZZ9980002"])
+        self.assertTrue(job.is_biennial)
         job.config_id = self.env.ref("partner_communication.default_communication")
         self.assertFalse(job.is_biennial)
         with self.assertRaises(UserError):
