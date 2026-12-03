@@ -80,6 +80,23 @@ Page: My Compassion 2 – New Sponsorship Thank You - no payment taken yet
     </div>
   </template>
 
+  <!-- Keep this template BEFORE my2_new_sponsorship_thank_you_page_pending_payment.
+       This id used to inherit my_compassion.my2_new_sponsorship_thank_you_page
+       with //div[hasclass('mx-4')], which no longer exists there. A database
+       that still holds that old arch fails validating the template below
+       unless this one is rewritten first. -->
+  <template
+    id="my2_new_sponsorship_thank_you_pending_payment"
+    inherit_id="my_compassion.my2_new_sponsorship_all_set"
+    name="New Sponsorship Thank You - Payment Still To Come (All set)"
+  >
+    <xpath expr="//div[hasclass('ns-aside-item')]" position="inside">
+      <t t-call="my_compassion_switzerland.my2_ch_pending_payment_notice">
+        <t t-set="notice_class" t-value="'w-100'" />
+      </t>
+    </xpath>
+  </template>
+
   <template
     id="my2_new_sponsorship_thank_you_page_pending_payment"
     inherit_id="my_compassion.my2_new_sponsorship_thank_you_page"
@@ -104,18 +121,6 @@ Page: My Compassion 2 – New Sponsorship Thank You - no payment taken yet
     <!-- The details form's left column: its desktop title block exists only
          in that branch. -->
     <xpath expr="//div[hasclass('ns-left-title')]" position="after">
-      <t t-call="my_compassion_switzerland.my2_ch_pending_payment_notice">
-        <t t-set="notice_class" t-value="'w-100'" />
-      </t>
-    </xpath>
-  </template>
-
-  <template
-    id="my2_new_sponsorship_thank_you_pending_payment"
-    inherit_id="my_compassion.my2_new_sponsorship_all_set"
-    name="New Sponsorship Thank You - Payment Still To Come (All set)"
-  >
-    <xpath expr="//div[hasclass('ns-aside-item')]" position="inside">
       <t t-call="my_compassion_switzerland.my2_ch_pending_payment_notice">
         <t t-set="notice_class" t-value="'w-100'" />
       </t>
