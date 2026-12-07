@@ -1,0 +1,17 @@
+// Core reserves at least 500px (600px on XL) for the actions of the control
+// panel and splits what remains equally between the breadcrumb and the pager.
+// On a form with a button box, the breadcrumb is squeezed to ~200px.
+// Let the button box take only what its buttons need and give the rest to the
+// breadcrumb. The number of buttons is limited in button_box.js.
+@media (min-width: 992px) {
+  .o_control_panel:has(.o-form-buttonbox) {
+    .o_control_panel_actions {
+      min-width: 0;
+    }
+
+    .o_control_panel_navigation {
+      // The pager has the bootstrap class flex-grow-1, which is !important.
+      flex-grow: 0 !important;
+    }
+  }
+}
