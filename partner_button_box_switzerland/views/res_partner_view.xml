@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Partner stat buttons, in the order they appear:
+         1. important buttons, kept where they are (communications, interaction
+            resume, sponsorships, donations, letters)
+         2. buttons hidden when their counter is 0
+         3. other buttons, pushed at the end so they fall in the "More" menu -->
+    <record id="view_partner_form_button_box" model="ir.ui.view">
+        <field name="name">res.partner.form.button.box.switzerland</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <!-- Applied after all other modules extending the button box -->
+        <field name="priority">9999</field>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='%(crm_phonecall.crm_case_categ_phone_incoming0)d']" position="attributes">
+                <attribute name="invisible">phonecall_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='%(crm_claim.crm_claim_category_claim0)d']" position="attributes">
+                <attribute name="invisible">claim_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='open_survival_sponsorships']" position="attributes">
+                <attribute name="invisible">survival_sponsorship_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_relations']" position="attributes">
+                <attribute name="invisible">relation_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='%(partner_segmentation.act_partner_survey_input)d']" position="attributes">
+                <attribute name="invisible">survey_input_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_opportunity']" position="attributes">
+                <attribute name="invisible">opportunity_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_sale_order']" position="attributes">
+                <attribute name="invisible">sale_order_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_tasks']" position="attributes">
+                <attribute name="invisible">task_count == 0</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_helpdesk_tickets']" position="attributes">
+                <attribute name="invisible">helpdesk_ticket_count == 0</attribute>
+            </xpath>
+            <div name="button_box" position="inside">
+                <xpath expr="//button[@name='%(crm_phonecall.crm_case_categ_phone_incoming0)d']" position="move"/>
+                <xpath expr="//button[@name='%(crm_claim.crm_claim_category_claim0)d']" position="move"/>
+                <xpath expr="//button[@name='open_survival_sponsorships']" position="move"/>
+                <xpath expr="//button[@name='action_view_relations']" position="move"/>
+                <xpath expr="//button[@name='%(partner_segmentation.act_partner_survey_input)d']" position="move"/>
+                <xpath expr="//button[@name='action_view_opportunity']" position="move"/>
+                <xpath expr="//button[@name='action_view_sale_order']" position="move"/>
+                <xpath expr="//button[@name='action_view_tasks']" position="move"/>
+                <xpath expr="//button[@name='action_view_helpdesk_tickets']" position="move"/>
+                <xpath expr="//button[@name='action_view_partner_invoices']" position="move"/>
+                <xpath expr="//button[@name='schedule_meeting']" position="move"/>
+                <xpath expr="//button[@name='open_sponsorship_report']" position="move"/>
+                <xpath expr="//button[@name='open_events']" position="move"/>
+                <xpath expr="//button[@name='%(account.res_partner_action_supplier_bills)d']" position="move"/>
+                <xpath expr="//button[@name='open_crowdfunding_project']" position="move"/>
+                <xpath expr="//button[@name='%(mail_tracking.action_view_mail_tracking_email)d']" position="move"/>
+                <xpath expr="//button[@name='%(mass_mailing.action_view_mass_mailing_contacts)d']" position="move"/>
+                <xpath expr="//button[@name='%(mass_mailing.mailing_trace_action)d']" position="move"/>
+                <xpath expr="//button[@name='forget_me']" position="move"/>
+                <xpath expr="//button[@name='action_event_view']" position="move"/>
+                <xpath expr="//button[@name='%(payment.action_payment_token)d']" position="move"/>
+                <xpath expr="//button[@name='action_open_employees']" position="move"/>
+                <xpath expr="(//button[@name='action_view_certifications'])[1]" position="move"/>
+                <xpath expr="(//button[@name='action_view_certifications'])[1]" position="move"/>
+            </div>
+        </field>
+    </record>
+</odoo>
