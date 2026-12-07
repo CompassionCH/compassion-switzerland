@@ -125,6 +125,7 @@ class TestStandingOrderPl(TransactionCase):
         self.assertEqual(values["account"], "16 1050 1214 1000 0090 8755 1132")
         self.assertEqual(values["amount"], 150.0)
         self.assertEqual(values["reference"], "2033880 - 359095")
+        self.assertEqual(values["title"], "darowizna, 2033880 - 359095")
         self.assertEqual(values["children"], self.child)
         self.assertTrue(base64.b64decode(values["qr_code"]).startswith(b"\x89PNG"))
 
@@ -133,6 +134,22 @@ class TestStandingOrderPl(TransactionCase):
             self.group.ref = ref
             values = self.job._get_standing_order_pl_values(self.sponsorship)
             self.assertEqual(values["reference"], self.sponsorship.reference)
+
+    def test_qr_code_has_the_transfer_title(self):
+        job_class = type(self.job)
+        with mock.patch.object(
+            job_class, "_get_zbp_qr_value", autospec=True, return_value="qr"
+        ) as qr_value:
+            self.job._get_standing_order_pl_values(self.sponsorship)
+        self.assertEqual(qr_value.call_args.args[-1], "darowizna, 2033880 - 359095")
+
+    def test_no_qr_code_for_a_title_too_long(self):
+        self.group.ref = "CON00001, CON00002, CON00003"
+        values = self.job._get_standing_order_pl_values(self.sponsorship)
+        self.assertEqual(values["title"], "darowizna, CON00001, CON00002, CON00003")
+        self.assertFalse(values["qr_code"])
+        pdf = self.job._get_standing_order_pl_attachments(self.sponsorship)
+        self.assertEqual(len(pdf), 1)
 
     def test_zbp_qr_value(self):
         value = self.job._get_zbp_qr_value(
@@ -187,6 +204,56 @@ class TestStandingOrderPl(TransactionCase):
             [v[0] for v in attachments.values()],
             ["partner_communication_switzerland.standing_order_pl"],
         )
+
+    def test_reminder_routes_polish_sponsorships(self):
+        """A payment reminder of a Polish sponsorship gets the standing order
+        details, not the Swiss slip, whose bank account the Polish company
+        cannot read."""
+        config = self.env["partner.communication.config"].search(
+            [("model", "=", "recurring.contract")], limit=1
+        )
+        job = self.env["partner.communication.job"].new(
+            {
+                "partner_id": self.sponsor.id,
+                "config_id": config.id,
+                "object_ids": str(self.sponsorship.id),
+            }
+        )
+        attachments = job.get_reminder_bvr()
+        self.assertEqual(
+            [v[0] for v in attachments.values()],
+            ["partner_communication_switzerland.standing_order_pl"],
+        )
+
+    def test_reminder_counts_the_whole_group(self):
+        """The reminder of one contract gives the standing order of its whole
+        group: the group reference pays every contract of the group."""
+        self.sponsorship.write({"state": "active", "sds_state": "active"})
+        second = self.sponsorship.copy(
+            {
+                "child_id": create_consigned_child(self.env, "KE999900003").id,
+                "group_id": self.group.id,
+            }
+        )
+        second.write({"state": "waiting", "sds_state": "active"})
+        config = self.env["partner.communication.config"].search(
+            [("model", "=", "recurring.contract")], limit=1
+        )
+        job = self.env["partner.communication.job"].new(
+            {
+                "partner_id": self.sponsor.id,
+                "config_id": config.id,
+                "object_ids": str(second.id),
+            }
+        )
+        with mock.patch.object(
+            type(job),
+            "_get_standing_order_pl_attachments",
+            autospec=True,
+            return_value={},
+        ) as standing_order:
+            job.get_reminder_bvr()
+        self.assertEqual(standing_order.call_args.args[-1], self.sponsorship | second)
 
     def test_email_sentence(self):
         sentence = self.sponsorship.get_payment_type_attachment_string()

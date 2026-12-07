@@ -24,6 +24,10 @@ from odoo.tools.pdf import PdfReader, PdfWriter
 _logger = logging.getLogger(__name__)
 
 
+# Characters of the transfer title in the ZBP QR code
+ZBP_TITLE_SIZE = 32
+
+
 class PartnerCommunication(models.Model):
     _inherit = "partner.communication.job"
 
@@ -342,12 +346,37 @@ class PartnerCommunication(models.Model):
     def get_reminder_bvr(self):
         """
         Attach sponsorship due payment slip with background for sending by
-        e-mail.
+        e-mail. Polish sponsors pay by a standing order set up in their bank:
+        they get its details instead of a Swiss slip. The standing order pays
+        the whole group under its reference, so its details count every
+        active or waiting contract of the group, not only the reminded ones.
         :return: dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
         sponsorships = self.get_objects()
+        pl_sponsorships = sponsorships.filtered(
+            lambda s: s.company_id.country_id.code == "PL"
+        )
+        group_contracts = self.env["recurring.contract"].search(
+            [
+                ("group_id", "in", pl_sponsorships.mapped("group_id").ids),
+                ("state", "in", ["active", "waiting"]),
+            ]
+        )
+        attachments = self._get_standing_order_pl_attachments(
+            pl_sponsorships | group_contracts
+        )
+        sponsorships -= pl_sponsorships
+        if sponsorships:
+            attachments.update(self._get_reminder_swiss_slip(sponsorships))
+        return attachments
 
+    def _get_reminder_swiss_slip(self, sponsorships):
+        """Swiss payment slip (or LSV / Direct Debit form) of a reminder.
+
+        :param sponsorships: recurring.contract not of the Polish company
+        :return: dict {attachment_name: [report_name, pdf_data]}
+        """
         payment_mode = sponsorships.with_context(lang="en_US").mapped(
             "payment_mode_id.name"
         )[0]
@@ -934,15 +963,18 @@ class PartnerCommunication(models.Model):
         """What the sponsor types in their bank for the sponsorships of one
         group.
 
-        The transfer title is the reference of the group, or failing that of
-        the sponsorships: it is what identifies the payment on the bank
-        statement.
+        The transfer title is "darowizna" (donation, asked by Compassion
+        Polska) and the reference of the group, or failing that of the
+        sponsorships: the reference identifies the payment on the bank
+        statement. The QR code is left out when the title is longer than the
+        ZBP standard allows: a cut title would lose a reference.
         """
         group = sponsorships.mapped("group_id")
         company = sponsorships.mapped("company_id")[:1]
         reference = group.ref if group.ref and group.ref.strip() != "/" else ""
         if not reference:
             reference = ", ".join(sponsorships.mapped("reference"))
+        title = f"darowizna, {reference}"
         bank = group.payment_mode_id.fixed_journal_id.bank_account_id
         if not bank:
             bank = (
@@ -975,11 +1007,13 @@ class PartnerCommunication(models.Model):
             "amount": amount,
             "currency": currency,
             "reference": reference,
+            "title": title,
             "children": sponsorships.mapped("child_id"),
-            "qr_code": base64.b64encode(
+            "qr_code": len(title) <= ZBP_TITLE_SIZE
+            and base64.b64encode(
                 self.env["ir.actions.report"].barcode(
                     "QR",
-                    self._get_zbp_qr_value(company, nrb, amount, reference),
+                    self._get_zbp_qr_value(company, nrb, amount, title),
                     width=300,
                     height=300,
                 )
@@ -1003,7 +1037,7 @@ class PartnerCommunication(models.Model):
             nrb,
             f"{grosze:06d}" if 0 < grosze <= 999999 else "000000",
             (company.partner_id.name or "")[:20].strip(),
-            title[:32].strip(),
+            title[:ZBP_TITLE_SIZE].strip(),
             "",
             "",
             "",

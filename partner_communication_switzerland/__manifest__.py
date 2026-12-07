@@ -29,7 +29,7 @@
 # pylint: disable=C8101
 {
     "name": "Compassion CH Partner Communications",
-    "version": "18.0.1.1.20",
+    "version": "18.0.1.1.21",
     "category": "Other",
     "author": "Compassion CH",
     "license": "AGPL-3",
