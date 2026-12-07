@@ -253,7 +253,9 @@ class PartnerCommunication(models.Model):
         """
         Attach sponsorship due payment slip with background for sending by
         e-mail. Polish sponsors pay by a standing order set up in their bank:
-        they get its details instead of a Swiss slip.
+        they get its details instead of a Swiss slip. The standing order pays
+        the whole group under its reference, so its details count every
+        active or waiting contract of the group, not only the reminded ones.
         :return: dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
@@ -261,7 +263,15 @@ class PartnerCommunication(models.Model):
         pl_sponsorships = sponsorships.filtered(
             lambda s: s.company_id.country_id.code == "PL"
         )
-        attachments = self._get_standing_order_pl_attachments(pl_sponsorships)
+        group_contracts = self.env["recurring.contract"].search(
+            [
+                ("group_id", "in", pl_sponsorships.mapped("group_id").ids),
+                ("state", "in", ["active", "waiting"]),
+            ]
+        )
+        attachments = self._get_standing_order_pl_attachments(
+            pl_sponsorships | group_contracts
+        )
         sponsorships -= pl_sponsorships
         if sponsorships:
             attachments.update(self._get_reminder_swiss_slip(sponsorships))

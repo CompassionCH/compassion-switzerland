@@ -225,6 +225,36 @@ class TestStandingOrderPl(TransactionCase):
             ["partner_communication_switzerland.standing_order_pl"],
         )
 
+    def test_reminder_counts_the_whole_group(self):
+        """The reminder of one contract gives the standing order of its whole
+        group: the group reference pays every contract of the group."""
+        self.sponsorship.write({"state": "active", "sds_state": "active"})
+        second = self.sponsorship.copy(
+            {
+                "child_id": create_consigned_child(self.env, "KE999900003").id,
+                "group_id": self.group.id,
+            }
+        )
+        second.write({"state": "waiting", "sds_state": "active"})
+        config = self.env["partner.communication.config"].search(
+            [("model", "=", "recurring.contract")], limit=1
+        )
+        job = self.env["partner.communication.job"].new(
+            {
+                "partner_id": self.sponsor.id,
+                "config_id": config.id,
+                "object_ids": str(second.id),
+            }
+        )
+        with mock.patch.object(
+            type(job),
+            "_get_standing_order_pl_attachments",
+            autospec=True,
+            return_value={},
+        ) as standing_order:
+            job.get_reminder_bvr()
+        self.assertEqual(standing_order.call_args.args[-1], self.sponsorship | second)
+
     def test_email_sentence(self):
         sentence = self.sponsorship.get_payment_type_attachment_string()
         self.assertIn("standing order", sentence)
