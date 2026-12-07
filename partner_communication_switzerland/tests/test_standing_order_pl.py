@@ -205,6 +205,26 @@ class TestStandingOrderPl(TransactionCase):
             ["partner_communication_switzerland.standing_order_pl"],
         )
 
+    def test_reminder_routes_polish_sponsorships(self):
+        """A payment reminder of a Polish sponsorship gets the standing order
+        details, not the Swiss slip, whose bank account the Polish company
+        cannot read."""
+        config = self.env["partner.communication.config"].search(
+            [("model", "=", "recurring.contract")], limit=1
+        )
+        job = self.env["partner.communication.job"].new(
+            {
+                "partner_id": self.sponsor.id,
+                "config_id": config.id,
+                "object_ids": str(self.sponsorship.id),
+            }
+        )
+        attachments = job.get_reminder_bvr()
+        self.assertEqual(
+            [v[0] for v in attachments.values()],
+            ["partner_communication_switzerland.standing_order_pl"],
+        )
+
     def test_email_sentence(self):
         sentence = self.sponsorship.get_payment_type_attachment_string()
         self.assertIn("standing order", sentence)

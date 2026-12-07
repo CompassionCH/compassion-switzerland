@@ -252,12 +252,27 @@ class PartnerCommunication(models.Model):
     def get_reminder_bvr(self):
         """
         Attach sponsorship due payment slip with background for sending by
-        e-mail.
+        e-mail. Polish sponsors pay by a standing order set up in their bank:
+        they get its details instead of a Swiss slip.
         :return: dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
         sponsorships = self.get_objects()
+        pl_sponsorships = sponsorships.filtered(
+            lambda s: s.company_id.country_id.code == "PL"
+        )
+        attachments = self._get_standing_order_pl_attachments(pl_sponsorships)
+        sponsorships -= pl_sponsorships
+        if sponsorships:
+            attachments.update(self._get_reminder_swiss_slip(sponsorships))
+        return attachments
 
+    def _get_reminder_swiss_slip(self, sponsorships):
+        """Swiss payment slip (or LSV / Direct Debit form) of a reminder.
+
+        :param sponsorships: recurring.contract not of the Polish company
+        :return: dict {attachment_name: [report_name, pdf_data]}
+        """
         payment_mode = sponsorships.with_context(lang="en_US").mapped(
             "payment_mode_id.name"
         )[0]
