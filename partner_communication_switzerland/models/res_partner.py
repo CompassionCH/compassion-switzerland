@@ -189,6 +189,20 @@ class ResPartner(models.Model):
             )
             return f"{cari} {self._get_salutation_firstname()}"
 
+    def _get_salutation_pl_PL(self):
+        """Polish salutation, without declining the name: a Polish first name
+        takes the vocative after "Drogi/Droga", which cannot be built
+        reliably, so the greeting is "Dzień dobry"."""
+        self.ensure_one()
+        family_title = self.env.ref("partner_compassion.res_partner_title_family")
+        friends_title = self.env.ref("partner_compassion.res_partner_title_friends")
+        title = self.title
+        if title == family_title:
+            return "Droga Rodzino"
+        if self.is_company or not self.firstname or title == friends_title:
+            return "Drodzy Przyjaciele Compassion"
+        return f"Dzień dobry, {self._get_salutation_firstname()}"
+
     @api.depends_context("salutation_preferred_name")
     def _compute_informal_salutation(self):
         for partner in self:
@@ -455,29 +469,53 @@ class ResPartner(models.Model):
         config = self.env.ref("partner_communication_switzerland.tax_receipt_config")
         self.env.cr.execute(
             """
+            -- T3753: donations paid by bank transfer without invoice are posted
+            -- journal entries, without payment state. The lines are filtered
+            -- first (materialized) as the planner otherwise starts from all
+            -- the entries, which is very slow.
+            WITH bank_line AS MATERIALIZED (
+                SELECT aml.move_id, aml.product_id
+                  FROM account_move_line aml
+                 WHERE aml.date >= %(start)s
+                   AND aml.date <= %(end)s
+                   AND aml.credit > 0
+                   AND aml.product_id IS NOT NULL
+                   AND aml.statement_line_id IS NOT NULL
+            )
             SELECT DISTINCT COALESCE(rp.commercial_partner_id, rp.id)
                                 AS commercial_partner_id
-              FROM account_move_line aml
-              JOIN res_partner rp ON rp.id = aml.partner_id
-              JOIN product_product pp ON pp.id = aml.product_id
+              FROM (
+                    -- paid invoices
+                    SELECT aml.partner_id, aml.product_id
+                      FROM account_move_line aml
+                     WHERE aml.last_payment >= %(start)s
+                       AND aml.last_payment <= %(end)s
+                       AND aml.payment_state = 'paid'
+                    UNION ALL
+                    -- bank transfers without invoice
+                    SELECT am.partner_id, bl.product_id
+                      FROM bank_line bl
+                      JOIN account_move am ON am.id = bl.move_id
+                     WHERE am.move_type = 'entry'
+                       AND am.state = 'posted'
+                   ) donation
+              JOIN res_partner rp ON rp.id = donation.partner_id
+              JOIN product_product pp ON pp.id = donation.product_id
               JOIN product_template pt ON pt.id = pp.product_tmpl_id
          LEFT JOIN product_category pc ON pc.id = pt.categ_id
-             WHERE aml.last_payment >= %s
-               AND aml.last_payment <= %s
-               AND aml.payment_state = 'paid'
-               AND pt.requires_thankyou = TRUE
+             WHERE pt.requires_thankyou = TRUE
                AND COALESCE(rp.tax_certificate, '') <> 'no'
                AND COALESCE(pc.name, '') <> 'Sponsorship'
                AND NOT EXISTS (
                     SELECT 1
                       FROM partner_communication_job pcj
-                     WHERE pcj.config_id = %s
+                     WHERE pcj.config_id = %(config)s
                        AND pcj.state IN ('pending', 'done', 'failure')
-                       AND pcj.date > %s
+                       AND pcj.date > %(end)s
                        AND pcj.partner_id = COALESCE(rp.commercial_partner_id, rp.id)
                )
             """,
-            (start_date, end_date, config.id, end_date),
+            {"start": start_date, "end": end_date, "config": config.id},
         )
         partner_ids = [row[0] for row in self.env.cr.fetchall()]
         partners = self.env["res.partner"].browse(partner_ids)
@@ -561,6 +599,8 @@ class ResPartner(models.Model):
             {
                 "partner_id": self.id,
                 "config_id": config.id,
+                # T3741 reset links must never go by SMS
+                "send_mode": "digital",
                 "auto_send": False,
             }
         )

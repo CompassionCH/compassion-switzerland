@@ -48,9 +48,11 @@ class ContractGroup(models.Model):
             if isinstance(month, datetime):
                 months[i] = month.date()
 
-        # check if first invoice is after last month
+        # Next year's invoices exist before the slip period moves on (15 Dec).
         if first_invoice_date > months[-1]:
-            raise UserError(_("First invoice is after Date Stop"))
+            if "Permanent" in (payment_mode.name or ""):
+                return [fields.Date.to_string(first_invoice_date)]
+            return []
 
         # Only keep unpaid months
         valid_months = [
@@ -105,7 +107,7 @@ class ContractGroup(models.Model):
             "subject": _("for") + " ",
             "date": "",
         }
-        locale = self.partner_id.lang
+        locale = self.env.context.get("lang") or self.partner_id.lang
         if start and stop:
             start_date = format_date(date_start, format="MMMM yyyy", locale=locale)
             stop_date = format_date(date_stop, format="MMMM yyyy", locale=locale)

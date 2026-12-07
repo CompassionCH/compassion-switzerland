@@ -11,11 +11,9 @@ import logging
 from datetime import date
 
 from dateutil.relativedelta import relativedelta
-from psycopg2 import OperationalError
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.service.model import PG_CONCURRENCY_ERRORS_TO_RETRY
 
 from odoo.addons.child_compassion.models.compassion_hold import HoldType
 
@@ -32,6 +30,10 @@ WP_SYNC_MAX_ATTEMPTS = 3
 WP_SYNC_RETRY_SECONDS = 30 * 60
 
 
+class WebsiteChangedError(UserError):
+    """The sync failed after touching the website: the message says what is online."""
+
+
 class CompassionChild(models.Model):
     _inherit = "compassion.child"
 
@@ -45,11 +47,10 @@ class CompassionChild(models.Model):
         res.append("I")
         return res
 
-    def add_to_wordpress(self, company_id=None, wp=None):
+    def _filter_publishable(self):
         in_two_years = date.today() + relativedelta(years=2)
-        valid_children = self.filtered(
-            lambda c: c.state == "N"
-            and c.description_de
+        return self.filtered(
+            lambda c: c.description_de
             and c.description_fr
             and c.description_it
             and c.project_id.description_fr
@@ -58,6 +59,9 @@ class CompassionChild(models.Model):
             and c.fullshot
             and (not c.completion_date or c.completion_date > in_two_years)
         )
+
+    def add_to_wordpress(self, company_id=None, wp=None):
+        valid_children = self.filtered(lambda c: c.state == "N")._filter_publishable()
 
         error = self - valid_children
         if error:
@@ -128,16 +132,13 @@ class CompassionChild(models.Model):
             )
             if not wp_config:
                 continue
-            global_pool = self.with_company(company.id)._create_diverse_children_pool(
-                int(take)
-            )
             retry_args = (
                 {"max_retries": WP_SYNC_MAX_ATTEMPTS} if "queue.job" in self.env else {}
             )
             self.with_delay_sh(
                 "_hold_and_push_to_wordpress",
                 company.id,
-                global_pool,
+                int(take),
                 channel="root.child_compassion",
                 description="Hold and push children to wordpress",
                 **retry_args,
@@ -161,42 +162,112 @@ class CompassionChild(models.Model):
             global_pool.rich_mix()
         return global_pool
 
-    def _hold_and_push_to_wordpress(self, company_id, global_pool):
+    def _hold_country_quotas(self):
+        """Rich mix almost never returns children of new countries (T3621):
+        search their field offices directly. Parameter format: "KH:25,MW:10"."""
+        quotas = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("child_wp.country_quotas", "")
+        )
+        children = self.browse()
+        for quota in filter(None, quotas.replace(" ", "").split(",")):
+            code, take = quota.split(":")
+            field_office = self.env["compassion.field.office"].search(
+                [("field_office_id", "=", code)], limit=1
+            )
+            if not field_office:
+                logger.warning("WordPress quota: unknown field office %s", code)
+                continue
+            pool = self.env["compassion.childpool.search"].create(
+                {"take": int(take), "field_office_ids": [(6, 0, field_office.ids)]}
+            )
+            new = self.browse()
+            try:
+                pool.do_search()
+            except UserError:
+                logger.warning("WordPress quota: no available children in %s", code)
+            if pool.global_child_ids:
+                new = self._hold_children(pool)
+            children |= new
+            missing = int(take) - len(new)
+            if missing > 0:
+                children |= self._own_children_for_quota(field_office, missing, new)
+        return children
+
+    def _own_children_for_quota(self, field_office, take, exclude):
+        """GMC never returns children we already hold (e.g. a yearly country
+        reservation): top up the quota with ours, not shown last week first."""
+        own = (
+            self.search(
+                [
+                    ("id", "not in", exclude.ids),
+                    ("state", "in", ["N", "I"]),
+                    ("project_id.field_office_id", "=", field_office.id),
+                    ("hold_id.type", "=", HoldType.CONSIGNMENT_HOLD.value),
+                    ("hold_id.event_id", "=", False),
+                    ("hold_id.ambassador", "=", False),
+                    (
+                        "hold_id.expiration_date",
+                        ">",
+                        fields.Datetime.now() + relativedelta(days=7),
+                    ),
+                ]
+            )
+            ._filter_publishable()
+            .sorted(lambda c: c.state == "I")[:take]
+        )
+        # Back to "N" so the refresh re-uploads them instead of removing them.
+        own.filtered(lambda c: c.state == "I").write({"state": "N"})
+        if own:
+            logger.info(
+                "WordPress quota: %s held children added for %s",
+                len(own),
+                field_office.field_office_id,
+            )
+        return own
+
+    def _hold_and_push_to_wordpress(self, company_id, take):
         try:
-            new_children = self._hold_children(global_pool)
-            valid_new_children = new_children._update_information_and_filter_invalid()
+            # Before holding: a WordPress outage must not cost any hold.
+            wp = self._get_wp_sync(company_id)
+            global_pool = self.with_company(company_id)._create_diverse_children_pool(
+                take
+            )
+            # Before the quotas: they set reused online children back to "N".
             old_children = self.search(
                 [
                     ("state", "=", "I"),
                     ("hold_id.type", "!=", HoldType.NO_MONEY_HOLD.value),
                 ]
             )
+            new_children = self._hold_children(global_pool)
+            new_children |= self.with_company(company_id)._hold_country_quotas()
+            valid_new_children = new_children._update_information_and_filter_invalid()
             self._replace_children_in_wordpress(
-                company_id, old_children, valid_new_children
+                company_id, wp, old_children, valid_new_children
             )
         except Exception as e:
-            if RetryableJobError and isinstance(e, RetryableJobError):
-                # Already alerted where it was raised.
-                raise
-            if (
-                RetryableJobError
-                and isinstance(e, OperationalError)
-                and e.pgcode in PG_CONCURRENCY_ERRORS_TO_RETRY
-            ):
-                # queue_job retries plain conflicts every 5 s without limit:
-                # ask for a counted, spaced-out retry instead.
-                self._notify_developer_new_cursor(
-                    company_id,
-                    f"The WordPress Sync job hit a database conflict: {e}. "
-                    "Website unchanged: the old children are still online.",
-                    retry=True,
-                )
-                raise RetryableJobError(str(e), seconds=WP_SYNC_RETRY_SECONDS) from e
             logger.error("Critical failure in WordPress sync job", exc_info=True)
-            self._notify_developer_new_cursor(
-                company_id, f"The WordPress Sync background job crashed: {str(e)}"
-            )
-            raise
+            msg = f"The WordPress Sync job failed: {str(e).rstrip('.')}."
+            if not isinstance(e, WebsiteChangedError):
+                msg += " Website unchanged: the old children are still online."
+            if not RetryableJobError:
+                self._notify_developer_new_cursor(company_id, msg)
+                raise
+            self._notify_developer_new_cursor(company_id, msg, retry=True)
+            raise RetryableJobError(msg, seconds=WP_SYNC_RETRY_SECONDS) from e
+
+    def _get_wp_sync(self, company_id):
+        wp_config = self.env["wordpress.configuration"].get_config(
+            company_id, raise_error=False
+        )
+        if not wp_config:
+            raise UserError(f"Missing WP Config for company {company_id}")
+        try:
+            return WPSync(wp_config)
+        except Exception as e:
+            raise UserError(f"WordPress authentication failed: {e}") from e
 
     def _update_information_and_filter_invalid(self):
         for child in self:
@@ -238,50 +309,34 @@ class CompassionChild(models.Model):
         )
         return children
 
-    def _replace_children_in_wordpress(self, company_id, old_children, new_children):
-        # Initiate WPSync once
-        wp_config = self.env["wordpress.configuration"].get_config(
-            company_id, raise_error=False
-        )
-        if not wp_config:
-            raise UserError(f"Missing WP Config for company {company_id}")
-
-        try:
-            wp = WPSync(wp_config)
-        except Exception as e:
-            raise UserError(
-                f"Failed to authenticate WPSync before batching: {e}"
-            ) from e
-
+    def _replace_children_in_wordpress(
+        self, company_id, wp, old_children, new_children
+    ):
         if not new_children:
             raise UserError(_("No new children to put on WordPress, old ones kept."))
         if wp.remove_all_children():
             logger.info("ALL CHILDREN REMOVED")
         elif old_children:
-            raise UserError(_("Could not remove old children from WordPress."))
+            # A timed out request may still have deleted some children.
+            raise WebsiteChangedError(
+                _("Could not remove old children from WordPress.")
+            )
 
         # From here the website is empty: any failure must put the old
         # children back online before giving up.
         try:
-            total_uploaded, total_expected, failed_batches = (
-                new_children._upload_to_wordpress_in_batches(company_id, wp)
-            )
+            # Savepoint, not rollback: a rollback releases the queue job lock and
+            # the job runner then starts the job again while it is still running.
+            with self.env.cr.savepoint():
+                total_uploaded, total_expected, failed_batches = (
+                    new_children._upload_to_wordpress_in_batches(company_id, wp)
+                )
         except Exception as e:
-            self.env.cr.rollback()
-            self.env.invalidate_all()
             restored = old_children._restore_on_wordpress(wp)
-            msg = (
+            raise WebsiteChangedError(
                 f"Sync failed after removing all children from WordPress: {e}. "
                 f"{restored}/{len(old_children)} previous children restored."
-            )
-            if (
-                RetryableJobError
-                and isinstance(e, OperationalError)
-                and e.pgcode in PG_CONCURRENCY_ERRORS_TO_RETRY
-            ):
-                self._notify_developer_new_cursor(company_id, msg, retry=True)
-                raise RetryableJobError(msg, seconds=WP_SYNC_RETRY_SECONDS) from e
-            raise UserError(msg) from e
+            ) from e
 
         issues = []
         if failed_batches > 0 or total_uploaded < total_expected:
@@ -295,8 +350,9 @@ class CompassionChild(models.Model):
                 f"No new child uploaded: {restored}/{len(old_children)} "
                 "previous children restored."
             )
-        elif old_children:
-            old_children.with_delay_sh(
+        elif old_children - new_children:
+            # Reused quota children are online again: keep their "I".
+            (old_children - new_children).with_delay_sh(
                 "write", {"state": "N"}, channel="root.child_compassion"
             )
 

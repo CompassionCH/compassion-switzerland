@@ -11,12 +11,15 @@ import base64
 import logging
 from collections import OrderedDict
 from datetime import date, datetime
+from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import requests
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.pdf import PdfReader, PdfWriter
 
 _logger = logging.getLogger(__name__)
 
@@ -36,6 +39,7 @@ class PartnerCommunication(models.Model):
         index=True,
         compute="_compute_child_country",
     )
+    is_biennial = fields.Boolean(compute="_compute_is_biennial")
 
     @api.depends("object_ids", "model")
     def _compute_child_country(self):
@@ -48,13 +52,107 @@ class PartnerCommunication(models.Model):
                     country = child.field_office_id.country_id
             job.child_country_id = country
 
+    @api.depends("config_id")
+    def _compute_is_biennial(self):
+        biennial = self.env.ref("partner_communication_compassion.biennial")
+        for job in self:
+            job.is_biennial = job.config_id == biennial
+
+    def action_download_photos_zip(self):
+        """The photos of a biennial in a ZIP, one PDF per child in the print
+        format: the pages of the communication's photos PDF, each one found
+        by the child code printed on it (T2244). Made again when it has none
+        (sent by post) or when it no longer matches the children."""
+        if len(self) != 1:
+            raise UserError(_("Select one communication to download its photos."))
+        if not self.is_biennial:
+            raise UserError(_("Only the photos of a new biennial can be downloaded."))
+        children = self.get_objects()
+        pdf = self.attachment_ids.filtered(
+            lambda a: a.report_name == "child_compassion.child_picture"
+        )[:1].attachment_id.raw
+        pages = self._photo_pages(pdf, children)
+        if len(pages) != len(children):
+            pdf = base64.b64decode(
+                self._get_pdf_from_data(
+                    {"doc_ids": children.ids}, "child_compassion.report_child_picture"
+                )
+            )
+            pages = self._photo_pages(pdf, children)
+        if len(pages) != len(children):
+            raise UserError(
+                _("The photos of the children of this communication cannot be found.")
+            )
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for child, page in pages.items():
+                writer = PdfWriter()
+                writer.add_page(page)
+                child_pdf = BytesIO()
+                writer.write(child_pdf)
+                country = child.field_office_id.country_id.name or "ZZ"
+                archive.writestr(
+                    f"{country}_{child.sponsor_ref or ''}_{child.local_id}.pdf",
+                    child_pdf.getvalue(),
+                )
+        # Kept on the communication to download it again, never sent with it:
+        # its e-mail only takes its own attachments (attachment_ids).
+        name = f"photos_{self.partner_id.ref or self.partner_id.id}.zip"
+        attachments = self.env["ir.attachment"]
+        attachments.search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "=", self.id),
+                ("name", "=", name),
+            ]
+        ).unlink()
+        attachment = attachments.create(
+            {
+                "name": name,
+                "raw": buffer.getvalue(),
+                "res_model": self._name,
+                "res_id": self.id,
+                "mimetype": "application/zip",
+            }
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }
+
+    def _photo_pages(self, pdf, children):
+        """The page of each child in the photos PDF, found by the child code
+        printed on it: empty if any page matches no child or several."""
+        pages = {}
+        for page in PdfReader(BytesIO(pdf)).pages if pdf else []:
+            text = page.extract_text() or ""
+            child = children.filtered(lambda c, t=text: c.local_id in t)
+            if len(child) != 1 or child in pages:
+                return {}
+            pages[child] = page
+        return pages
+
     def _compute_content(self):
         # Write&Pray communications greet the sponsor by their preferred name
         wrpr_jobs = self.filtered(lambda j: j._is_write_and_pray())
         super(
             PartnerCommunication, wrpr_jobs.with_context(salutation_preferred_name=True)
         )._compute_content()
-        return super(PartnerCommunication, self - wrpr_jobs)._compute_content()
+        res = super(PartnerCommunication, self - wrpr_jobs)._compute_content()
+        self._set_company_sender()
+        return res
+
+    def _set_company_sender(self):
+        """The e-mail templates send from the Swiss address. A communication
+        about the records of another company (e.g. Fundacja Compassion Polska)
+        is sent from that company's address, and replies go to it."""
+        main_company = self.env.ref("base.main_company")
+        for job in self:
+            company = job.company_id
+            if company and company != main_company and company.email:
+                job.email_from = company.email_formatted
+                job.reply_to = company.email
 
     def _is_write_and_pray(self):
         """A job is a Write&Pray communication if it uses a Write&Pray rule, or
@@ -193,6 +291,19 @@ class PartnerCommunication(models.Model):
             attachments = sponsorships.get_bvr_gift_attachment(family, background)
         return attachments
 
+    @api.model
+    def _get_yearly_gift_products(self):
+        """
+        Products of the 3 gift slips attached to the yearly communications:
+        birthday, family and project (center) gifts, in that order.
+        """
+        gift_types = (
+            self.env.ref("sponsorship_compassion.gift_type_birthday")
+            + self.env.ref("sponsorship_compassion.gift_type_family")
+            + self.env.ref("sponsorship_compassion.gift_type_project")
+        )
+        return gift_types.mapped("product_id.product_variant_id")
+
     def get_all_gift_bvr(self):
         """
         attach all 3 gifts slip with background for sending by e-mail
@@ -202,11 +313,7 @@ class PartnerCommunication(models.Model):
         attachments = dict()
         background = self.send_mode and "physical" not in self.send_mode
         sponsorships = self.get_objects()
-        all_gifts = (
-            self.env["sponsorship.gift.type"]
-            .search([], limit=3, order="id asc")
-            .mapped("product_id.product_variant_id")
-        )
+        all_gifts = self._get_yearly_gift_products()
         gifts_to = sponsorships[0].gift_partner_id
         if sponsorships and gifts_to == self.partner_id:
             attachments = sponsorships.filtered(
@@ -348,12 +455,7 @@ class PartnerCommunication(models.Model):
             if sponsorship.mapped(sponsorship.send_gifts_to) == self.partner_id:
                 pays_gift += sponsorship
         if pays_gift:
-            all_gifts = (
-                self.env["sponsorship.gift.type"]
-                .search([], limit=3, order="id asc")
-                .mapped("product_id.product_variant_id")
-            )
-            product_ids = all_gifts.ids
+            product_ids = self._get_yearly_gift_products().ids
             report_name = "report_compassion.2bvr_gift_sponsorship"
             data = {"doc_ids": pays_gift.ids, "product_ids": product_ids}
             pdf = self._get_pdf_from_data(
@@ -683,6 +785,10 @@ class PartnerCommunication(models.Model):
         :return dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
+        module = "partner_communication_switzerland."
+        # The engagement is ending: nothing left to pay (T3740).
+        if self.config_id == self.env.ref(module + "cc_call_to_continue_no_rule"):
+            return {}
         account_payment_mode_obj = self.env["account.payment.mode"].with_context(
             lang="en_US"
         )
@@ -702,6 +808,23 @@ class PartnerCommunication(models.Model):
                 ("sds_state", "in", ["active", "sub_waiting", "sub", "sub_accept"]),
             ]
         )
+        # Communications about a limited-time Compassion Communities engagement
+        # only carry its own slip, as it is paid separately (T3716, T3740).
+        if self.config_id in (
+            self.env.ref(module + "cc_welcome_rule")
+            | self.env.ref(module + "cc_call_to_continue_rule")
+            | self.env.ref(module + "cc_call_to_continue_yes_rule")
+        ):
+            limited_cc = self.get_objects().filtered(lambda c: c.end_date)
+            if limited_cc:
+                sponsorships &= limited_cc
+        # Polish sponsors pay by a standing order set up in their bank: they
+        # get its details, not a Swiss slip.
+        pl_sponsorships = sponsorships.filtered(
+            lambda s: s.company_id.country_id.code == "PL"
+        )
+        attachments = self._get_standing_order_pl_attachments(pl_sponsorships)
+        sponsorships -= pl_sponsorships
 
         slip_sponsorships = sponsorships.filtered(
             # 1. The sponsorship amount must be set
@@ -725,7 +848,6 @@ class PartnerCommunication(models.Model):
             #  so they are never included)
         )
 
-        attachments = {}
         # Payment slips
         if slip_sponsorships:
             report_name = "report_compassion.2bvr_sponsorship"
@@ -765,6 +887,128 @@ class PartnerCommunication(models.Model):
                 }
             )
         return attachments
+
+    def _get_standing_order_pl_attachments(self, sponsorships):
+        """Standing order details for Polish sponsorships, one per group.
+
+        Sponsorships paid by a payment provider (PayU card) are charged by
+        Compassion, the others are paid by a standing order (zlecenie stałe)
+        the sponsor sets up in their bank: the PDF gives its details and the
+        ZBP QR code banking apps read to fill in the transfer.
+
+        :param sponsorships: recurring.contract of the Polish company
+        :return dict {attachment_name: [report_name, pdf_data]}
+        """
+        self.ensure_one()
+        # The provider of a payment mode comes with my_compassion.
+        modes = self.env["account.payment.mode"]
+        charged = "payment_provider_id" in modes._fields
+        sponsorships = sponsorships.filtered(
+            lambda s: s.total_amount
+            and not (charged and s.payment_mode_id.payment_provider_id)
+        )
+        if not sponsorships:
+            return {}
+        groups = sponsorships.mapped("group_id")
+        data = {
+            "doc_ids": groups.ids,
+            "lang": self.partner_id.lang,
+            "orders": [
+                self._get_standing_order_pl_values(
+                    sponsorships.filtered(lambda s, g=group: s.group_id == g)
+                )
+                for group in groups
+            ],
+        }
+        pdf = self._get_pdf_from_data(
+            data, "partner_communication_switzerland.report_standing_order_pl"
+        )
+        return {
+            _("standing order.pdf"): [
+                "partner_communication_switzerland.standing_order_pl",
+                pdf,
+            ]
+        }
+
+    def _get_standing_order_pl_values(self, sponsorships):
+        """What the sponsor types in their bank for the sponsorships of one
+        group.
+
+        The transfer title is the reference of the group, or failing that of
+        the sponsorships: it is what identifies the payment on the bank
+        statement.
+        """
+        group = sponsorships.mapped("group_id")
+        company = sponsorships.mapped("company_id")[:1]
+        reference = group.ref if group.ref and group.ref.strip() != "/" else ""
+        if not reference:
+            reference = ", ".join(sponsorships.mapped("reference"))
+        bank = group.payment_mode_id.fixed_journal_id.bank_account_id
+        if not bank:
+            bank = (
+                self.env["account.journal"]
+                .search(
+                    [
+                        ("company_id", "=", company.id),
+                        ("type", "=", "bank"),
+                        ("bank_account_id", "!=", False),
+                    ],
+                    limit=1,
+                )
+                .bank_account_id
+            )
+        if not bank:
+            raise UserError(
+                _("The company %s has no bank account for standing orders.")
+                % company.name
+            )
+        account = bank.sanitized_acc_number or ""
+        nrb = account[2:] if account[:2].upper() == "PL" else account
+        amount = sum(sponsorships.mapped("total_amount"))
+        currency = group.currency_id or company.currency_id
+        return {
+            "company": company,
+            "recipient": company.partner_id,
+            "account": " ".join(
+                [nrb[:2]] + [nrb[i : i + 4] for i in range(2, len(nrb), 4)]
+            ),
+            "amount": amount,
+            "currency": currency,
+            "reference": reference,
+            "children": sponsorships.mapped("child_id"),
+            "qr_code": base64.b64encode(
+                self.env["ir.actions.report"].barcode(
+                    "QR",
+                    self._get_zbp_qr_value(company, nrb, amount, reference),
+                    width=300,
+                    height=300,
+                )
+            ).decode(),
+        }
+
+    @api.model
+    def _get_zbp_qr_value(self, company, nrb, amount, title):
+        """Transfer details in the QR code of the Polish Bank Association
+        (ZBP 2D standard), read by Polish banking apps:
+        NIP|country|account|amount in grosze|recipient|title|||
+
+        The recipient is cut to 20 characters and the title to 32, as the
+        standard requires. An amount of 000000 lets the payer type it.
+        """
+        nip = "".join(c for c in company.vat or "" if c.isdigit())
+        grosze = round(amount * 100)
+        fields_values = [
+            nip if len(nip) == 10 else "",
+            "PL",
+            nrb,
+            f"{grosze:06d}" if 0 < grosze <= 999999 else "000000",
+            (company.partner_id.name or "")[:20].strip(),
+            title[:32].strip(),
+            "",
+            "",
+            "",
+        ]
+        return "|".join(v.replace("|", " ") for v in fields_values)
 
     def get_toiletten_tanzania(self):
         self.ensure_one()

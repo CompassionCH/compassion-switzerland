@@ -29,7 +29,7 @@
 # pylint: disable=C8101
 {
     "name": "Compassion CH Partner Communications",
-    "version": "18.0.1.1.14",
+    "version": "18.0.1.1.20",
     "category": "Other",
     "author": "Compassion CH",
     "license": "AGPL-3",
@@ -56,6 +56,7 @@
     },
     "data": [
         "security/ir.model.access.csv",
+        "data/report_print_delay.xml",
         "security/access_rules.xml",
         "data/activity_data.xml",
         "data/auth_signup_parameters.xml",
@@ -82,6 +83,7 @@
         "data/wrpr_journey.xml",
         "data/end_reasons.xml",
         "report/csp_picture.xml",
+        "report/standing_order_pl.xml",
         "views/communication_job_view.xml",
         "views/download_child_pictures_view.xml",
         "views/end_contract_wizard_view.xml",
@@ -91,6 +93,7 @@
         "views/staff_notifications_settings_view.xml",
         "views/res_partner_zoom_session.xml",
         "views/field_office_view.xml",
+        "views/compassion_intervention_view.xml",
         "views/communication_test_case_view.xml",
         "views/res_partner_create_portal_wizard.xml",
         "views/link_tracker.xml",
