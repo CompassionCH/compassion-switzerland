@@ -12,6 +12,7 @@ from datetime import date, datetime
 from babel.dates import format_date
 
 from odoo import api, models
+from odoo.osv import expression
 
 
 class ResPartner(models.Model):
@@ -40,33 +41,59 @@ class ResPartner(models.Model):
             year = int(year)
             start_date = date(year, 1, 1)
             end_date = date(year, 12, 31)
-            invoice_lines = self.env["account.move.line"].search(
+            product_domain = [
+                "|",
+                ("product_id.requires_thankyou", "=", True),
+                ("product_id.default_code", "=", "SPN_BAL"),
+            ]
+            paid_invoices = [
+                ("last_payment", ">=", start_date),
+                ("last_payment", "<=", end_date),
+                ("payment_state", "=", "paid"),
+            ] + self._get_receipt_partner_domain("partner_id")
+            # T3753: donations paid by bank transfer without any invoice are
+            # posted journal entries, which have no payment state nor date.
+            bank_entries = (
                 [
-                    ("last_payment", ">=", start_date),
-                    ("last_payment", "<=", end_date),
-                    ("payment_state", "=", "paid"),
-                    "|",
-                    ("product_id.requires_thankyou", "=", True),
-                    ("product_id.default_code", "=", "SPN_BAL"),
-                    # invoice from either the partner, the company or the employee
-                    # to obtain the same results when tax receipt is computed
-                    # from companies or employees
-                    "|",
-                    # invoice from the partner (when self is either an company
-                    # or an employee)
-                    ("partner_id", "=", self.id),
-                    "|",
-                    # invoice from the company (when self is an employee)
-                    ("partner_id.parent_id", "=", self.id),
-                    # invoice from the employees (when self is a company)
-                    ("partner_id.child_ids", "=", self.id),
+                    ("move_id.move_type", "=", "entry"),
+                    ("move_id.state", "=", "posted"),
+                    ("date", ">=", start_date),
+                    ("date", "<=", end_date),
                 ]
+                + self._get_receipt_partner_domain("move_id.partner_id")
+                + self._get_bank_donation_domain()
             )
-            return sum(invoice_lines.mapped("credit")) - sum(
-                invoice_lines.mapped("debit")
+            lines = self.env["account.move.line"].search(
+                expression.AND(
+                    [expression.OR([paid_invoices, bank_entries]), product_domain]
+                )
             )
+            return sum(lines.mapped("credit")) - sum(lines.mapped("debit"))
         except (ValueError, TypeError, AttributeError):
             return 0.0
+
+    @api.model
+    def _get_bank_donation_domain(self):
+        """Lines of a journal entry that are a donation received by bank
+        transfer (credited to a product, from a bank statement line)."""
+        return [
+            ("credit", ">", 0),
+            ("product_id", "!=", False),
+            ("statement_line_id", "!=", False),
+        ]
+
+    def _get_receipt_partner_domain(self, field):
+        """Domain on the given partner field, matching the partner itself, the
+        company (when self is an employee) or the employees (when self is a
+        company), to obtain the same results when the tax receipt is computed
+        from companies or employees."""
+        return [
+            "|",
+            "|",
+            (field, "=", self.id),
+            (f"{field}.parent_id", "=", self.id),
+            (f"{field}.child_ids", "=", self.id),
+        ]
 
     @api.depends_context("lang")
     def _compute_date_communication(self):
