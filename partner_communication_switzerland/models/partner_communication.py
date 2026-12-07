@@ -11,12 +11,15 @@ import base64
 import logging
 from collections import OrderedDict
 from datetime import date, datetime
+from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import requests
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.pdf import PdfReader, PdfWriter
 
 _logger = logging.getLogger(__name__)
 
@@ -40,6 +43,7 @@ class PartnerCommunication(models.Model):
         index=True,
         compute="_compute_child_country",
     )
+    is_biennial = fields.Boolean(compute="_compute_is_biennial")
 
     @api.depends("object_ids", "model")
     def _compute_child_country(self):
@@ -51,6 +55,87 @@ class PartnerCommunication(models.Model):
                     child = self.env["compassion.child"].browse(int(first_id)).exists()
                     country = child.field_office_id.country_id
             job.child_country_id = country
+
+    @api.depends("config_id")
+    def _compute_is_biennial(self):
+        biennial = self.env.ref("partner_communication_compassion.biennial")
+        for job in self:
+            job.is_biennial = job.config_id == biennial
+
+    def action_download_photos_zip(self):
+        """The photos of a biennial in a ZIP, one PDF per child in the print
+        format: the pages of the communication's photos PDF, each one found
+        by the child code printed on it (T2244). Made again when it has none
+        (sent by post) or when it no longer matches the children."""
+        if len(self) != 1:
+            raise UserError(_("Select one communication to download its photos."))
+        if not self.is_biennial:
+            raise UserError(_("Only the photos of a new biennial can be downloaded."))
+        children = self.get_objects()
+        pdf = self.attachment_ids.filtered(
+            lambda a: a.report_name == "child_compassion.child_picture"
+        )[:1].attachment_id.raw
+        pages = self._photo_pages(pdf, children)
+        if len(pages) != len(children):
+            pdf = base64.b64decode(
+                self._get_pdf_from_data(
+                    {"doc_ids": children.ids}, "child_compassion.report_child_picture"
+                )
+            )
+            pages = self._photo_pages(pdf, children)
+        if len(pages) != len(children):
+            raise UserError(
+                _("The photos of the children of this communication cannot be found.")
+            )
+        buffer = BytesIO()
+        with ZipFile(buffer, "w", ZIP_DEFLATED) as archive:
+            for child, page in pages.items():
+                writer = PdfWriter()
+                writer.add_page(page)
+                child_pdf = BytesIO()
+                writer.write(child_pdf)
+                country = child.field_office_id.country_id.name or "ZZ"
+                archive.writestr(
+                    f"{country}_{child.sponsor_ref or ''}_{child.local_id}.pdf",
+                    child_pdf.getvalue(),
+                )
+        # Kept on the communication to download it again, never sent with it:
+        # its e-mail only takes its own attachments (attachment_ids).
+        name = f"photos_{self.partner_id.ref or self.partner_id.id}.zip"
+        attachments = self.env["ir.attachment"]
+        attachments.search(
+            [
+                ("res_model", "=", self._name),
+                ("res_id", "=", self.id),
+                ("name", "=", name),
+            ]
+        ).unlink()
+        attachment = attachments.create(
+            {
+                "name": name,
+                "raw": buffer.getvalue(),
+                "res_model": self._name,
+                "res_id": self.id,
+                "mimetype": "application/zip",
+            }
+        )
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment.id}?download=true",
+            "target": "self",
+        }
+
+    def _photo_pages(self, pdf, children):
+        """The page of each child in the photos PDF, found by the child code
+        printed on it: empty if any page matches no child or several."""
+        pages = {}
+        for page in PdfReader(BytesIO(pdf)).pages if pdf else []:
+            text = page.extract_text() or ""
+            child = children.filtered(lambda c, t=text: c.local_id in t)
+            if len(child) != 1 or child in pages:
+                return {}
+            pages[child] = page
+        return pages
 
     def _compute_content(self):
         # Write&Pray communications greet the sponsor by their preferred name
@@ -210,6 +295,19 @@ class PartnerCommunication(models.Model):
             attachments = sponsorships.get_bvr_gift_attachment(family, background)
         return attachments
 
+    @api.model
+    def _get_yearly_gift_products(self):
+        """
+        Products of the 3 gift slips attached to the yearly communications:
+        birthday, family and project (center) gifts, in that order.
+        """
+        gift_types = (
+            self.env.ref("sponsorship_compassion.gift_type_birthday")
+            + self.env.ref("sponsorship_compassion.gift_type_family")
+            + self.env.ref("sponsorship_compassion.gift_type_project")
+        )
+        return gift_types.mapped("product_id.product_variant_id")
+
     def get_all_gift_bvr(self):
         """
         attach all 3 gifts slip with background for sending by e-mail
@@ -219,11 +317,7 @@ class PartnerCommunication(models.Model):
         attachments = dict()
         background = self.send_mode and "physical" not in self.send_mode
         sponsorships = self.get_objects()
-        all_gifts = (
-            self.env["sponsorship.gift.type"]
-            .search([], limit=3, order="id asc")
-            .mapped("product_id.product_variant_id")
-        )
+        all_gifts = self._get_yearly_gift_products()
         gifts_to = sponsorships[0].gift_partner_id
         if sponsorships and gifts_to == self.partner_id:
             attachments = sponsorships.filtered(
@@ -390,12 +484,7 @@ class PartnerCommunication(models.Model):
             if sponsorship.mapped(sponsorship.send_gifts_to) == self.partner_id:
                 pays_gift += sponsorship
         if pays_gift:
-            all_gifts = (
-                self.env["sponsorship.gift.type"]
-                .search([], limit=3, order="id asc")
-                .mapped("product_id.product_variant_id")
-            )
-            product_ids = all_gifts.ids
+            product_ids = self._get_yearly_gift_products().ids
             report_name = "report_compassion.2bvr_gift_sponsorship"
             data = {"doc_ids": pays_gift.ids, "product_ids": product_ids}
             pdf = self._get_pdf_from_data(
@@ -725,6 +814,10 @@ class PartnerCommunication(models.Model):
         :return dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
+        module = "partner_communication_switzerland."
+        # The engagement is ending: nothing left to pay (T3740).
+        if self.config_id == self.env.ref(module + "cc_call_to_continue_no_rule"):
+            return {}
         account_payment_mode_obj = self.env["account.payment.mode"].with_context(
             lang="en_US"
         )
@@ -744,10 +837,12 @@ class PartnerCommunication(models.Model):
                 ("sds_state", "in", ["active", "sub_waiting", "sub", "sub_accept"]),
             ]
         )
-        # The welcome of a limited-time Compassion Communities engagement only
-        # carries its own slip, as it is paid separately (T3716).
-        if self.config_id == self.env.ref(
-            "partner_communication_switzerland.cc_welcome_rule"
+        # Communications about a limited-time Compassion Communities engagement
+        # only carry its own slip, as it is paid separately (T3716, T3740).
+        if self.config_id in (
+            self.env.ref(module + "cc_welcome_rule")
+            | self.env.ref(module + "cc_call_to_continue_rule")
+            | self.env.ref(module + "cc_call_to_continue_yes_rule")
         ):
             limited_cc = self.get_objects().filtered(lambda c: c.end_date)
             if limited_cc:

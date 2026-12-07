@@ -79,7 +79,7 @@ class RecurringContract(models.Model):
         if pl_sponsorships:
             return pl_sponsorships._get_payment_type_attachment_string_pl()
         payment_mode = (
-            self.with_context(lang="en_US").mapped("payment_mode_id")[:1].name
+            self.with_context(lang="en_US").mapped("payment_mode_id")[:1].name or ""
         )
         if payment_mode == "Permanent Order":
             total_paid = self.mapped("group_id.contract_ids").filtered(
@@ -508,7 +508,9 @@ class RecurringContract(models.Model):
     def _contract_terminated(self, vals):
         vals["new_picture"] = False
         self.filtered(lambda c: c.type == "M2M").send_communication(
-            self.env.ref("partner_communication_switzerland.cc_call_to_continue_rule")
+            self.env.ref(
+                "partner_communication_switzerland.cc_call_to_continue_no_rule"
+            )
         )
         return super()._contract_terminated(vals)
 
