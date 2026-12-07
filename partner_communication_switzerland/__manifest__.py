@@ -30,7 +30,6 @@
 {
     "name": "Compassion CH Partner Communications",
     "version": "18.0.1.1.21",
-
     "category": "Other",
     "author": "Compassion CH",
     "license": "AGPL-3",
