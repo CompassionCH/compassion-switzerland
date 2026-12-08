@@ -671,6 +671,7 @@ class Contracts(models.Model):
             )
             group = self.env["recurring.contract.group"]
             if not vals.get("end_date"):
+                # Skip a limited engagement's own group: its bank order stops.
                 group = group.search(
                     [
                         ("partner_id", "=", partner.id),
@@ -679,8 +680,12 @@ class Contracts(models.Model):
                         ("contract_ids.state", "not in", ["terminated", "cancelled"]),
                     ],
                     order="id desc",
-                    limit=1,
-                )
+                ).filtered(
+                    lambda g: not g.contract_ids.filtered(
+                        lambda c: c.state not in ("terminated", "cancelled")
+                        and c.end_date
+                    )
+                )[:1]
             if not group:
                 group = group.create(
                     {
