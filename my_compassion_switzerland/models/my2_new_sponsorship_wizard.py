@@ -6,7 +6,7 @@
 #    The licence is in the file __manifest__.py
 #
 ##############################################################################
-from odoo import fields, models
+from odoo import _, fields, models
 
 
 class NewSponsorshipWizard(models.TransientModel):
@@ -38,3 +38,23 @@ class NewSponsorshipWizard(models.TransientModel):
         vals = super()._get_new_partner_vals()
         vals["interested_for_volunteering"] = self.volunteering
         return vals
+
+    def finish_sponsorship(self):
+        sponsorship = super().finish_sponsorship()
+        # Same staff notification as the WordPress form (T3769)
+        settings = self.env["res.config.settings"].sudo()
+        lang = (sponsorship.correspondent_id.lang or "de")[:2]
+        staff = settings.get_param(f"sponsorship_{lang}_id") or settings.get_param(
+            "sponsorship_de_id"
+        )
+        if staff:
+            sponsorship.sudo().message_post(
+                body=_(
+                    "A new sponsorship was made on MyCompassion. "
+                    "Please verify and validate it."
+                ),
+                subject=_("New sponsorship from MyCompassion"),
+                partner_ids=[staff],
+                subtype_xmlid="mail.mt_comment",
+            )
+        return sponsorship

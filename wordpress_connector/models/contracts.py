@@ -664,19 +664,38 @@ class Contracts(models.Model):
             form_data["payment_method"],
             re.IGNORECASE,
         ):
-            # Own group, so the payment mode doesn't change the partner's
-            # other contracts.
-            group = self.env["recurring.contract.group"].create(
-                {
-                    "partner_id": partner.id,
-                    "company_id": self.env.company.id,
-                    "payment_mode_id": self.env.ref(
-                        "sponsorship_switzerland.payment_mode_permanent_order"
-                    ).id,
-                }
+            # Unlimited: join the running permanent order (T3772). Limited: own
+            # group and reference, so it can stop without touching the others.
+            po_mode = self.env.ref(
+                "sponsorship_switzerland.payment_mode_permanent_order"
             )
-            if partner.ref:
-                group.bvr_reference = group.compute_partner_bvr_ref()
+            group = self.env["recurring.contract.group"]
+            if not vals.get("end_date"):
+                # Skip a limited engagement's own group: its bank order stops.
+                group = group.search(
+                    [
+                        ("partner_id", "=", partner.id),
+                        ("company_id", "=", self.env.company.id),
+                        ("payment_mode_id", "=", po_mode.id),
+                        ("contract_ids.state", "not in", ["terminated", "cancelled"]),
+                    ],
+                    order="id desc",
+                ).filtered(
+                    lambda g: not g.contract_ids.filtered(
+                        lambda c: c.state not in ("terminated", "cancelled")
+                        and c.end_date
+                    )
+                )[:1]
+            if not group:
+                group = group.create(
+                    {
+                        "partner_id": partner.id,
+                        "company_id": self.env.company.id,
+                        "payment_mode_id": po_mode.id,
+                    }
+                )
+                if partner.ref:
+                    group.bvr_reference = group.compute_partner_bvr_ref()
             vals["group_id"] = group.id
         return vals
 

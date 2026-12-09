@@ -18,8 +18,6 @@ const BUTTON_WIDTH_EM = 10;
 const BREADCRUMB_EM = 20;
 const MIN_SLOTS = 3;
 const MAX_SLOTS = 10;
-// Maximum number of slots, "More" included, for some screen sizes.
-const MAX_SLOTS_BY_SIZE = { [SIZES.MD]: 6, [SIZES.XXL]: 6 };
 
 /**
  * Core shows a fixed number of buttons per screen size before the "More"
@@ -73,8 +71,7 @@ patch(ButtonBox.prototype, {
       available -= BREADCRUMB_EM * em + (navigation?.offsetWidth || 0);
     }
     const slots = Math.floor(available / (BUTTON_WIDTH_EM * em));
-    const max = MAX_SLOTS_BY_SIZE[this.ui.size] ?? MAX_SLOTS;
-    this.adaptive.slots = Math.min(Math.max(slots, MIN_SLOTS), max);
+    this.adaptive.slots = Math.min(Math.max(slots, MIN_SLOTS), MAX_SLOTS);
   },
 
   splitButtons(maxVisibleButtons) {
