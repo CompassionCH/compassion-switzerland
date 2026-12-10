@@ -77,7 +77,7 @@ class ZoomAttendee(models.Model):
         for attendee in self:
             attendee.color = COLOR_MAPPING.get(attendee.state)
 
-    def _expand_states(self, states, domain, order):
+    def _expand_states(self, states, domain):
         return [key for key, val in type(self).state.selection]
 
     @api.model_create_multi
