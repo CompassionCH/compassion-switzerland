@@ -906,3 +906,19 @@ msgstr "Traduzioni annuali"
 #: model:ir.model,name:sbc_switzerland.model_translation_yearly_report
 msgid "Yearly translations report"
 msgstr "Rapporto delle traduzioni annuali"
+
+#. module: sbc_switzerland
+#: model:ir.model.fields,field_description:sbc_switzerland.field_recurring_contract__last_child_letter_date
+msgid "Last child letter or start"
+msgstr "Ultima lettera del bambino o inizio"
+
+#. module: sbc_switzerland
+#: model:ir.model.fields,help:sbc_switzerland.field_recurring_contract__last_child_letter_date
+msgid ""
+"Date of the last letter from the child that reached the sponsor (state "
+"'Published to Global Partner'), or the sponsorship start date when no letter"
+" has reached the sponsor yet."
+msgstr ""
+"Data dell'ultima lettera del bambino arrivata al sostenitore (stato "
+"'Published to Global Partner'), oppure data di inizio del sostegno se "
+"nessuna lettera è ancora arrivata."
