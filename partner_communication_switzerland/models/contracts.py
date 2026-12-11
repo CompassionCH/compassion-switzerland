@@ -402,16 +402,15 @@ class RecurringContract(models.Model):
 
     def notify_sds_new_sponsorship(self):
         self.ensure_one()
-        config_settings = self.env["res.config.settings"].sudo()
-        sds_partner_id = config_settings.get_sponsorship_de_id()
-        if self.correspondent_id.lang == "fr_CH":
-            sds_partner_id = config_settings.get_sponsorship_fr_id()
-        if self.correspondent_id.lang == "it_IT":
-            sds_partner_id = config_settings.get_sponsorship_it_id()
-        sds_user = (
-            self.env["res.users"]
+        sds_partner_id = (
+            self.env["res.config.settings"]
             .sudo()
-            .search([("partner_id", "=", int(sds_partner_id))])
+            .get_new_sponsorship_notify_id(self.correspondent_id.lang)
+        )
+        if not sds_partner_id:
+            return
+        sds_user = (
+            self.env["res.users"].sudo().search([("partner_id", "=", sds_partner_id)])
         )
 
         if sds_user.id and self.correspondent_id.id not in (560, 22585):
@@ -452,7 +451,7 @@ class RecurringContract(models.Model):
             ):
                 # Notify the same SDS partner as the one notified when a sponsorship
                 # is created from the website so that we can manage partner language
-                self.notify_sds_new_sponsorship()
+                contract.notify_sds_new_sponsorship()
 
         if new_sponsorships:
             # Invoices must be generated before sending the dossier
