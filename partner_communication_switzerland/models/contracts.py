@@ -506,7 +506,15 @@ class RecurringContract(models.Model):
 
     def _contract_terminated(self, vals):
         vals["new_picture"] = False
-        self.filtered(lambda c: c.type == "M2M").send_communication(
+        cc = self.filtered(lambda c: c.type == "M2M")
+        # Reaching the end date sets no end reason; ending by hand always does (T3755).
+        expired = cc.filtered(
+            lambda c: not (vals.get("end_reason_id") or c.end_reason_id)
+        )
+        expired.send_communication(
+            self.env.ref("partner_communication_switzerland.cc_call_to_continue_rule")
+        )
+        (cc - expired).send_communication(
             self.env.ref(
                 "partner_communication_switzerland.cc_call_to_continue_no_rule"
             )
