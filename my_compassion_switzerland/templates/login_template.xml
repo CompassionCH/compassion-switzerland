@@ -48,13 +48,6 @@
       </t>
     </xpath>
   </template>
-  <template id="override_error_message" inherit_id="auth_signup.signup">
-    <xpath expr="//p[@class='alert alert-danger']" position="replace">
-      <p class="alert alert-danger" t-if="error" role="alert">
-                Registration failed. If the problem persists, please contact support.
-            </p>
-    </xpath>
-  </template>
   <template id="password_field" inherit_id="web.login">
     <xpath expr="//input[@name='password']" position="after">
       <i

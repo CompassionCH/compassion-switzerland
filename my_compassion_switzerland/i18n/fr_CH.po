@@ -905,11 +905,6 @@ msgstr "Lire notre guide"
 msgid "Recurring contract"
 msgstr "Contrat récurrent"
 
-#. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.override_error_message
-msgid "Registration failed. If the problem persists, please contact support."
-msgstr ""
-"L'inscription a échoué. Si le problème persiste, merci de nous contacter."
 
 #. module: my_compassion_switzerland
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_volunteering

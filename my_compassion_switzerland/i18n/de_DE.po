@@ -894,12 +894,6 @@ msgstr "Anleitung lesen"
 msgid "Recurring contract"
 msgstr "Laufender Vertrag"
 
-#. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.override_error_message
-msgid "Registration failed. If the problem persists, please contact support."
-msgstr ""
-"Die Registrierung ist fehlgeschlagen. Sollte das Problem weiterhin "
-"auftreten, wende dich bitte an den Support."
 
 #. module: my_compassion_switzerland
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_volunteering
