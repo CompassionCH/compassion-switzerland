@@ -536,10 +536,9 @@ class Contracts(models.Model):
             msg_date = msg_dict.get("date")
             if msg_date:
                 custom_values["create_date"] = msg_date
-            notify_partner_field = f"sponsorship_{lang_code}_id"
-            notify_partner_id = self.env["res.config.settings"].get_param(
-                notify_partner_field
-            )
+            notify_partner_id = self.env[
+                "res.config.settings"
+            ].get_new_sponsorship_notify_id(lang_code)
 
         # remove promoted keys
         for k in [k for k in custom_values if k.startswith("promoted_")]:

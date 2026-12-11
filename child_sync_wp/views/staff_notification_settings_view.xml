@@ -17,7 +17,7 @@
 
                 <setting id="website_sponsorship_notifications"
                          string="Sponsorships made from the website"
-                         help="Select the users to notify when a sponsorship is created on the website for each language.">
+                         help="Select the users to notify when a sponsorship is created on the website for each language. Languages without a user go to the German one.">
 
                     <div class="content-group">
                         <div class="row mt16">
@@ -31,6 +31,14 @@
                         <div class="row">
                             <label for="sponsorship_it_id" class="col-lg-3 o_light_label" string="Italian"/>
                             <field name="sponsorship_it_id" class="col-lg-9"/>
+                        </div>
+                        <div class="row">
+                            <label for="sponsorship_en_id" class="col-lg-3 o_light_label" string="English"/>
+                            <field name="sponsorship_en_id" class="col-lg-9"/>
+                        </div>
+                        <div class="row">
+                            <label for="sponsorship_pl_id" class="col-lg-3 o_light_label" string="Polish"/>
+                            <field name="sponsorship_pl_id" class="col-lg-9"/>
                         </div>
                     </div>
 

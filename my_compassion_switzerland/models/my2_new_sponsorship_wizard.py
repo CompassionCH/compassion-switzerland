@@ -42,10 +42,10 @@ class NewSponsorshipWizard(models.TransientModel):
     def finish_sponsorship(self):
         sponsorship = super().finish_sponsorship()
         # Same staff notification as the WordPress form (T3769)
-        settings = self.env["res.config.settings"].sudo()
-        lang = (sponsorship.correspondent_id.lang or "de")[:2]
-        staff = settings.get_param(f"sponsorship_{lang}_id") or settings.get_param(
-            "sponsorship_de_id"
+        staff = (
+            self.env["res.config.settings"]
+            .sudo()
+            .get_new_sponsorship_notify_id(sponsorship.correspondent_id.lang)
         )
         if staff:
             sponsorship.sudo().message_post(

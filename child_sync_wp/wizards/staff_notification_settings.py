@@ -8,7 +8,7 @@
 #
 ##############################################################################
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class StaffNotificationSettings(models.TransientModel):
@@ -42,5 +42,31 @@ class StaffNotificationSettings(models.TransientModel):
             ("user_ids", "!=", False),
             ("user_ids.share", "=", False),
         ],
-        config_parameter="child_wp.sponsorship_notify_fr_id",
+        config_parameter="child_wp.sponsorship_notify_it_id",
     )
+    sponsorship_en_id = fields.Many2one(
+        "res.partner",
+        "New sponsorships (EN)",
+        domain=[
+            ("user_ids", "!=", False),
+            ("user_ids.share", "=", False),
+        ],
+        config_parameter="child_wp.sponsorship_notify_en_id",
+    )
+    sponsorship_pl_id = fields.Many2one(
+        "res.partner",
+        "New sponsorships (PL)",
+        domain=[
+            ("user_ids", "!=", False),
+            ("user_ids.share", "=", False),
+        ],
+        config_parameter="child_wp.sponsorship_notify_pl_id",
+    )
+
+    @api.model
+    def get_new_sponsorship_notify_id(self, lang):
+        """Staff partner id to notify of a new sponsorship; DE if the language
+        has no contact set."""
+        field = f"sponsorship_{(lang or '')[:2]}_id"
+        contact = field in self._fields and self.get_param(field)
+        return contact or self.get_param("sponsorship_de_id")
