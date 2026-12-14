@@ -1,10 +1,12 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from textwrap import shorten
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tools import format_amount, format_date
+from odoo.tools import format_amount, format_date, html2plaintext
 
 PARTNER_KINDS = [
     ("person", "Person"),
@@ -22,6 +24,62 @@ SPONSORSHIP_TYPES = ("S", "SC", "SWP", "CSP")
 B2S = "Beneficiary To Supporter"
 LIST_LIMIT = 5
 DONATION_YEARS = 5
+
+# Exchange history panel of the partner form (roadmap D8.3)
+# Years in one page of the history: the pages of fetch_interactions
+# (interaction_resume) cover two years each.
+HISTORY_YEARS_PER_PAGE = 2
+# The cache of the interaction resume is refreshed in the background when the
+# form opens, unless it was fetched less than this many minutes ago.
+HISTORY_REFRESH_MINUTES = 5
+HISTORY_SUBJECT_LENGTH = 90
+# Context of each entry, for the filters of the history. An entry shown in
+# every context has the context "all".
+# - Sources of the interaction resume other than the communications.
+HISTORY_CONTEXT_OF_SOURCE = {
+    "crm.claim": "followup",
+    "crm.phonecall": "followup",
+    "sms.sms": "followup",
+    "mailing.trace": "followup",
+    "partner.log.other.interaction": "followup",
+}
+# - Communications (partner.communication.job), by the model of their rule.
+HISTORY_CONTEXT_OF_COMMUNICATION_MODEL = {
+    "recurring.contract": "sponsorship",
+    "correspondence": "sponsorship",
+    "compassion.child": "sponsorship",
+    "compassion.hold": "sponsorship",
+    "sponsorship.gift": "sponsorship",
+    "account.move": "donations",
+    "account.move.line": "donations",
+    "event.registration": "involvement",
+    "crowdfunding.project": "involvement",
+    "crowdfunding.participant": "involvement",
+    "res.partner.zoom.session": "involvement",
+    "res.partner.zoom.attendee": "involvement",
+    "advocate.details": "involvement",
+}
+# - Communication rules on the partner that are about donations.
+HISTORY_DONATION_COMMUNICATIONS = (
+    "partner_communication_switzerland.tax_receipt_config",
+    "partner_communication_switzerland.cc_tax_receipt_rule",
+)
+# - Everything else: communications on the partner (address change, account,
+#   mailings...) are about preferences and follow-up.
+HISTORY_DEFAULT_CONTEXT = "followup"
+# Tracking states worth showing on a line of the history
+HISTORY_PROBLEM_STATES = (
+    "error",
+    "deferred",
+    "rejected",
+    "spam",
+    "unsub",
+    "bounced",
+    "soft-bounced",
+    "canceled",
+    "exception",
+)
+HISTORY_GOOD_STATES = ("opened", "replied")
 
 
 class ResPartner(models.Model):
@@ -415,3 +473,293 @@ class ResPartner(models.Model):
                 for registration in registrations
             ],
         }
+
+    ##########################################################################
+    #                          EXCHANGE HISTORY                            #
+    ##########################################################################
+    # The panel that replaces the chatter in the partner form by context
+    # (roadmap D8.3): the interaction resume of the partner, with the notes and
+    # messages posted on the partner, by pages of two years. The resume is a
+    # cache: the form shows what it holds and refreshes it in the background.
+
+    def get_exchange_history(self, page=0):
+        """One page of the exchange history, the most recent first.
+
+        The first page reads the cache of the interaction resume as it is, to
+        open the form fast; "stale" tells the panel to call
+        refresh_exchange_history next. An older page is fetched first if the
+        cache doesn't hold it yet.
+        """
+        self.ensure_one()
+        self.check_access("read")
+        page = max(int(page or 0), 0)
+        if page and (
+            not self.last_interaction_fetch_date
+            or page > self.last_interaction_fetch_page
+        ):
+            self._fetch_history_page(page)
+        since, until = self._history_window(page)
+        result = {
+            "page": page,
+            "lines": self._history_lines(page, since, until),
+            "has_older": since > self.create_date,
+        }
+        if not page:
+            last_fetch = self.last_interaction_fetch_date
+            result.update(
+                {
+                    "filters": self._history_filters(),
+                    "stale": not last_fetch
+                    or last_fetch
+                    < fields.Datetime.now()
+                    - relativedelta(minutes=HISTORY_REFRESH_MINUTES),
+                    "activities": self._history_activities(),
+                    "attachment_count": self.message_attachment_count,
+                }
+            )
+        return result
+
+    def refresh_exchange_history(self):
+        """Refresh the cache of the last two years, then return the first page.
+
+        Called in the background when the form opens on a stale cache, and
+        after a message, a note or an activity was written from the panel.
+        """
+        self.ensure_one()
+        self.check_access("read")
+        self._fetch_history_page(0)
+        return self.get_exchange_history(0)
+
+    def _fetch_history_page(self, page):
+        """Fetch one page of the interaction resume into its cache.
+
+        The resume is a technical cache that any user reading the partner may
+        fill, whatever their rights on its sources: interaction_resume already
+        reads the sources as superuser. fetch_interactions sets the last page
+        loaded to the page fetched: keep the older pages already loaded, so
+        that refresh_interactions still refreshes them.
+        """
+        partner = self.sudo()
+        loaded = (
+            partner.last_interaction_fetch_page
+            if partner.last_interaction_fetch_date
+            else 0
+        )
+        partner.fetch_interactions(page=page)
+        if loaded > page:
+            partner.last_interaction_fetch_page = loaded
+
+    def _history_window(self, page):
+        """Dates covered by a page, as in fetch_interactions."""
+        until = fields.Datetime.now() - relativedelta(
+            years=page * HISTORY_YEARS_PER_PAGE
+        )
+        return until - relativedelta(years=HISTORY_YEARS_PER_PAGE), until
+
+    @api.model
+    def _history_filters(self):
+        return [
+            {"key": "all", "label": _("All")},
+            {"key": "sponsorship", "label": _("Sponsorship")},
+            {"key": "donations", "label": _("Donations")},
+            {"key": "followup", "label": _("Pref. & follow-up")},
+            {"key": "involvement", "label": _("Involvement")},
+        ]
+
+    def _history_lines(self, page, since, until):
+        if page:
+            date_domain = [("date", ">=", since), ("date", "<", until)]
+        else:
+            # The first page also holds what is dated in the future or not
+            # dated at all, so that nothing is lost.
+            date_domain = ["|", ("date", ">=", since), ("date", "=", False)]
+        resumes = self.env["interaction.resume"].search(
+            [("partner_id", "=", self.id), *date_domain]
+        )
+        lines = self._history_resume_lines(resumes)
+        lines += self._history_message_lines(date_domain)
+        return sorted(lines, key=lambda line: line["date"], reverse=True)
+
+    def _history_resume_contexts(self, resumes):
+        """Context of each entry of the resume: {resume id: context}."""
+        jobs = resumes.filtered(lambda r: r.res_model == "partner.communication.job")
+        job_context = {}
+        if jobs:
+            donation_rules = self.env["partner.communication.config"]
+            for xmlid in HISTORY_DONATION_COMMUNICATIONS:
+                rule = self.env.ref(xmlid, raise_if_not_found=False)
+                if rule:
+                    donation_rules |= rule
+            for job in (
+                self.env["partner.communication.job"]
+                .sudo()
+                .browse(jobs.mapped("res_id"))
+                .exists()
+            ):
+                job_context[job.id] = self._history_communication_context(
+                    job.config_id, donation_rules
+                )
+        return {
+            resume.id: job_context.get(resume.res_id, HISTORY_DEFAULT_CONTEXT)
+            if resume.res_model == "partner.communication.job"
+            else HISTORY_CONTEXT_OF_SOURCE.get(
+                resume.res_model, HISTORY_DEFAULT_CONTEXT
+            )
+            for resume in resumes
+        }
+
+    @api.model
+    def _history_communication_context(self, config, donation_rules=None):
+        """Context of a communication, from its rule."""
+        if donation_rules and config in donation_rules:
+            return "donations"
+        return HISTORY_CONTEXT_OF_COMMUNICATION_MODEL.get(
+            config.model_id.model, HISTORY_DEFAULT_CONTEXT
+        )
+
+    def _history_resume_lines(self, resumes):
+        resume_obj = self.env["interaction.resume"]
+        type_labels = dict(
+            resume_obj._fields["communication_type"]._description_selection(self.env)
+        )
+        direction_labels = dict(
+            resume_obj._fields["direction"]._description_selection(self.env)
+        )
+        status_labels = dict(
+            resume_obj._fields["tracking_status"]._description_selection(self.env)
+        )
+        contexts = self._history_resume_contexts(resumes)
+        lines = []
+        for resume in resumes:
+            mass = resume.communication_type == "Mass"
+            type_label = type_labels.get(resume.communication_type, "")
+            direction = direction_labels.get(resume.direction, "")
+            subject = resume.subject or ""
+            if resume.res_model == "sms.sms" and resume.body:
+                subject = resume.body
+            status = resume.tracking_status
+            if status in HISTORY_PROBLEM_STATES:
+                status_level = "danger"
+            elif status in HISTORY_GOOD_STATES:
+                status_level = "success"
+            else:
+                status = status_level = False
+            lines.append(
+                {
+                    "key": f"resume-{resume.id}",
+                    "resume_id": resume.id,
+                    "date": fields.Datetime.to_string(resume.date) or "",
+                    "subject": self._history_shorten(subject) or type_label,
+                    "type": resume.communication_type or "Other",
+                    "kind": "mass"
+                    if mass
+                    else ("in" if resume.direction == "in" else "out"),
+                    "direction": direction,
+                    "info": self._history_info(
+                        type_label,
+                        "" if mass else direction,
+                        resume.date,
+                        resume.user_id.name,
+                    ),
+                    "status": status_labels.get(status, "") if status else "",
+                    "status_level": status_level or "",
+                    "other_type": resume.other_type or "",
+                    "has_attachment": resume.has_attachment,
+                    "contexts": [contexts[resume.id]],
+                    "body": "",
+                }
+            )
+        return lines
+
+    def _history_message_lines(self, date_domain):
+        """Notes, messages and activities done on the partner (and on its
+        e-mail aliases).
+
+        They are not in the interaction resume, but they are what the buttons
+        of the panel write. They show in every context.
+        """
+        note = self.env.ref("mail.mt_note")
+        comment = self.env.ref("mail.mt_comment")
+        activity_done = self.env.ref("mail.mt_activities")
+        partners = self | self._get_email_aliases()
+        messages = self.env["mail.message"].search(
+            [
+                ("model", "=", self._name),
+                ("res_id", "in", partners.ids),
+                "|",
+                "&",
+                ("message_type", "in", ("comment", "email", "email_outgoing")),
+                ("subtype_id", "in", (note | comment).ids),
+                "&",
+                ("message_type", "=", "notification"),
+                ("subtype_id", "=", activity_done.id),
+                *date_domain,
+            ]
+        )
+        lines = []
+        for message in messages:
+            if message.subtype_id == comment:
+                incoming = message.author_id in partners
+                kind = "in" if incoming else "out"
+                message_type = "Message"
+                type_label = _("Message")
+                direction = _("Incoming") if incoming else _("Outgoing")
+            else:
+                incoming = False
+                kind = "note"
+                if message.subtype_id == note:
+                    message_type, type_label = "Note", _("Note")
+                else:
+                    message_type, type_label = "Activity", _("Activity done")
+                direction = ""
+            body = html2plaintext(message.body or "").strip()
+            lines.append(
+                {
+                    "key": f"message-{message.id}",
+                    "message_id": message.id,
+                    "date": fields.Datetime.to_string(message.date) or "",
+                    "subject": message.subject
+                    or self._history_shorten(body.split("\n", 1)[0])
+                    or type_label,
+                    "type": message_type,
+                    "kind": kind,
+                    "direction": direction,
+                    "info": self._history_info(
+                        type_label,
+                        direction,
+                        message.date,
+                        "" if incoming else message.author_id.name,
+                    ),
+                    "status": "",
+                    "status_level": "",
+                    "other_type": "",
+                    "has_attachment": bool(message.attachment_ids),
+                    "contexts": ["all"],
+                    "body": body,
+                }
+            )
+        return lines
+
+    def _history_info(self, type_label, direction, date, author):
+        """Second line of an entry: type, direction, date and author."""
+        parts = [type_label, direction, format_date(self.env, date), author]
+        return " · ".join(part for part in parts if part)
+
+    @api.model
+    def _history_shorten(self, text):
+        text = " ".join((text or "").split())
+        return shorten(text, HISTORY_SUBJECT_LENGTH, placeholder="…") if text else ""
+
+    def _history_activities(self):
+        """Planned activities, shown above the history."""
+        return [
+            {
+                "id": activity.id,
+                "name": activity.summary or activity.activity_type_id.name or "",
+                "icon": activity.icon or "fa-tasks",
+                "deadline": format_date(self.env, activity.date_deadline),
+                "state": activity.state,
+                "user": activity.user_id.name or "",
+            }
+            for activity in self.activity_ids
+        ]

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <!-- Exchange history: replaces the chatter of the partner form by context -->
+    <t t-name="partner_supporter_group_switzerland.ExchangeHistory">
+        <div
+            class="o-mail-Chatter o_exchange_history w-100 h-100 flex-grow-1 d-flex flex-column"
+            t-att-class="{ 'overflow-auto': props.isChatterAside }"
+        >
+            <div class="o-mail-Chatter-top d-print-none position-sticky top-0">
+                <div class="o_exchange_history_actions d-flex flex-wrap align-items-center gap-1 py-2">
+                    <button
+                        class="btn btn-primary text-nowrap"
+                        data-hotkey="m"
+                        t-on-click="() => this.openComposer(false)"
+                    >Send a message</button>
+                    <button
+                        class="btn btn-secondary text-nowrap"
+                        data-hotkey="shift+m"
+                        t-on-click="() => this.openComposer(true)"
+                    >Log a note</button>
+                    <button
+                        class="btn btn-secondary text-nowrap"
+                        data-hotkey="shift+a"
+                        t-on-click="() => this.scheduleActivity()"
+                    >Activity</button>
+                    <span class="flex-grow-1" />
+                    <button
+                        t-if="state.attachmentCount"
+                        class="btn btn-link text-action px-1"
+                        title="Attachments: see the full form"
+                        t-on-click="() => this.openFullForm()"
+                    >
+                        <i class="fa fa-paperclip me-1" /><t t-esc="state.attachmentCount" />
+                    </button>
+                </div>
+            </div>
+            <div class="o-mail-Chatter-content">
+                <div t-if="state.activities.length" class="o_exchange_history_activities mb-2">
+                    <div
+                        t-foreach="state.activities"
+                        t-as="activity"
+                        t-key="activity.id"
+                        class="o_exchange_history_activity"
+                        role="button"
+                        t-on-click="() => this.openActivity(activity)"
+                    >
+                        <span
+                            t-attf-class="o_exchange_history_icon o_exchange_history_activity_{{ activity.state }}"
+                        >
+                            <i t-attf-class="fa {{ activity.icon }}" />
+                        </span>
+                        <div class="o_exchange_history_text">
+                            <div class="o_exchange_history_subject" t-esc="activity.name" />
+                            <div class="text-muted">
+                                <t t-esc="activity.deadline" />
+                                <t t-if="activity.user"> · <t t-esc="activity.user" /></t>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h5 class="o_exchange_history_title">
+                    <span>Exchange history</span>
+                    <small t-if="state.updating" class="text-muted fw-normal">
+                        <i class="fa fa-refresh fa-spin me-1" />Updating...
+                    </small>
+                    <small t-elif="state.refreshFailed" class="text-warning fw-normal">
+                        Not up to date
+                    </small>
+                </h5>
+                <div
+                    t-if="state.filters.length"
+                    class="o_exchange_history_filters"
+                    role="group"
+                    aria-label="Filter the history"
+                >
+                    <button
+                        t-foreach="state.filters"
+                        t-as="item"
+                        t-key="item.key"
+                        type="button"
+                        class="btn btn-sm"
+                        t-att-class="{ 'active': state.filter === item.key }"
+                        t-att-aria-pressed="state.filter === item.key ? 'true' : 'false'"
+                        t-on-click="() => this.setFilter(item.key)"
+                        t-esc="item.label"
+                    />
+                </div>
+
+                <div t-if="!partnerId and !state.loading" class="text-muted">
+                    Save the partner to see the history.
+                </div>
+                <div t-elif="state.loading" class="text-muted">
+                    <i class="fa fa-spinner fa-spin me-1" />Loading...
+                </div>
+                <t t-else="">
+                    <div t-if="!visibleLines.length and !state.updating" class="text-muted py-2">
+                        No exchange in this period.
+                    </div>
+                    <div
+                        t-foreach="visibleLines"
+                        t-as="line"
+                        t-key="line.key"
+                        class="o_exchange_history_line"
+                        t-att-class="{ 'o_exchange_history_mass': line.kind === 'mass' }"
+                        role="button"
+                        t-on-click="() => this.onClickLine(line)"
+                    >
+                        <span
+                            t-attf-class="o_exchange_history_icon o_exchange_history_icon_{{ line.kind }}"
+                            t-att-title="line.direction"
+                        >
+                            <i t-attf-class="fa {{ this.iconOf(line) }}" />
+                        </span>
+                        <div class="o_exchange_history_text">
+                            <div class="o_exchange_history_subject">
+                                <t t-esc="line.subject" />
+                                <i
+                                    t-if="line.has_attachment"
+                                    class="fa fa-paperclip text-muted ms-1"
+                                    title="Attachment"
+                                />
+                            </div>
+                            <div class="text-muted" t-esc="line.info" />
+                            <div t-if="line.other_type" class="o_exchange_history_tag" t-esc="line.other_type" />
+                            <div
+                                t-if="line.status"
+                                t-attf-class="o_exchange_history_tag text-{{ line.status_level }}"
+                                t-esc="line.status"
+                            />
+                            <div
+                                t-if="state.openLines[line.key] and line.body"
+                                class="o_exchange_history_body"
+                                t-on-click.stop="() => {}"
+                                t-esc="line.body"
+                            />
+                        </div>
+                    </div>
+                    <div class="o_exchange_history_more">
+                        <span t-if="state.loadingOlder" class="text-muted">
+                            <i class="fa fa-spinner fa-spin me-1" />Loading...
+                        </span>
+                        <a
+                            t-elif="state.hasOlder"
+                            href="#"
+                            t-on-click.prevent="() => this.loadOlder()"
+                        >Older...</a>
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+</templates>
