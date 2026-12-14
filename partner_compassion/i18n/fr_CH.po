@@ -338,7 +338,7 @@ msgstr "Banque"
 #. module: partner_compassion
 #: model:ir.model,name:partner_compassion.model_res_partner_bank
 msgid "Bank Accounts"
-msgstr "Comptes Bancaires"
+msgstr "Comptes bancaires"
 
 #. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__bank_ids
@@ -906,9 +906,19 @@ msgid "Email Thread"
 msgstr "Discussion de courriel"
 
 #. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__my2_email_unverified
+msgid "Email not verified"
+msgstr "E-mail non vérifié"
+
+#. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__employee
 msgid "Employee"
 msgstr "Employé"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__private_employee_ids
+msgid "Employees (private partner)"
+msgstr ""
 
 #. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__employees_count
@@ -981,6 +991,13 @@ msgstr "Engagement : Sport"
 #: model:ir.model.fields,field_description:partner_compassion.field_advocate_details__engaged_translation
 msgid "Engagement: Translation"
 msgstr "Engagement : Traduction"
+
+#. module: partner_compassion
+#: model:ir.model.fields,help:partner_compassion.field_res_users__vies_valid
+msgid "European VAT numbers are automatically checked on the VIES database."
+msgstr ""
+"Les numéros de TVA européens sont automatiquement vérifiés dans la base de "
+"données VIES."
 
 #. module: partner_compassion
 #: model_terms:ir.ui.view,arch_db:partner_compassion.advocate_details_search
@@ -1124,6 +1141,11 @@ msgid "Fundraising Campaigns"
 msgstr "Financement participatif"
 
 #. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__global_location_number
+msgid "GLN"
+msgstr ""
+
+#. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_advocate_details__partner_latitude
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__partner_latitude
 msgid "Geo Latitude"
@@ -1156,6 +1178,11 @@ msgid "Global ID"
 msgstr "ID global"
 
 #. module: partner_compassion
+#: model:ir.model.fields,help:partner_compassion.field_res_users__global_location_number
+msgid "Global Location Number"
+msgstr "Numéro d'Identification Globale (GLN)"
+
+#. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__gmc_gender
 msgid "Gmc Gender"
 msgstr "Genre GMC"
@@ -1164,6 +1191,16 @@ msgstr "Genre GMC"
 #: model:ir.model,name:partner_compassion.model_portal_wizard
 msgid "Grant Portal Access"
 msgstr "Gestion des accès au portail"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__grant_role
+msgid "Grant Role"
+msgstr ""
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__grant_type
+msgid "Grant Type"
+msgstr ""
 
 #. module: partner_compassion
 #: model_terms:ir.ui.view,arch_db:partner_compassion.advocate_details_search
@@ -1400,6 +1437,11 @@ msgstr "Résumé des interactions"
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__interested_for_volunteering
 msgid "Interested For Volunteering"
 msgstr "Intéressé par le bénévolat"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__vies_valid
+msgid "Intra-Community Valid"
+msgstr "Intracommunautaire valide"
 
 #. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_partner__invalid_mail
@@ -1645,6 +1687,11 @@ msgstr "Mode de réception souhaité pour les lettres"
 #: model:advocate.engagement,my_compassion_label:partner_compassion.engagement_translation
 msgid "Letter Translation"
 msgstr "Traducteur de lettres"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__l10n_pl_links_with_customer
+msgid "Links With Company"
+msgstr ""
 
 #. module: partner_compassion
 #: model:ir.model.fields,help:partner_compassion.field_res_users__sr_countries_current
@@ -2189,6 +2236,11 @@ msgstr "Point de terminaison Peppol"
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__peppol_eas
 msgid "Peppol e-address (EAS)"
 msgstr "Adresse électronique Peppol (EAS)"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__perform_vies_validation
+msgid "Perform Vies Validation"
+msgstr "Effectuer une validation Vies"
 
 #. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_partner_uuid
@@ -2795,6 +2847,12 @@ msgstr ""
 "etc. à soutenir l’objectif de collecte par une participation financière."
 
 #. module: partner_compassion
+#: model:ir.model.fields,help:partner_compassion.field_res_users__l10n_pl_links_with_customer
+msgid ""
+"TP: Existing connection or influence between the customer and the supplier"
+msgstr ""
+
+#. module: partner_compassion
 #: model:ir.model,name:partner_compassion.model_res_partner_category_merge
 msgid "Tag Merge Wizard"
 msgstr "Assistant de fusion d'étiquettes"
@@ -2907,15 +2965,34 @@ msgstr ""
 " le cas échéant."
 
 #. module: partner_compassion
+#: model:ir.model.fields,help:partner_compassion.field_res_users__l10n_pl_parent_lgu
+msgid ""
+"The local government unit (LGU) the partner is associated to.\n"
+"If present, it will be used in the FA (3) documents generated for this partner.\n"
+msgstr ""
+
+#. module: partner_compassion
 #: model:ir.model.fields,help:partner_compassion.field_res_users__my2_name_placeholder
 msgid ""
-"The partner was created by a fast checkout before its sponsor gave their "
-"name. Everything that greets the sponsor by name waits for "
-"_my2_replace_placeholder_name to clear this flag."
+"The partner was created by a fast checkout or a visitor's donation before "
+"its donor or sponsor gave their name. Everything that greets them by name "
+"waits for a real name to clear this flag."
 msgstr ""
-"Le partenaire a été créé par un paiement rapide avant que le parrain ou la "
-"marraine n'indique son nom. Tout ce qui salue le parrain ou la marraine par "
-"son nom attend que _my2_replace_placeholder_name efface ce drapeau."
+"Le partenaire a été créé par un paiement rapide ou par le don d'un visiteur "
+"avant que le donateur, le parrain ou la marraine n'indique son nom. Tout ce "
+"qui le salue par son nom attend qu'un vrai nom efface ce drapeau."
+
+#. module: partner_compassion
+#: model:ir.model.fields,help:partner_compassion.field_res_users__my2_email_unverified
+msgid ""
+"The partner was created from an email a visitor typed (a donation without an"
+" account, a fast checkout), which nobody has verified. Signup never links an"
+" account to it; giving a name does not change that."
+msgstr ""
+"Le partenaire a été créé à partir d'une adresse e-mail saisie par un "
+"visiteur (un don sans compte, un paiement rapide), que personne n'a "
+"vérifiée. L'inscription ne lui lie jamais de compte ; indiquer un nom n'y "
+"change rien."
 
 #. module: partner_compassion
 #: model:ir.model.fields,help:partner_compassion.field_res_users__company_registry
@@ -3116,6 +3193,11 @@ msgid "Type of the exception activity on record."
 msgstr "Type d'activité d'exception enregistrée"
 
 #. module: partner_compassion
+#: model:ir.model,name:partner_compassion.model_utm_mixin
+msgid "UTM Mixin"
+msgstr ""
+
+#. module: partner_compassion
 #: model:ir.model.fields,help:partner_compassion.field_res_users__peppol_endpoint
 msgid ""
 "Unique identifier used by the BIS Billing 3.0 and its derivatives, also "
@@ -3172,6 +3254,11 @@ msgstr "Code de méthode de réception des factures fournisseurs"
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__property_supplier_payment_term_id
 msgid "Vendor Payment Terms"
 msgstr "Conditions de Paiement du Vendeur"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__vies_vat_to_check
+msgid "Vies Vat To Check"
+msgstr "TVA à vérifier dans VIES"
 
 #. module: partner_compassion
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__website_published
@@ -3334,6 +3421,11 @@ msgstr "adresse e-mail utilisée dans SDL"
 #: model:ir.model.fields,field_description:partner_compassion.field_res_users__invoice_edi_format
 msgid "eInvoice format"
 msgstr "format eInvoice"
+
+#. module: partner_compassion
+#: model:ir.model.fields,field_description:partner_compassion.field_res_users__l10n_pl_parent_lgu
+msgid "parent LGU"
+msgstr ""
 
 #. module: partner_compassion
 #: model_terms:ir.ui.view,arch_db:partner_compassion.view_partner_form_compassion_ch
