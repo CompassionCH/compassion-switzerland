@@ -819,13 +819,31 @@ context (decided 14.12.2026).</li>
 “chatter position” preference of web_chatter_position (automatic,
 side or bottom), with the same screen width rules as the standard
 chatter (decided 14.12.2026).</li>
-<li>Implementation (proposed): an Owl timeline over the interaction
-resume cache, with the context filters and “older” loading two years
-at a time. The buttons open the standard Odoo dialogs (full mail
-composer, schedule activity), then refresh the timeline. No rewrite
-of the chatter: inline writing, followers and attachments stay in
-the full form. To check: the time to refresh the cache when the form
-opens on a partner with a long history.</li>
+<li>Implementation (implemented 14.12.2026): an Owl timeline over the
+interaction resume cache, most recent first, with “Older…” loading
+two years at a time. The form renders its chatter with this panel
+instead (its own form view, js_class “partner_context_form”), so the
+panel goes where the chatter goes; the other forms keep the usual
+chatter.</li>
+<li>It also lists the notes and messages posted on the partner and the
+activities done on it, which are not in the resume, and the planned
+activities.</li>
+<li>The buttons open the standard Odoo dialogs (full mail composer,
+schedule activity), then the timeline is read again and the cache
+refreshed. A click on a line opens its record (a note opens in the
+panel). No rewrite of the chatter: inline writing, followers and
+attachments stay in the full form.</li>
+<li>Speed: the form opens on what the cache holds. If it was fetched
+more than 5 minutes ago, the last two years are fetched again in the
+background and the timeline is updated. Older pages are fetched when
+asked for.</li>
+<li>Filters: “All” when the form opens, then one per context. A
+communication goes to the context of the model of its rule:
+sponsorship (contracts, letters, children, gifts), donations
+(invoice lines and tax receipts), involvement (events, crowdfunding,
+Zoom sessions). Everything else is preferences and follow-up
+(requests, calls, SMS, mailings, other interactions, communications
+on the partner). Notes and messages are in every context.</li>
 </ul>
 </li>
 <li><strong>D8.4 Switching context (decided 14.12.2026).</strong><ul>
@@ -855,7 +873,7 @@ fields.</li>
 <li>Smart buttons: Full form, Communications and Interaction Resume,
 taken from the usual form. The last two may go once the contexts
 show the same information.</li>
-<li>The usual chatter for now; the history panel comes later (D8.3).</li>
+<li>The exchange history panel in place of the chatter (D8.3).</li>
 <li>Still to do: greyed empty contexts.</li>
 </ul>
 </li>

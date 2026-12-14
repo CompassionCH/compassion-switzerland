@@ -1,0 +1,339 @@
+/* Copyright 2026 Compassion CH
+   License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
+
+import { Component, onMounted, onWillUpdateProps, useState } from "@odoo/owl";
+import { FormRenderer } from "@web/views/form/form_renderer";
+import { _t } from "@web/core/l10n/translation";
+import { formView } from "@web/views/form/form_view";
+import { registry } from "@web/core/registry";
+import { useService } from "@web/core/utils/hooks";
+
+/** Icon of each type of exchange (communication_type of the resume). */
+const TYPE_ICONS = {
+  Email: "fa-envelope-o",
+  Paper: "fa-file-text-o",
+  Phone: "fa-phone",
+  SMS: "fa-mobile",
+  Mass: "fa-bullhorn",
+  Support: "fa-life-ring",
+  Other: "fa-comment-o",
+  Note: "fa-pencil",
+  Message: "fa-envelope-o",
+  Activity: "fa-check",
+};
+
+/**
+ * Exchange history of the partner form by context (roadmap D8.3). It takes
+ * the place of the chatter of the form, with the same props, so that it goes
+ * where the chatter would go (aside or below, see web_chatter_position).
+ *
+ * The first page shows the cache of the interaction resume at once; when the
+ * cache is old, it is refreshed in the background and the list is reloaded.
+ */
+export class ExchangeHistory extends Component {
+  static template = "partner_supporter_group_switzerland.ExchangeHistory";
+  // The props of mail.Chatter given by the form compiler
+  static props = ["*"];
+
+  setup() {
+    this.orm = useService("orm");
+    this.action = useService("action");
+    this.state = useState(this.emptyState());
+    // Answers for another partner than the one shown are dropped
+    this.loadToken = 0;
+    // The form is shown before the history is loaded
+    onMounted(() => this.start(this.props.threadId));
+    onWillUpdateProps((nextProps) => {
+      if (nextProps.threadId !== this.props.threadId) {
+        this.start(nextProps.threadId);
+      }
+    });
+  }
+
+  emptyState() {
+    return {
+      loading: true,
+      updating: false,
+      loadingOlder: false,
+      // The filter "All" is selected each time the form opens
+      filter: "all",
+      filters: [],
+      // Lines of each page loaded, the first page first
+      pages: [],
+      hasOlder: false,
+      activities: [],
+      attachmentCount: 0,
+      openLines: {},
+      refreshFailed: false,
+    };
+  }
+
+  get partnerId() {
+    return this.props.webRecord && this.props.webRecord.resId;
+  }
+
+  get lines() {
+    const seen = new Set();
+    const lines = [];
+    for (const page of this.state.pages) {
+      for (const line of page) {
+        if (!seen.has(line.key)) {
+          seen.add(line.key);
+          lines.push(line);
+        }
+      }
+    }
+    return lines;
+  }
+
+  get visibleLines() {
+    const filter = this.state.filter;
+    if (filter === "all") {
+      return this.lines;
+    }
+    return this.lines.filter(
+      (line) => line.contexts.includes(filter) || line.contexts.includes("all"),
+    );
+  }
+
+  iconOf(line) {
+    return TYPE_ICONS[line.type] || TYPE_ICONS.Other;
+  }
+
+  async start(resId) {
+    const token = ++this.loadToken;
+    Object.assign(this.state, this.emptyState());
+    if (!resId) {
+      this.state.loading = false;
+      return;
+    }
+    const data = await this.orm.call("res.partner", "get_exchange_history", [
+      [resId],
+    ]);
+    if (token !== this.loadToken) {
+      return;
+    }
+    this.applyFirstPage(data);
+    this.state.loading = false;
+    if (data.stale) {
+      await this.refresh();
+    }
+  }
+
+  /** Read the first page again (cache, notes and activities). */
+  async reload() {
+    const token = this.loadToken;
+    const data = await this.orm.call("res.partner", "get_exchange_history", [
+      [this.partnerId],
+    ]);
+    if (token === this.loadToken) {
+      this.applyFirstPage(data);
+    }
+  }
+
+  /**
+   * After a dialog of the panel: show the new note, message or activity at
+   * once, then refresh the cache of the resume in the background.
+   */
+  async afterDialog() {
+    await this.reload();
+    await this.refresh();
+  }
+
+  applyFirstPage(data) {
+    Object.assign(this.state, {
+      filters: data.filters,
+      activities: data.activities,
+      attachmentCount: data.attachment_count,
+    });
+    this.state.pages[0] = data.lines;
+    if (this.state.pages.length === 1) {
+      this.state.hasOlder = data.has_older;
+    }
+  }
+
+  /** Refresh the cache of the last two years and reload the first page. */
+  async refresh() {
+    const resId = this.partnerId;
+    if (!resId) {
+      return;
+    }
+    const token = this.loadToken;
+    Object.assign(this.state, { updating: true, refreshFailed: false });
+    try {
+      const data = await this.orm.call(
+        "res.partner",
+        "refresh_exchange_history",
+        [[resId]],
+      );
+      if (token === this.loadToken) {
+        this.applyFirstPage(data);
+      }
+    } catch {
+      // Runs in the background: the cache stays shown, with a warning
+      if (token === this.loadToken) {
+        this.state.refreshFailed = true;
+      }
+    } finally {
+      if (token === this.loadToken) {
+        this.state.updating = false;
+      }
+    }
+  }
+
+  /** Load the two years before the oldest page shown. */
+  async loadOlder() {
+    const token = this.loadToken;
+    const page = this.state.pages.length;
+    this.state.loadingOlder = true;
+    try {
+      const data = await this.orm.call(
+        "res.partner",
+        "get_exchange_history",
+        [[this.partnerId]],
+        { page },
+      );
+      if (token === this.loadToken && this.state.pages.length === page) {
+        this.state.pages.push(data.lines);
+        this.state.hasOlder = data.has_older;
+      }
+    } finally {
+      if (token === this.loadToken) {
+        this.state.loadingOlder = false;
+      }
+    }
+  }
+
+  setFilter(key) {
+    this.state.filter = key;
+  }
+
+  /**
+   * A note or a message posted on the partner opens in the panel; an entry of
+   * the resume opens its record, with the breadcrumbs to come back.
+   */
+  onClickLine(line) {
+    if (line.message_id) {
+      this.state.openLines[line.key] = !this.state.openLines[line.key];
+      return;
+    }
+    return this.action.doActionButton({
+      type: "object",
+      name: "open_related_action",
+      resModel: "interaction.resume",
+      resId: line.resume_id,
+    });
+  }
+
+  /** Save a new partner first, as the chatter does. */
+  async ensurePartner() {
+    if (!this.partnerId && this.props.webRecord) {
+      await (this.props.saveRecord
+        ? this.props.saveRecord()
+        : this.props.webRecord.save());
+    }
+    return this.partnerId;
+  }
+
+  /** Open the full mail composer, as the "expand" button of the chatter. */
+  async openComposer(isNote) {
+    const resId = await this.ensurePartner();
+    if (!resId) {
+      return;
+    }
+    await this.action.doAction(
+      {
+        type: "ir.actions.act_window",
+        name: isNote ? _t("Log a note") : _t("Send a message"),
+        res_model: "mail.compose.message",
+        view_mode: "form",
+        views: [[false, "form"]],
+        target: "new",
+        context: {
+          default_model: "res.partner",
+          default_res_ids: [resId],
+          default_partner_ids: isNote ? [] : [resId],
+          default_subtype_xmlid: isNote ? "mail.mt_note" : "mail.mt_comment",
+          default_composition_mode: "comment",
+        },
+      },
+      {
+        // No argument: closed with the X or Escape; {special: true}: discarded
+        onClose: (...args) => {
+          if (args.length && !args[0]?.special) {
+            this.afterDialog();
+          }
+        },
+      },
+    );
+  }
+
+  /** Open the standard dialog to schedule an activity. */
+  async scheduleActivity() {
+    const resId = await this.ensurePartner();
+    if (!resId) {
+      return;
+    }
+    await this.action.doAction(
+      {
+        type: "ir.actions.act_window",
+        name: _t("Schedule Activity"),
+        res_model: "mail.activity.schedule",
+        view_mode: "form",
+        views: [[false, "form"]],
+        target: "new",
+        context: {
+          active_model: "res.partner",
+          active_ids: [resId],
+          active_id: resId,
+        },
+      },
+      { onClose: () => this.afterDialog() },
+    );
+  }
+
+  /** Open a planned activity in the standard dialog (edit, mark as done). */
+  openActivity(activity) {
+    return this.action.doAction(
+      {
+        type: "ir.actions.act_window",
+        name: _t("Schedule Activity"),
+        res_model: "mail.activity",
+        view_mode: "form",
+        views: [[false, "form"]],
+        target: "new",
+        res_id: activity.id,
+        context: {
+          default_res_model: "res.partner",
+          default_res_id: this.partnerId,
+        },
+      },
+      { onClose: () => this.afterDialog() },
+    );
+  }
+
+  /** The attachments are managed in the usual form. */
+  async openFullForm() {
+    const action = await this.orm.call("res.partner", "action_open_full_form", [
+      [this.partnerId],
+    ]);
+    return this.action.doAction(action);
+  }
+}
+
+/**
+ * Renderer of the partner form by context: the chatter is replaced by the
+ * exchange history. The form compiler of mail (and web_chatter_position)
+ * still decide where it goes; only this view uses this renderer.
+ */
+export class PartnerContextFormRenderer extends FormRenderer {
+  setup() {
+    super.setup();
+    this.mailComponents = { ...this.mailComponents, Chatter: ExchangeHistory };
+  }
+}
+
+registry.category("views").add("partner_context_form", {
+  ...formView,
+  Renderer: PartnerContextFormRenderer,
+});

@@ -9,7 +9,13 @@
         <!-- Never the default partner form: only the menus below open it -->
         <field name="priority">100</field>
         <field name="arch" type="xml">
-            <form string="Partner" class="o_partner_context_form">
+            <form
+                string="Partner"
+                class="o_partner_context_form"
+                js_class="partner_context_form"
+            >
+                <!-- js_class: the exchange history takes the place of the
+                     chatter (roadmap D8.3), in this form only -->
                 <sheet>
                     <field name="active" invisible="1" />
                     <field name="is_company" invisible="1" />
@@ -269,6 +275,7 @@
                         </page>
                     </notebook>
                 </sheet>
+                <!-- Rendered as the exchange history, where the chatter goes -->
                 <chatter />
             </form>
         </field>
