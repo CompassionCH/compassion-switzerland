@@ -21,9 +21,6 @@
             <xpath expr="//button[@name='open_survival_sponsorships']" position="attributes">
                 <attribute name="invisible">survival_sponsorship_count == 0</attribute>
             </xpath>
-            <xpath expr="//button[@name='action_view_relations']" position="attributes">
-                <attribute name="invisible">relation_count == 0</attribute>
-            </xpath>
             <xpath expr="//button[@name='%(partner_segmentation.act_partner_survey_input)d']" position="attributes">
                 <attribute name="invisible">survey_input_count == 0</attribute>
             </xpath>
