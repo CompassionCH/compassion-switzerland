@@ -16,5 +16,7 @@ On this base the project will:
 - measure hard giving (what a partner paid) and soft giving (what a partner
   influenced through its relations or as an ambassador).
 
-At this stage the module is only a skeleton: see the roadmap for the decisions
-to take before implementing.
+This module holds the foundation: the partner kind, the display name and
+the own accounting of the members of a supporter group, churches computed from
+their kind, and the relation types with their influence. See the roadmap for
+the decisions taken and the next steps.

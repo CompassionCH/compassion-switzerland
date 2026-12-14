@@ -1,0 +1,117 @@
+#    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
+#    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from odoo.exceptions import ValidationError
+from odoo.tests import TransactionCase, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestSupporterGroup(TransactionCase):
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.partner_obj = cls.env["res.partner"]
+        cls.group = cls.partner_obj.create(
+            {
+                "partner_kind": "supporter_group",
+                "lastname": "Zingg",
+                "street": "chemin de Francillon 61",
+                "city": "Bochud",
+                "lang": "fr_CH",
+            }
+        )
+        cls.sandra = cls.partner_obj.create(
+            {
+                "firstname": "Sandra",
+                "lastname": "Zingg",
+                "parent_id": cls.group.id,
+                "type": "contact",
+                "lang": "fr_CH",
+            }
+        )
+        cls.church = cls.partner_obj.create(
+            {"name": "Église évangélique de Bochud", "partner_kind": "church"}
+        )
+
+    def test_kind_and_company_flag(self):
+        self.assertFalse(self.group.is_company)
+        self.assertTrue(self.church.is_company)
+        self.church.partner_kind = "association"
+        self.assertTrue(self.church.is_company)
+        self.church.partner_kind = "person"
+        self.assertFalse(self.church.is_company)
+        # A change of is_company alone moves the kind
+        company = self.partner_obj.create({"name": "Menuiserie", "is_company": True})
+        self.assertEqual(company.partner_kind, "organisation")
+        company.is_company = False
+        self.assertEqual(company.partner_kind, "person")
+        company.company_type = "company"
+        self.assertEqual(company.partner_kind, "organisation")
+        # A company kind is kept when is_company is written again
+        self.church.partner_kind = "foundation"
+        self.church.write({"is_company": True})
+        self.assertEqual(self.church.partner_kind, "foundation")
+
+    def test_member_keeps_own_accounting(self):
+        self.assertEqual(self.sandra.commercial_partner_id, self.sandra)
+        self.assertEqual(self.group.commercial_partner_id, self.group)
+        # A delivery address of the member follows the member
+        delivery = self.partner_obj.create(
+            {"name": "Bureau", "parent_id": self.sandra.id, "type": "delivery"}
+        )
+        self.assertEqual(delivery.commercial_partner_id, self.sandra)
+        # A contact of a company still belongs to the company
+        work = self.partner_obj.create(
+            {"firstname": "Thomas", "lastname": "Zingg", "parent_id": self.church.id}
+        )
+        self.assertEqual(work.commercial_partner_id, self.church)
+
+    def test_address_copied_to_members(self):
+        self.assertEqual(self.sandra.street, "chemin de Francillon 61")
+        self.group.street = "rue du Temple 4"
+        self.assertEqual(self.sandra.street, "rue du Temple 4")
+
+    def test_display_name(self):
+        family = self.env.ref("partner_compassion.res_partner_title_family")
+        label = family.with_context(lang="fr_CH").name
+        self.assertEqual(
+            self.sandra.with_context(lang="fr_CH").display_name,
+            f"{label} Zingg, Sandra",
+        )
+        work = self.partner_obj.create(
+            {"firstname": "Thomas", "lastname": "Zingg", "parent_id": self.church.id}
+        )
+        self.assertEqual(
+            work.display_name, "Église évangélique de Bochud, Thomas Zingg"
+        )
+
+    def test_person_can_be_parent(self):
+        alias = self.partner_obj.create(
+            {"name": "Sandra", "parent_id": self.sandra.id, "type": "other"}
+        )
+        self.assertEqual(alias.parent_id, self.sandra)
+
+    def test_supporter_group_has_no_parent(self):
+        with self.assertRaises(ValidationError):
+            self.group.parent_id = self.church
+
+    def test_is_church_follows_kind(self):
+        self.assertTrue(self.church.is_church)
+        self.church.partner_kind = "organisation"
+        self.assertFalse(self.church.is_church)
+        self.assertFalse(self.group.is_church)
+
+    def test_mailing_unit(self):
+        self.assertEqual(self.sandra.get_mailing_unit(), self.group)
+        self.assertEqual(self.church.get_mailing_unit(), self.church)
+        self.assertEqual((self.sandra | self.group).get_mailing_unit(), self.group)
+
+    def test_relation_types(self):
+        work_type = self.env.ref(
+            "partner_supporter_group_switzerland.relation_type_work_contact"
+        )
+        self.assertEqual(work_type.influence, "weak")
+        board = self.env.ref(
+            "partner_supporter_group_switzerland.relation_type_board_member"
+        )
+        self.assertEqual(board.influence, "strong")

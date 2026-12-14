@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <!-- Partner form by context (roadmap section 8). Standalone: it doesn't
+         inherit the usual partner form, which stays available with the
+         "Full form" button. -->
+    <record id="view_partner_form_context" model="ir.ui.view">
+        <field name="name">res.partner.form.context</field>
+        <field name="model">res.partner</field>
+        <!-- Never the default partner form: only the menus below open it -->
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Partner" class="o_partner_context_form">
+                <sheet>
+                    <field name="active" invisible="1" />
+                    <field name="is_company" invisible="1" />
+                    <field name="type" invisible="1" />
+                    <field name="company_type" invisible="1" />
+                    <!-- Smart buttons: the usual form, and the buttons of the
+                         usual form still useful next to the contexts -->
+                    <div class="oe_button_box" name="button_box">
+                        <button
+                            name="action_open_full_form"
+                            type="object"
+                            string="Full form"
+                            class="oe_stat_button"
+                            icon="fa-list-alt"
+                            invisible="not id"
+                        />
+                        <button
+                            name="%(partner_communication.action_communication_job_partner)d"
+                            context="{'default_partner_id': id, 'search_default_partner_id': id, 'search_default_pending': 1}"
+                            type="action"
+                            class="oe_stat_button"
+                            icon="fa-file-text-o"
+                            title="Communications"
+                            groups="base.group_user"
+                        >
+                            <field
+                                name="communication_count"
+                                widget="statinfo"
+                                string="Communications"
+                            />
+                        </button>
+                        <button
+                            name="open_interaction"
+                            string="Interaction Resume"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-comments"
+                        />
+                    </div>
+                    <widget
+                        name="web_ribbon"
+                        title="Archived"
+                        bg_color="text-bg-danger"
+                        invisible="active"
+                    />
+
+                    <!-- Header: who the partner is and how to reach them -->
+                    <div class="o_partner_context_header">
+                        <field
+                            name="image_1920"
+                            widget="image"
+                            class="o_partner_context_avatar"
+                            options="{'preview_image': 'avatar_128'}"
+                        />
+                        <div class="o_partner_context_identity">
+                            <field
+                                name="partner_kind"
+                                widget="radio"
+                                options="{'horizontal': true}"
+                                class="o_partner_context_kind"
+                            />
+                            <h1 class="o_partner_context_name">
+                                <field
+                                    name="name"
+                                    placeholder="e.g. Evangelical Church of Bochud"
+                                    invisible="not is_company"
+                                    required="is_company"
+                                    default_focus="1"
+                                />
+                                <div class="d-flex gap-2" invisible="is_company">
+                                    <field
+                                        name="title"
+                                        placeholder="Title"
+                                        options="{'no_open': True, 'no_create': True}"
+                                        class="o_partner_context_title"
+                                    />
+                                    <field name="firstname" placeholder="First name" />
+                                    <field name="lastname" placeholder="Last name" />
+                                </div>
+                            </h1>
+                            <div
+                                class="o_partner_context_parent"
+                                invisible="is_company or partner_kind == 'supporter_group'"
+                            >
+                                <field
+                                    name="parent_id"
+                                    placeholder="Supporter group or company..."
+                                    domain="['|', ('is_company', '=', True), ('partner_kind', '=', 'supporter_group')]"
+                                    options="{'no_quick_create': True}"
+                                />
+                            </div>
+                            <field
+                                name="category_id"
+                                widget="many2many_tags"
+                                options="{'color_field': 'color', 'no_create_edit': True}"
+                                placeholder="Tags..."
+                            />
+                        </div>
+                        <div class="o_partner_context_contact">
+                            <div class="o_address_format">
+                                <field
+                                    name="street"
+                                    placeholder="Street..."
+                                    class="o_address_street"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="street2"
+                                    placeholder="Street 2..."
+                                    class="o_address_street"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="street3"
+                                    placeholder="Street 3..."
+                                    class="o_address_street"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="zip_id"
+                                    placeholder="Location completion"
+                                    class="o_address_street"
+                                    options="{'create_name_field': 'city', 'no_open': True, 'no_create': True}"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="zip"
+                                    placeholder="ZIP"
+                                    class="o_address_zip"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="city"
+                                    placeholder="City"
+                                    class="o_address_city"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="state_id"
+                                    placeholder="State"
+                                    class="o_address_state"
+                                    options="{'no_open': True, 'no_quick_create': True}"
+                                    context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                                <field
+                                    name="country_id"
+                                    placeholder="Country"
+                                    class="o_address_country"
+                                    options="{'no_open': True, 'no_create': True}"
+                                    readonly="type == 'contact' and parent_id"
+                                />
+                            </div>
+                            <field name="email" widget="email" placeholder="Email" />
+                        </div>
+                    </div>
+
+                    <!-- Contexts -->
+                    <notebook class="o_partner_contexts">
+                        <page name="ctx_overview" string="Overview">
+                            <widget name="partner_context" options="{'context_name': 'overview'}" />
+                        </page>
+                        <page name="ctx_sponsorship" string="Sponsorship">
+                            <widget name="partner_context" options="{'context_name': 'sponsorship'}" />
+                        </page>
+                        <page name="ctx_donations" string="Donations &amp; major donors">
+                            <widget name="partner_context" options="{'context_name': 'donations'}" />
+                        </page>
+                        <page name="ctx_followup" string="Preferences &amp; follow-up">
+                            <group>
+                                <group string="Contact">
+                                    <field name="phone" widget="phone" />
+                                    <field name="mobile" widget="phone" />
+                                    <field name="lang" />
+                                    <field
+                                        name="spoken_lang_ids"
+                                        widget="many2many_tags"
+                                        options="{'no_create_edit': True}"
+                                    />
+                                    <field name="opt_out" />
+                                    <field name="message_bounce" readonly="1" />
+                                </group>
+                                <group string="Communication preferences">
+                                    <field name="global_communication_delivery_preference" />
+                                    <field name="letter_delivery_preference" />
+                                    <field name="photo_delivery_preference" />
+                                    <field name="thankyou_preference" />
+                                    <field name="tax_certificate" />
+                                    <field name="nbmag" />
+                                    <field name="birthday_reminder" />
+                                    <field name="sponsorship_anniversary_card" />
+                                </group>
+                            </group>
+                            <widget name="partner_context" options="{'context_name': 'followup'}" />
+                            <separator string="Internal notes" />
+                            <field name="comment" placeholder="Internal notes..." />
+                        </page>
+                        <page name="ctx_involvement" string="Involvement &amp; network">
+                            <group>
+                                <group>
+                                    <field
+                                        name="church_id"
+                                        invisible="is_company"
+                                        options="{'no_quick_create': True}"
+                                    />
+                                    <field
+                                        name="church_member_count"
+                                        invisible="partner_kind != 'church'"
+                                    />
+                                </group>
+                            </group>
+                            <widget name="partner_context" options="{'context_name': 'involvement'}" />
+                            <separator
+                                string="Members and other contacts"
+                                invisible="not id"
+                            />
+                            <!-- Adding a contact to a supporter group adds a
+                                 member, as in the usual form -->
+                            <field
+                                name="child_ids"
+                                invisible="not id"
+                                context="{
+                                    'default_parent_id': id,
+                                    'default_street': street,
+                                    'default_street2': street2,
+                                    'default_city': city,
+                                    'default_state_id': state_id,
+                                    'default_zip': zip,
+                                    'default_country_id': country_id,
+                                    'default_lang': lang,
+                                    'default_user_id': user_id,
+                                    'default_type': 'contact' if partner_kind == 'supporter_group' else 'email_alias',
+                                    'default_partner_kind': 'person',
+                                    'default_title': False if partner_kind == 'supporter_group' else title,
+                                    'default_firstname': False if partner_kind == 'supporter_group' else firstname,
+                                    'default_lastname': lastname,
+                                    'default_name': lastname if partner_kind == 'supporter_group' else name,
+                                    'default_email': False,
+                                    'default_phone': False,
+                                    'default_mobile': False,
+                                    'default_opt_out': partner_kind != 'supporter_group',
+                                    'default_birthday_reminder': partner_kind == 'supporter_group',
+                                    'default_global_communication_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                                    'default_photo_delivery_preference': 'both' if partner_kind == 'supporter_group' else 'none',
+                                    'default_letter_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                                    'default_tax_certificate': 'default' if partner_kind == 'supporter_group' else 'no',
+                                    'default_thankyou_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                                }"
+                            >
+                                <list>
+                                    <field name="display_name" string="Name" />
+                                    <field name="type" />
+                                    <field name="email" />
+                                    <field name="phone" optional="show" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <!-- The Contacts menu opens the form by context. Updating "contacts"
+         also updates this module, so the change is kept. -->
+    <record id="contacts.action_contacts_view_form" model="ir.actions.act_window.view">
+        <field name="view_id" ref="view_partner_form_context" />
+    </record>
+
+    <!-- The Sponsorship / Supporters menu opens it too. The action has no view
+         list: list and kanban keep their default views, in the same order. -->
+    <record id="action_partner_supporter_view_list" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+    </record>
+    <record id="action_partner_supporter_view_kanban" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
+        <field name="sequence">2</field>
+        <field name="view_mode">kanban</field>
+    </record>
+    <record id="action_partner_supporter_view_form" model="ir.actions.act_window.view">
+        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_partner_form_context" />
+    </record>
+</odoo>

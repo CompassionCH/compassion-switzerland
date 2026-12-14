@@ -1,0 +1,133 @@
+// Partner form by context: header and contexts
+
+.o_partner_context_form {
+  .o_partner_context_header {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) minmax(0, 360px);
+    gap: $o-horizontal-padding * 2;
+    align-items: start;
+    margin-bottom: map-get($spacers, 3);
+
+    @include media-breakpoint-down(lg) {
+      grid-template-columns: 96px minmax(0, 1fr);
+
+      .o_partner_context_contact {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
+  .o_partner_context_avatar img {
+    max-width: 96px;
+    max-height: 96px;
+    border-radius: $border-radius-lg;
+  }
+
+  .o_partner_context_kind .o_horizontal {
+    margin-bottom: map-get($spacers, 1);
+  }
+
+  .o_partner_context_name {
+    margin: 0 0 map-get($spacers, 1);
+
+    .o_field_widget input {
+      font-size: inherit;
+    }
+
+    .o_partner_context_title {
+      max-width: 9em;
+    }
+
+    // Title, first name and last name side by side, each as wide as its text
+    .o_field_widget {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .o_input {
+      field-sizing: content;
+      min-width: 4ch;
+    }
+  }
+
+  .o_partner_context_parent {
+    margin-bottom: map-get($spacers, 2);
+  }
+
+  .o_partner_context_contact .o_field_email {
+    margin-top: map-get($spacers, 2);
+  }
+
+  // The contexts: the notebook tabs look like a row of context buttons
+  .o_partner_contexts .o_notebook_headers .nav-link {
+    font-weight: 500;
+  }
+}
+
+.o_partner_context {
+  .o_partner_context_cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: map-get($spacers, 3);
+  }
+
+  .o_partner_context_card_wide {
+    grid-column: 1 / -1;
+  }
+
+  .o_partner_context_card {
+    border: $border-width solid $border-color;
+    border-radius: $border-radius;
+    padding: map-get($spacers, 3);
+
+    h5 {
+      display: flex;
+      justify-content: space-between;
+      gap: map-get($spacers, 2);
+      margin-bottom: map-get($spacers, 2);
+    }
+  }
+
+  .o_partner_context_actions {
+    display: flex;
+    gap: map-get($spacers, 2);
+    margin-bottom: map-get($spacers, 3);
+  }
+
+  .o_partner_context_title {
+    margin-top: map-get($spacers, 3);
+  }
+
+  .o_partner_context_facts {
+    margin: map-get($spacers, 2) 0;
+  }
+
+  .o_partner_context_bars {
+    display: flex;
+    align-items: flex-end;
+    gap: map-get($spacers, 2);
+    height: 140px;
+  }
+
+  .o_partner_context_bar {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+
+    small {
+      white-space: nowrap;
+    }
+  }
+
+  .o_partner_context_bar_fill {
+    width: 100%;
+    background-color: $success;
+    opacity: 0.7;
+    border-radius: $border-radius-sm $border-radius-sm 0 0;
+  }
+}

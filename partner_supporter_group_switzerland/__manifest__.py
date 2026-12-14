@@ -12,8 +12,24 @@
     "website": "https://github.com/CompassionCH/compassion-switzerland",
     "depends": [
         "partner_compassion",  # compassion-switzerland
+        "sponsorship_compassion",  # compassion-modules
+        "partner_firstname",  # OCA/partner-contact
         "partner_multi_relation",  # OCA/partner-contact
+        "interaction_resume",  # compassion-modules
+        "base_location",  # OCA/partner-contact
+        "contacts",  # odoo
     ],
-    "data": [],
+    "data": [
+        "data/res_partner_relation_type_data.xml",
+        "views/res_partner_views.xml",
+        "views/res_partner_relation_views.xml",
+        "views/res_partner_context_form.xml",
+    ],
+    "assets": {
+        "web.assets_backend": [
+            "partner_supporter_group_switzerland/static/src/partner_context/*",
+        ],
+    },
+    "post_init_hook": "post_init_hook",
     "installable": True,
 }
