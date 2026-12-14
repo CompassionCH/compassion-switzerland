@@ -267,6 +267,11 @@ msgid "Pref. & follow-up"
 msgstr "Préf. & suivi"
 
 #. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Ref."
+msgstr "Réf."
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
 msgid "Save the partner to see the history."
@@ -277,6 +282,18 @@ msgstr "Enregistrez le contact pour voir l'historique."
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
 msgid "Schedule Activity"
 msgstr "Planifier une activité"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
+msgid "segments"
+msgstr "segments"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
+msgid "Selections computed by a filter: campaigns, mailing lists, technical markers"
+msgstr "Sélections calculées par un filtre : campagnes, listes d'envoi, marqueurs techniques"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript

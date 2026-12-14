@@ -12,6 +12,7 @@
     "website": "https://github.com/CompassionCH/compassion-switzerland",
     "depends": [
         "partner_compassion",  # compassion-switzerland
+        "sponsorship_switzerland",  # compassion-switzerland, tags that warn
         "sponsorship_compassion",  # compassion-modules
         "partner_firstname",  # OCA/partner-contact
         "partner_multi_relation",  # OCA/partner-contact

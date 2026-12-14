@@ -533,6 +533,34 @@ Not part of the current scope.
   - The exchange history panel in place of the chatter (D8.3).
   - Still to do: greyed empty contexts.
 
+- **D8.7 Tags (header implemented 14.12.2026, cleanup open).** On the
+  anonymised copy, an active partner has 5 tags on median, 14 at the
+  90th percentile and up to 35. 95 % of the links come from the smart
+  tags of partner_tag_smart_assignation (computed by a filter), which
+  tell a user reading the partner little.
+
+  - Header (implemented): only the tags set by hand are shown, and the
+    tags that warn before a sponsorship (warn_sponsorship) come first,
+    in red. The smart tags hide behind a "segments" chip that shows them
+    on click. Only tags set by hand can be added from the header.
+  - Cleanup (to decide with marketing, not code). The 197 active tags
+    fall into four groups:
+
+    - Facts the form now shows: Sponsor, Donor, Donor or sponsor,
+      sponsor and church, Church (the partner kind), active
+      correspondent. Drop them once no mailing, export or communication
+      rule uses them.
+    - Campaign selections (tpl2024, lastchristmas_reminder2025, donation
+      since easter 2025, the 2023 surveys...): set valid_until, empty on
+      every tag today, and archive the past ones.
+    - Mailchimp lists (120 tags with a mailchimp_id): keep, they are
+      synced.
+    - Technical markers (MessagesToInteractionResume, TaxToGenerate,
+      no_sending): keep, or move to a field if a process depends on
+      them.
+    - Optional: group the remaining tags set by hand under a few parents
+      (parent_id is unused).
+
 Bug Tracker
 ===========
 

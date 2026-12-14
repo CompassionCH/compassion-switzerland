@@ -120,6 +120,11 @@
                                     />
                                 </div>
                             </h1>
+                            <!-- Internal reference, given at creation -->
+                            <div class="o_partner_context_ref" invisible="not ref">
+                                <span class="text-muted">Ref.</span>
+                                <field name="ref" readonly="1" widget="CopyClipboardChar" />
+                            </div>
                             <!-- Members of a supporter group, contacts of a company,
                                  e-mail aliases and addresses of a person -->
                             <div class="o_partner_context_members">
@@ -139,7 +144,8 @@
                             </div>
                             <field
                                 name="category_id"
-                                widget="many2many_tags"
+                                widget="partner_tags"
+                                domain="[('smart', '!=', True)]"
                                 options="{'color_field': 'color', 'no_create_edit': True}"
                                 placeholder="Tags..."
                             />
@@ -221,6 +227,11 @@
                             <widget name="partner_context" options="{'context_name': 'overview'}" />
                         </page>
                         <page name="ctx_sponsorship" string="Sponsorship">
+                            <group>
+                                <group>
+                                    <field name="global_id" readonly="1" />
+                                </group>
+                            </group>
                             <widget name="partner_context" options="{'context_name': 'sponsorship'}" />
                         </page>
                         <page name="ctx_donations" string="Donations &amp; major donors">
