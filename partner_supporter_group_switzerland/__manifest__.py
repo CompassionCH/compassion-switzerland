@@ -18,6 +18,10 @@
         "interaction_resume",  # compassion-modules
         "base_location",  # OCA/partner-contact
         "contacts",  # odoo
+        # Fields of the member form, a copy of the contacts tab of the usual form
+        "account_add_gln",  # odoo
+        "account_invoice_transmit_method",  # OCA/account-invoicing
+        "partner_autocomplete",  # odoo
     ],
     "data": [
         "data/res_partner_relation_type_data.xml",

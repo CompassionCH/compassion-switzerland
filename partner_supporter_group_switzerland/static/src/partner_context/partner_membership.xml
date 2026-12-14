@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- Copyright 2026 Compassion CH
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<templates xml:space="preserve">
+    <t t-name="partner_supporter_group_switzerland.PartnerMembershipField">
+        <div
+            t-if="showBand"
+            class="o_partner_membership"
+            t-att-class="'o_partner_membership_' + colour"
+        >
+            <i
+                t-att-class="'fa fa-fw ' + icon"
+                class="o_partner_membership_icon"
+            />
+            <div class="o_partner_membership_parent">
+                <small
+                    class="text-muted"
+                    t-if="addressType === 'email_alias'"
+                >E-mail alias of</small>
+                <small
+                    class="text-muted"
+                    t-elif="addressType !== 'contact'"
+                >Address of</small>
+                <small
+                    class="text-muted"
+                    t-elif="state.data.kind === 'supporter_group'"
+                >Member of the supporter group</small>
+                <small
+                    class="text-muted"
+                    t-elif="state.data.kind === 'church'"
+                >Pastor of</small>
+                <small class="text-muted" t-else="">Work contact of</small>
+                <a
+                    href="#"
+                    t-on-click.prevent="() => this.open(parentId)"
+                    t-esc="state.data.name"
+                />
+            </div>
+            <div class="o_partner_membership_members">
+                <a
+                    t-foreach="state.data.members"
+                    t-as="member"
+                    t-key="member.id"
+                    href="#"
+                    class="o_partner_membership_member"
+                    t-att-class="{ 'o_partner_membership_me': member.id === props.record.resId }"
+                    t-on-click.prevent="() => this.open(member.id)"
+                >
+                    <img
+                        t-att-src="'/web/image/res.partner/' + member.id + '/avatar_128'"
+                        alt=""
+                    />
+                    <span t-esc="member.name" />
+                </a>
+                <span
+                    t-if="state.data.more"
+                    class="text-muted"
+                >+<t t-esc="state.data.more" /></span>
+                <a
+                    t-if="!props.readonly"
+                    href="#"
+                    class="o_partner_membership_edit"
+                    t-on-click.prevent="edit"
+                >Change</a>
+            </div>
+        </div>
+        <a
+            t-elif="showEmpty"
+            href="#"
+            class="o_partner_membership o_partner_membership_empty"
+            t-on-click.prevent="edit"
+        >
+            <i class="fa fa-fw fa-plus o_partner_membership_icon" />
+            <span>Link to a supporter group or a company</span>
+        </a>
+        <div t-else="" class="o_partner_membership_field">
+            <i class="fa fa-fw fa-home text-muted" />
+            <Many2OneField t-props="props" />
+            <a
+                t-if="state.editing and state.data.name"
+                href="#"
+                class="o_partner_membership_edit"
+                t-on-click.prevent="stopEdit"
+            >Done</a>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.PartnerMembers">
+        <!-- A person without e-mail alias: only a link to add one -->
+        <a
+            t-if="loaded and kind === 'person' and !state.data.count and !props.readonly"
+            href="#"
+            class="o_partner_membership_add_alias"
+            t-on-click.prevent="add"
+        ><i class="fa fa-plus" /> Add an e-mail alias or address</a>
+        <div
+            t-elif="loaded and (kind !== 'person' or state.data.count)"
+            class="o_partner_membership"
+            t-att-class="'o_partner_membership_' + colour"
+        >
+            <i
+                t-att-class="'fa fa-fw ' + icon"
+                class="o_partner_membership_icon"
+            />
+            <div class="o_partner_membership_parent">
+                <small
+                    class="text-muted"
+                    t-if="kind === 'supporter_group'"
+                >Members</small>
+                <small
+                    class="text-muted"
+                    t-elif="kind === 'church'"
+                >Pastors and contacts</small>
+                <small
+                    class="text-muted"
+                    t-elif="kind === 'person'"
+                >E-mail aliases and addresses</small>
+                <small class="text-muted" t-else="">Contacts</small>
+                <span t-if="!state.data.count" class="text-muted">None yet</span>
+            </div>
+            <div class="o_partner_membership_members">
+                <a
+                    t-foreach="state.data.members"
+                    t-as="member"
+                    t-key="member.id"
+                    href="#"
+                    class="o_partner_membership_member"
+                    t-on-click.prevent="() => this.open(member.id)"
+                >
+                    <img
+                        t-att-src="'/web/image/res.partner/' + member.id + '/avatar_128'"
+                        alt=""
+                    />
+                    <span t-esc="member.name" />
+                    <i
+                        t-if="member.type === 'email_alias'"
+                        class="fa fa-envelope-o text-muted"
+                    />
+                    <i
+                        t-elif="member.type !== 'contact'"
+                        class="fa fa-map-marker text-muted"
+                    />
+                </a>
+                <a
+                    t-if="state.data.more"
+                    href="#"
+                    t-on-click.prevent="openAll"
+                >+<t t-esc="state.data.more" /></a>
+                <a
+                    t-if="!props.readonly"
+                    href="#"
+                    class="o_partner_membership_edit"
+                    t-on-click.prevent="add"
+                ><i class="fa fa-plus" /> Add</a>
+            </div>
+        </div>
+    </t>
+</templates>

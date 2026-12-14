@@ -777,6 +777,14 @@ context chosen per user group or in the user’s preferences, and
 churches and organisations on involvement. Dropped from the first
 version: opening a context from the tabs or the overview takes one
 click.</li>
+<li><strong>D7.5 Relation graph (idea, 14.12.2026).</strong> A “Show relation graph”
+smart button on the partner form draws the whole network of the
+partner: its supporter group and members, work contacts and companies,
+church, and the partner_multi_relation relations, as cards linked by
+labelled arrows (like “The model in one picture” diagram of the team
+presentation). Clicking a card opens that partner. A switch shows the
+same partners in a regular list view, ideally with a column giving
+each one’s relation to the partner the graph started from.</li>
 </ul>
 </div>
 <div class="section" id="partner-form-by-context">
@@ -865,14 +873,28 @@ the Contacts menu and from Sponsorship / Supporters; elsewhere Odoo
 still opens the usual form.<ul>
 <li>Header of regular fields: photo, partner kind, title, first and last
 name (or company name), the supporter group or company the contact
-belongs to, tags, address and e-mail.</li>
+belongs to, tags, address and e-mail. Title, first and last name are
+required for a person.</li>
+<li>The supporter group or company of a person shows as a band under the
+name: “Member of the supporter group”, “Pastor of” a church or “Work
+contact of”, with a link to it and the other members as chips. Its
+colour is the one of the partner kind badge of the partner list.
+“Change” shows the usual field. A person without one shows a dashed
+band to link it.</li>
+<li>A supporter group or a company shows the same band with its members,
+contacts and other addresses, and a person with its e-mail aliases
+and addresses. “Add” opens a short form: an e-mail alias for a
+person, a contact otherwise, filled with the usual defaults. It
+replaces the list of contacts of the involvement context. A member
+shows by first name when it has the last name of the band’s partner,
+by full name otherwise.</li>
 <li>The contexts are the tabs of a notebook. One Owl widget shows the
 summary of each context, read by the server with the rights of the
-user, without new fields. Preferences and members are regular
-fields.</li>
+user, without new fields. Preferences are regular fields.</li>
 <li>Smart buttons: Full form, Communications and Interaction Resume,
 taken from the usual form. The last two may go once the contexts
-show the same information.</li>
+show the same information. A church also has “Church members”, which
+lists the partners whose church it is.</li>
 <li>The exchange history panel in place of the chatter (D8.3).</li>
 <li>Still to do: greyed empty contexts.</li>
 </ul>
