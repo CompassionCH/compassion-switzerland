@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo>
+    <record id="base.view_partner_form" model="ir.ui.view">
+        <field name="priority">2</field>
+    </record>
     <!-- Partner form by context (roadmap section 8). Standalone: it doesn't
          inherit the usual partner form, which stays available with the
          "Full form" button. -->
     <record id="view_partner_form_context" model="ir.ui.view">
         <field name="name">res.partner.form.context</field>
         <field name="model">res.partner</field>
-        <!-- Never the default partner form: only the menus below open it -->
-        <field name="priority">100</field>
+        <field name="priority">1</field>
         <field name="arch" type="xml">
             <form
                 string="Partner"
@@ -45,6 +47,19 @@
                                 name="communication_count"
                                 widget="statinfo"
                                 string="Communications"
+                            />
+                        </button>
+                        <button
+                            name="action_view_church_members"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-users"
+                            invisible="partner_kind != 'church'"
+                        >
+                            <field
+                                name="church_member_count"
+                                widget="statinfo"
+                                string="Church members"
                             />
                         </button>
                         <button
@@ -89,19 +104,34 @@
                                     <field
                                         name="title"
                                         placeholder="Title"
+                                        required="partner_kind == 'person'"
                                         options="{'no_open': True, 'no_create': True}"
                                         class="o_partner_context_title"
                                     />
-                                    <field name="firstname" placeholder="First name" />
-                                    <field name="lastname" placeholder="Last name" />
+                                    <field
+                                        name="firstname"
+                                        placeholder="First name"
+                                        required="partner_kind == 'person'"
+                                    />
+                                    <field
+                                        name="lastname"
+                                        placeholder="Last name"
+                                        required="partner_kind == 'person'"
+                                    />
                                 </div>
                             </h1>
+                            <!-- Members of a supporter group, contacts of a company,
+                                 e-mail aliases and addresses of a person -->
+                            <div class="o_partner_context_members">
+                                <widget name="partner_members" />
+                            </div>
                             <div
                                 class="o_partner_context_parent"
                                 invisible="is_company or partner_kind == 'supporter_group'"
                             >
                                 <field
                                     name="parent_id"
+                                    widget="partner_membership"
                                     placeholder="Supporter group or company..."
                                     domain="['|', ('is_company', '=', True), ('partner_kind', '=', 'supporter_group')]"
                                     options="{'no_quick_create': True}"
@@ -169,7 +199,19 @@
                                     readonly="type == 'contact' and parent_id"
                                 />
                             </div>
-                            <field name="email" widget="email" placeholder="Email" />
+                            <!-- How to reach the partner: one line per channel,
+                                 an icon instead of a label -->
+                            <div class="o_partner_context_channel" title="Email">
+                                <i class="fa fa-fw fa-envelope-o" />
+                                <field name="email" widget="email" placeholder="Email" />
+                            </div>
+                            <div
+                                class="o_partner_context_channel"
+                                title="Language of the communications"
+                            >
+                                <i class="fa fa-fw fa-language" />
+                                <field name="lang" placeholder="Language" />
+                            </div>
                         </div>
                     </div>
 
@@ -187,9 +229,11 @@
                         <page name="ctx_followup" string="Preferences &amp; follow-up">
                             <group>
                                 <group string="Contact">
+                                    <field name="sponsored_child_ids" invisible="1" />
+                                    <field name="preferred_name" invisible="not sponsored_child_ids" />
+                                    <field name="address_name" />
                                     <field name="phone" widget="phone" />
                                     <field name="mobile" widget="phone" />
-                                    <field name="lang" />
                                     <field
                                         name="spoken_lang_ids"
                                         widget="many2many_tags"
@@ -221,57 +265,9 @@
                                         invisible="is_company"
                                         options="{'no_quick_create': True}"
                                     />
-                                    <field
-                                        name="church_member_count"
-                                        invisible="partner_kind != 'church'"
-                                    />
                                 </group>
                             </group>
                             <widget name="partner_context" options="{'context_name': 'involvement'}" />
-                            <separator
-                                string="Members and other contacts"
-                                invisible="not id"
-                            />
-                            <!-- Adding a contact to a supporter group adds a
-                                 member, as in the usual form -->
-                            <field
-                                name="child_ids"
-                                invisible="not id"
-                                context="{
-                                    'default_parent_id': id,
-                                    'default_street': street,
-                                    'default_street2': street2,
-                                    'default_city': city,
-                                    'default_state_id': state_id,
-                                    'default_zip': zip,
-                                    'default_country_id': country_id,
-                                    'default_lang': lang,
-                                    'default_user_id': user_id,
-                                    'default_type': 'contact' if partner_kind == 'supporter_group' else 'email_alias',
-                                    'default_partner_kind': 'person',
-                                    'default_title': False if partner_kind == 'supporter_group' else title,
-                                    'default_firstname': False if partner_kind == 'supporter_group' else firstname,
-                                    'default_lastname': lastname,
-                                    'default_name': lastname if partner_kind == 'supporter_group' else name,
-                                    'default_email': False,
-                                    'default_phone': False,
-                                    'default_mobile': False,
-                                    'default_opt_out': partner_kind != 'supporter_group',
-                                    'default_birthday_reminder': partner_kind == 'supporter_group',
-                                    'default_global_communication_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
-                                    'default_photo_delivery_preference': 'both' if partner_kind == 'supporter_group' else 'none',
-                                    'default_letter_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
-                                    'default_tax_certificate': 'default' if partner_kind == 'supporter_group' else 'no',
-                                    'default_thankyou_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
-                                }"
-                            >
-                                <list>
-                                    <field name="display_name" string="Name" />
-                                    <field name="type" />
-                                    <field name="email" />
-                                    <field name="phone" optional="show" />
-                                </list>
-                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -281,28 +277,159 @@
         </field>
     </record>
 
-    <!-- The Contacts menu opens the form by context. Updating "contacts"
-         also updates this module, so the change is kept. -->
-    <record id="contacts.action_contacts_view_form" model="ir.actions.act_window.view">
-        <field name="view_id" ref="view_partner_form_context" />
-    </record>
-
-    <!-- The Sponsorship / Supporters menu opens it too. The action has no view
-         list: list and kanban keep their default views, in the same order. -->
-    <record id="action_partner_supporter_view_list" model="ir.actions.act_window.view">
-        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
-        <field name="sequence">1</field>
-        <field name="view_mode">list</field>
-    </record>
-    <record id="action_partner_supporter_view_kanban" model="ir.actions.act_window.view">
-        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
-        <field name="sequence">2</field>
-        <field name="view_mode">kanban</field>
-    </record>
-    <record id="action_partner_supporter_view_form" model="ir.actions.act_window.view">
-        <field name="act_window_id" ref="partner_compassion.action_partner_supporter_form" />
-        <field name="sequence">3</field>
-        <field name="view_mode">form</field>
-        <field name="view_id" ref="view_partner_form_context" />
+    <!-- New member or contact, opened by "Add" in the members band. Copy of
+         the contact form inside the contacts tab of the usual form
+         (base.view_partner_form with the changes of the installed modules),
+         which can't be opened on its own. -->
+    <record id="view_partner_member_form" model="ir.ui.view">
+        <field name="name">res.partner.form.member</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Contact / Address">
+                <sheet>
+                    <field name="parent_id" invisible="1" />
+                    <field name="is_company" invisible="1" />
+                    <field name="form_has_lastname_first" invisible="1" />
+                    <field name="firstname_required" invisible="1" />
+                    <field name="lastname_required" invisible="1" />
+                    <field name="customer_invoice_transmit_method_code" invisible="1" />
+                    <field name="type" required="1" widget="radio" options="{'horizontal': true}" />
+                    <div class="text-muted oe_edit_only">
+                        <p class="mb-0" invisible="type != 'contact'">
+                            <span>Use this to organize the contact details of employees of a given company (e.g. CEO, CFO, ...).</span>
+                        </p>
+                        <p class="mb-0" invisible="type != 'invoice'">
+                            <span>Preferred address for all invoices. Selected by default when you invoice an order that belongs to this company.</span>
+                        </p>
+                        <p class="mb-0" invisible="type != 'delivery'">
+                            <span>Preferred address for all deliveries. Selected by default when you deliver an order that belongs to this company.</span>
+                        </p>
+                        <p class="mb-0" invisible="type != 'other'">
+                            <span>Other address for the company (e.g. subsidiary, ...)</span>
+                        </p>
+                    </div>
+                    <hr />
+                    <group>
+                        <group>
+                            <field
+                                name="name"
+                                string="Contact Name"
+                                required="is_company"
+                                readonly="not is_company"
+                                placeholder="e.g. New Address"
+                                widget="field_partner_autocomplete"
+                            />
+                            <div
+                                class="oe_edit_only"
+                                colspan="2"
+                                invisible="type == 'email_alias'"
+                            >
+                                <group invisible="is_company">
+                                    <field name="title" />
+                                    <field
+                                        name="lastname"
+                                        invisible="not form_has_lastname_first"
+                                        required="form_has_lastname_first and lastname_required"
+                                    />
+                                    <field name="firstname" required="firstname_required" />
+                                    <field
+                                        name="lastname"
+                                        invisible="form_has_lastname_first"
+                                        required="not form_has_lastname_first and lastname_required"
+                                    />
+                                </group>
+                            </div>
+                            <field
+                                name="function"
+                                placeholder="e.g. Sales Director"
+                                invisible="type != 'contact'"
+                            />
+                            <label
+                                for="street"
+                                string="Address"
+                                invisible="type in ('contact', 'email_alias')"
+                            />
+                            <div invisible="type in ('contact', 'email_alias')">
+                                <div class="o_address_format" name="div_address">
+                                    <field name="street" placeholder="Street..." class="o_address_street" />
+                                    <field name="street2" placeholder="Street 2..." class="o_address_street" />
+                                    <field name="street3" placeholder="Street 3..." class="o_address_street" />
+                                    <field
+                                        name="zip_id"
+                                        options="{'create_name_field': 'city', 'no_open': True, 'no_create': True}"
+                                        placeholder="City completion"
+                                    />
+                                    <field name="country_enforce_cities" invisible="1" />
+                                    <field
+                                        name="city_id"
+                                        placeholder="City"
+                                        class="o_address_city"
+                                        domain="[('country_id', '=', country_id)]"
+                                        invisible="not country_enforce_cities"
+                                        readonly="type == 'contact' and parent_id"
+                                        context="{'default_country_id': country_id, 'default_state_id': state_id, 'default_zipcode': zip}"
+                                    />
+                                    <field name="zip" placeholder="ZIP" class="o_address_zip" />
+                                    <field
+                                        name="city"
+                                        placeholder="City"
+                                        class="o_address_city"
+                                        invisible="country_enforce_cities and (city_id or city in ('', False))"
+                                        readonly="type == 'contact' and parent_id"
+                                    />
+                                    <field
+                                        name="state_id"
+                                        class="o_address_state"
+                                        placeholder="State"
+                                        options="{'no_open': True, 'no_quick_create': True}"
+                                        context="{'country_id': country_id, 'default_country_id': country_id, 'zip': zip}"
+                                    />
+                                    <field
+                                        name="country_id"
+                                        placeholder="Country"
+                                        class="o_address_country"
+                                        options="{'no_open': True, 'no_create': True}"
+                                    />
+                                </div>
+                            </div>
+                        </group>
+                        <group>
+                            <!-- An e-mail alias only shows its e-mail settings; the
+                                 other addresses hide the e-mail and communication
+                                 preferences. Hidden fields keep their default values. -->
+                            <field
+                                name="email"
+                                widget="email"
+                                required="customer_invoice_transmit_method_code == 'mail' and type == 'invoice'"
+                                invisible="type in ('invoice', 'delivery', 'other') and not (customer_invoice_transmit_method_code == 'mail' and type == 'invoice')"
+                            />
+                            <field name="phone" widget="phone" invisible="type == 'email_alias'" />
+                            <field name="mobile" widget="phone" invisible="type == 'email_alias'" />
+                            <field name="global_location_number" invisible="type != 'delivery'" />
+                            <field name="email_copy" invisible="type in ('invoice', 'delivery', 'other')" />
+                            <field name="opt_out" invisible="type in ('invoice', 'delivery', 'other')" />
+                            <field name="birthday_reminder" invisible="type != 'contact'" />
+                            <field
+                                name="global_communication_delivery_preference"
+                                invisible="type != 'contact'"
+                            />
+                            <field name="photo_delivery_preference" invisible="type != 'contact'" />
+                            <field name="letter_delivery_preference" invisible="type != 'contact'" />
+                            <field name="tax_certificate" invisible="type != 'contact'" />
+                            <field name="thankyou_preference" invisible="type != 'contact'" />
+                            <!-- Need to save value from parented record, cf onchange -->
+                            <field name="company_id" invisible="1" />
+                            <field name="fiscal_country_codes" invisible="1" />
+                        </group>
+                    </group>
+                    <group invisible="type == 'email_alias'">
+                        <field name="comment" placeholder="Internal notes..." nolabel="1" />
+                    </group>
+                    <!-- Need to add lang to save default value from parented record -->
+                    <field name="lang" invisible="1" />
+                </sheet>
+            </form>
+        </field>
     </record>
 </odoo>

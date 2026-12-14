@@ -3,7 +3,8 @@
 .o_partner_context_form {
   .o_partner_context_header {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr) minmax(0, 360px);
+    // The address takes about a third of the width
+    grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1fr);
     gap: $o-horizontal-padding * 2;
     align-items: start;
     margin-bottom: map-get($spacers, 3);
@@ -14,6 +15,12 @@
       .o_partner_context_contact {
         grid-column: 1 / -1;
       }
+    }
+
+    // Mobile: the photo above, the name and all fields on the full width
+    @include media-breakpoint-down(md) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: map-get($spacers, 2);
     }
   }
 
@@ -50,12 +57,24 @@
     }
   }
 
-  .o_partner_context_parent {
-    margin-bottom: map-get($spacers, 2);
+  .o_address_format + .o_partner_context_channel {
+    margin-top: map-get($spacers, 2);
   }
 
-  .o_partner_context_contact .o_field_email {
-    margin-top: map-get($spacers, 2);
+  // E-mail and language under the address: an icon, then the field
+  .o_partner_context_channel {
+    display: flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+
+    > .fa {
+      color: $text-muted;
+    }
+
+    > .o_field_widget {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   // The contexts: the notebook tabs look like a row of context buttons

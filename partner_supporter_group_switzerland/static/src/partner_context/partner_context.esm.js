@@ -1,13 +1,7 @@
 /* Copyright 2026 Compassion CH
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
-import {
-  Component,
-  onWillStart,
-  onWillUpdateProps,
-  useRef,
-  useState,
-} from "@odoo/owl";
+import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
@@ -24,27 +18,35 @@ export class PartnerContext extends Component {
     this.orm = useService("orm");
     this.action = useService("action");
     this.root = useRef("root");
-    this.state = useState({ loading: true, data: {} });
+    // ResId: the partner whose data is loaded. The record keeps the same
+    // object when a new partner is saved or another one is opened, so the
+    // widget watches its id instead of its props.
+    this.state = useState({ resId: false, data: {} });
     onWillStart(() => this.load(this.props.record.resId));
-    onWillUpdateProps((nextProps) => {
-      if (nextProps.record.resId !== this.props.record.resId) {
-        return this.load(nextProps.record.resId);
-      }
-    });
+    useEffect(
+      (resId) => {
+        if (resId !== this.state.resId) {
+          this.load(resId);
+        }
+      },
+      () => [this.props.record.resId],
+    );
+  }
+
+  get loaded() {
+    return this.state.resId === this.props.record.resId;
   }
 
   async load(resId) {
-    if (!resId) {
-      Object.assign(this.state, { loading: false, data: {} });
-      return;
+    const data = resId
+      ? await this.orm.call("res.partner", "get_partner_context_data", [
+          [resId],
+          this.props.contextName,
+        ])
+      : {};
+    if (resId === this.props.record.resId) {
+      Object.assign(this.state, { resId, data });
     }
-    this.state.loading = true;
-    const data = await this.orm.call(
-      "res.partner",
-      "get_partner_context_data",
-      [[resId], this.props.contextName],
-    );
-    Object.assign(this.state, { loading: false, data });
   }
 
   get maxDonation() {

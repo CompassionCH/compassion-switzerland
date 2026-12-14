@@ -24,6 +24,7 @@ SPONSORSHIP_TYPES = ("S", "SC", "SWP", "CSP")
 B2S = "Beneficiary To Supporter"
 LIST_LIMIT = 5
 DONATION_YEARS = 5
+MEMBERS_SHOWN = 6
 
 # Exchange history panel of the partner form (roadmap D8.3)
 # Years in one page of the history: the pages of fetch_interactions
@@ -227,6 +228,140 @@ class ResPartner(models.Model):
             "res_id": self.id,
             "view_mode": "form",
             "views": [(self.env.ref("base.view_partner_form").id, "form")],
+            "target": "current",
+        }
+
+    @api.model
+    def get_partner_membership(self, parent_id):
+        """Foyer or company of a person, for the membership band of the header.
+
+        The parent may be a value not saved yet, so it is given by id. Returns
+        an empty dict when the parent is gone or the user cannot read it: the
+        form then shows the usual field.
+        """
+        parent = self.browse(parent_id).exists()
+        if not parent:
+            return {}
+        try:
+            parent.check_access("read")
+            return parent._membership_data([("type", "=", "contact")])
+        except AccessError:
+            return {}
+
+    def get_partner_members(self):
+        """Members, contacts and other addresses of a supporter group or a
+        company, for the members band of its header."""
+        self.ensure_one()
+        self.check_access("read")
+        return self._membership_data([])
+
+    def _membership_data(self, domain):
+        members = self.search(
+            [("parent_id", "=", self.id), *domain],
+            order="type, firstname, lastname, id",
+        )
+        return {
+            "id": self.id,
+            "kind": self.partner_kind,
+            "name": self.display_name,
+            "members": [
+                {
+                    "id": member.id,
+                    "name": member.firstname
+                    if member.firstname and member.lastname == self.lastname
+                    else member.name,
+                    "type": member.type,
+                }
+                for member in members[:MEMBERS_SHOWN]
+            ],
+            "count": len(members),
+            "more": max(len(members) - MEMBERS_SHOWN, 0),
+            "view_id": self.env.ref(
+                "partner_supporter_group_switzerland.view_partner_form_context"
+            ).id,
+        }
+
+    def action_add_member(self):
+        """New member of a supporter group, contact of a company or e-mail
+        alias of a person, in a form like the one of the contacts tab of the
+        usual form. An e-mail alias copies the name of the person; only the
+        members of a supporter group receive the communications."""
+        self.ensure_one()
+        group = self.partner_kind == "supporter_group"
+        alias = self.partner_kind == "person"
+        defaults = {
+            "parent_id": self.id,
+            "street": self.street,
+            "street2": self.street2,
+            "city": self.city,
+            "state_id": self.state_id.id,
+            "zip": self.zip,
+            "country_id": self.country_id.id,
+            "lang": self.lang,
+            "user_id": self.user_id.id,
+            "type": "email_alias" if alias else "contact",
+            "partner_kind": "person",
+            "title": self.title.id if alias else False,
+            "firstname": self.firstname if alias else False,
+            "lastname": self.lastname if alias or group else False,
+            "name": self.name if alias else self.lastname if group else False,
+            "email": False,
+            "phone": False,
+            "mobile": False,
+            "opt_out": not group,
+            "birthday_reminder": group,
+            "global_communication_delivery_preference": "auto_digital"
+            if group
+            else "none",
+            "photo_delivery_preference": "both" if group else "none",
+            "letter_delivery_preference": "auto_digital" if group else "none",
+            "tax_certificate": "default" if group else "no",
+            "thankyou_preference": "auto_digital" if group else "none",
+        }
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("New member")
+            if group
+            else _("New e-mail alias")
+            if alias
+            else _("New contact"),
+            "res_model": "res.partner",
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "partner_supporter_group_switzerland.view_partner_member_form"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+            "context": {f"default_{key}": value for key, value in defaults.items()},
+        }
+
+    def action_view_members(self):
+        """All members, contacts and other addresses of the partner."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": self.display_name,
+            "res_model": "res.partner",
+            "view_mode": "list,form",
+            "domain": [("parent_id", "=", self.id)],
+            "context": {"default_parent_id": self.id},
+            "target": "current",
+        }
+
+    def action_view_church_members(self):
+        """Members of the church: the partners whose church it is."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Church members"),
+            "res_model": "res.partner",
+            "view_mode": "list,form",
+            "domain": [("church_id", "=", self.id)],
+            "context": {"default_church_id": self.id},
             "target": "current",
         }
 

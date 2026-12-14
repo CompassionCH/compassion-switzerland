@@ -155,6 +155,16 @@ msgid "Is pastor of"
 msgstr ""
 
 #. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Language"
+msgstr "Langue"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Language of the communications"
+msgstr "Langue des communications"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
@@ -383,6 +393,13 @@ msgid "Child"
 msgstr "Enfant"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Church members"
+msgstr "Fidèles"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "Church members:"
@@ -396,6 +413,7 @@ msgstr "Église :"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "City"
 msgstr "Ville"
 
@@ -414,6 +432,7 @@ msgstr "Correspondant, %s paie"
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Country"
 msgstr "Pays"
 
@@ -484,6 +503,7 @@ msgstr "Notes internes"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Internal notes..."
 msgstr "Notes internes..."
 
@@ -730,21 +750,25 @@ msgstr "Étape"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "State"
 msgstr "Canton"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street 2..."
 msgstr "Rue 2..."
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street 3..."
 msgstr "Rue 3..."
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street..."
 msgstr "Rue..."
 
@@ -783,6 +807,7 @@ msgstr "Vous n'avez pas accès à ces informations."
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "ZIP"
 msgstr "NPA"
 
@@ -824,3 +849,175 @@ msgstr "Communications"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Interaction Resume"
 msgstr "Résumé des interactions"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Member of the supporter group"
+msgstr "Membre du foyer"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Work contact of"
+msgstr "Contact professionnel de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Change"
+msgstr "Modifier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Link to a supporter group or a company"
+msgstr "Rattacher à un foyer ou une société"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Done"
+msgstr "Terminé"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "E-mail alias of"
+msgstr "Alias e-mail de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Address of"
+msgstr "Adresse de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Pastor of"
+msgstr "Pasteur de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Members"
+msgstr "Membres"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Pastors and contacts"
+msgstr "Pasteurs et contacts"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Contacts"
+msgstr "Contacts"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "None yet"
+msgstr "Aucun pour l'instant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Add"
+msgstr "Ajouter"
+
+#. module: partner_supporter_group_switzerland
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New member"
+msgstr "Nouveau membre"
+
+#. module: partner_supporter_group_switzerland
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New contact"
+msgstr "Nouveau contact"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Contact / Address"
+msgstr "Contact / Adresse"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "e.g. Mr."
+msgstr "p. ex. Monsieur"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Address"
+msgstr "Adresse"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid ""
+"<span>Use this to organize the contact details of employees of a given "
+"company (e.g. CEO, CFO, ...).</span>"
+msgstr ""
+"<span>Utilisez ceci pour organiser les coordonnées des employés d'une "
+"entreprise donnée (par exemple, CEO, CFO, ...).</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid ""
+"<span>Preferred address for all invoices. Selected by default when you "
+"invoice an order that belongs to this company.</span>"
+msgstr ""
+"<span>Adresse préférée pour toutes les factures. Sélectionnée par défaut "
+"lorsque vous facturez une commande qui appartient à cette société.</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid ""
+"<span>Preferred address for all deliveries. Selected by default when you "
+"deliver an order that belongs to this company.</span>"
+msgstr ""
+"<span>Adresse préférée pour toutes les livraisons. Sélectionnée par défaut "
+"lorsque vous livrez une commande appartenant à cette société.</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "<span>Other address for the company (e.g. subsidiary, ...)</span>"
+msgstr "<span>Autre adresse de la société (par ex. filiale, ...)</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Contact Name"
+msgstr "Nom du contact"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "e.g. New Address"
+msgstr "par ex. Nouvelle adresse"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "e.g. Sales Director"
+msgstr "par ex. Directeur Commercial"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "City completion"
+msgstr "Complétion de la localité"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Add an e-mail alias or address"
+msgstr "Ajouter un alias e-mail ou une adresse"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "E-mail aliases and addresses"
+msgstr "Alias e-mail et adresses"
+
+#. module: partner_supporter_group_switzerland
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New e-mail alias"
+msgstr "Nouvel alias e-mail"

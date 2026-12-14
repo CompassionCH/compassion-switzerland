@@ -27,21 +27,16 @@ class TestPartnerContext(TransactionCase):
             "partner_supporter_group_switzerland.view_partner_form_context"
         )
 
-    def test_contacts_menu_opens_context_form(self):
+    def test_context_form_is_default(self):
+        """The form by context is the default partner form; the usual form
+        stays available for the Full form button."""
+        partner_obj = self.env["res.partner"]
         self.assertEqual(
-            self.env.ref("contacts.action_contacts_view_form").view_id, self.form_view
+            partner_obj.get_view(view_type="form")["id"], self.form_view.id
         )
-        supporters = self.env.ref("partner_compassion.action_partner_supporter_form")
-        self.assertEqual(
-            [mode for _view, mode in supporters.views], ["list", "kanban", "form"]
-        )
-        self.assertEqual(dict(supporters.views)[self.form_view.id], "form")
-        # The usual form stays the default one everywhere else
-        self.assertNotEqual(
-            self.env["res.partner"].get_view(view_type="form")["id"],
-            self.form_view.id,
-        )
-        arch = self.env["res.partner"].get_view(self.form_view.id, "form")["arch"]
+        usual_form = self.env.ref("base.view_partner_form")
+        self.assertLess(self.form_view.priority, usual_form.priority)
+        arch = partner_obj.get_view(self.form_view.id, "form")["arch"]
         self.assertIn("ctx_overview", arch)
 
     def test_full_form(self):
@@ -75,3 +70,93 @@ class TestPartnerContext(TransactionCase):
             self.thomas.get_partner_context_data("followup")["requests"], []
         )
         self.assertEqual(self.thomas.get_partner_context_data("unknown"), {})
+
+    def test_membership(self):
+        """The header band shows the foyer or company and its members."""
+        partner_obj = self.env["res.partner"]
+        group = partner_obj.create(
+            {"name": "Family Zingg", "partner_kind": "supporter_group"}
+        )
+        sandra = partner_obj.create(
+            {"firstname": "Sandra", "lastname": "Zingg", "parent_id": group.id}
+        )
+        self.thomas.parent_id = group
+        membership = partner_obj.get_partner_membership(group.id)
+        self.assertEqual(membership["kind"], "supporter_group")
+        self.assertEqual(
+            [member["id"] for member in membership["members"]],
+            [sandra.id, self.thomas.id],
+        )
+        self.assertEqual(membership["members"][0]["name"], "Sandra")
+        self.assertEqual(membership["more"], 0)
+        self.assertEqual(membership["view_id"], self.form_view.id)
+        # A work contact of a church
+        self.assertEqual(
+            partner_obj.get_partner_membership(self.church.id)["kind"], "church"
+        )
+        self.assertEqual(partner_obj.get_partner_membership(0), {})
+
+    def test_members_band(self):
+        """A supporter group or a company lists its members in its header."""
+        partner_obj = self.env["res.partner"]
+        group = partner_obj.create(
+            {"lastname": "Zingg", "partner_kind": "supporter_group"}
+        )
+        sandra = partner_obj.create(
+            {"firstname": "Sandra", "lastname": "Zingg", "parent_id": group.id}
+        )
+        alias = partner_obj.create(
+            {"name": "Zingg", "parent_id": group.id, "type": "email_alias"}
+        )
+        marc = partner_obj.create(
+            {"firstname": "Marc", "lastname": "Rochat", "parent_id": group.id}
+        )
+        members = group.get_partner_members()
+        self.assertEqual(members["kind"], "supporter_group")
+        self.assertEqual(members["count"], 3)
+        # The first name is enough when the last name is the one of the group
+        self.assertEqual(
+            {
+                (member["id"], member["type"], member["name"])
+                for member in members["members"]
+            },
+            {
+                (sandra.id, "contact", "Sandra"),
+                (alias.id, "email_alias", "Zingg"),
+                (marc.id, "contact", marc.name),
+            },
+        )
+        # Adding a member: same defaults as the contacts tab of the usual form
+        action = group.action_add_member()
+        self.assertEqual(
+            action["views"],
+            [
+                (
+                    self.env.ref(
+                        "partner_supporter_group_switzerland.view_partner_member_form"
+                    ).id,
+                    "form",
+                )
+            ],
+        )
+        context = action["context"]
+        self.assertEqual(context["default_parent_id"], group.id)
+        self.assertEqual(context["default_type"], "contact")
+        self.assertFalse(context["default_opt_out"])
+        # A contact of a company starts empty and receives no communication
+        context = self.church.action_add_member()["context"]
+        self.assertEqual(context["default_type"], "contact")
+        self.assertFalse(context["default_lastname"])
+        self.assertTrue(context["default_opt_out"])
+        # An e-mail alias of a person copies the name of the person
+        context = self.thomas.action_add_member()["context"]
+        self.assertEqual(context["default_type"], "email_alias")
+        self.assertEqual(context["default_firstname"], "Thomas")
+        self.assertEqual(context["default_name"], self.thomas.name)
+        self.assertEqual(
+            group.action_view_members()["domain"], [("parent_id", "=", group.id)]
+        )
+        self.assertEqual(
+            self.church.action_view_church_members()["domain"],
+            [("church_id", "=", self.church.id)],
+        )
