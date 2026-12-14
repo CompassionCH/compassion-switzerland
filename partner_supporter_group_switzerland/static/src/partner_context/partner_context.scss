@@ -150,3 +150,28 @@
     border-radius: $border-radius-sm $border-radius-sm 0 0;
   }
 }
+
+// Header tags: the smart tags behind a muted "segments" chip
+.o_partner_tags_segments {
+  border: 1px dashed $border-color;
+  color: $text-muted;
+  background: transparent;
+  font-weight: normal;
+
+  &:hover {
+    color: $body-color;
+    border-color: $text-muted;
+  }
+}
+
+.o_partner_tags_segment_list .o_tag {
+  opacity: 0.75;
+}
+
+// Internal reference under the name
+.o_partner_context_ref {
+  display: flex;
+  align-items: center;
+  gap: map-get($spacers, 1);
+  margin-bottom: map-get($spacers, 1);
+}

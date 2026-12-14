@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t
+        t-name="partner_supporter_group_switzerland.PartnerTagsField"
+        t-inherit="web.Many2ManyTagsField"
+        t-inherit-mode="primary"
+    >
+        <xpath expr="//TagsList" position="after">
+            <span
+                t-if="segments.length"
+                class="o_partner_tags_segments badge rounded-pill lh-1"
+                role="button"
+                title="Selections computed by a filter: campaigns, mailing lists, technical markers"
+                t-on-click.stop="toggleSegments"
+            >
+                <i class="fa fa-filter me-1" />
+                <t t-esc="segments.length" /> segments
+                <i
+                    class="fa ms-1"
+                    t-att-class="segmentState.open ? 'fa-caret-up' : 'fa-caret-down'"
+                />
+            </span>
+            <span
+                t-if="segmentState.open"
+                class="o_partner_tags_segment_list d-inline-flex flex-wrap gap-1 mw-100"
+            >
+                <TagsList tags="segments" />
+            </span>
+        </xpath>
+    </t>
+
+</templates>
