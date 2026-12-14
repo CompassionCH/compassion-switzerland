@@ -40,8 +40,10 @@ On this base the project will:
 - measure hard giving (what a partner paid) and soft giving (what a
   partner influenced through its relations or as an ambassador).
 
-At this stage the module is only a skeleton: see the roadmap for the
-decisions to take before implementing.
+This module holds the foundation: the partner kind, the display name and
+the own accounting of the members of a supporter group, churches
+computed from their kind, and the relation types with their influence.
+See the roadmap for the decisions taken and the next steps.
 
 .. IMPORTANT::
    This is an alpha version, the data model and design can change at any time without warning.
@@ -113,13 +115,15 @@ mailing partner, number of children, person_id or contact type work.
 - **D2.1 partner_kind (decided).** The only new field on res.partner.
   Values: person, supporter_group, organisation, foundation,
   association, church, extensible (school, group). Stored, required,
-  indexed. Company kinds if and only if is_company. Open: the default
-  for new partners and whether a partner_kind radio replaces the
-  company_type switch in the form (view only). Rejected alternative:
-  adding the kinds to the selection of company_type. That field is
-  computed from is_company and not stored, and Odoo says it is for the
-  interface only. Extending it means storing it and overriding its
-  compute, its inverse and its onchange, and every
+  indexed. Company kinds if and only if is_company: the kind sets
+  is_company, and a change of is_company alone (or of the company_type
+  switch) moves the kind to organisation or person. New partners are
+  persons by default. In the form, a partner_kind radio replaces the
+  company_type switch, which stays hidden (decided 14.12.2026). Rejected
+  alternative: adding the kinds to the selection of company_type. That
+  field is computed from is_company and not stored, and Odoo says it is
+  for the interface only. Extending it means storing it and overriding
+  its compute, its inverse and its onchange, and every
   ``company_type == "company"`` test (partner_firstname at creation,
   mail_plugin, website_event_track) would then treat foundations,
   associations and churches as persons.
@@ -129,7 +133,11 @@ mailing partner, number of children, person_id or contact type work.
   unset. Its members have it as parent_id, with the type contact, and
   child_ids lists them. Odoo then copies the supporter group address to
   the members and makes it read-only on them, and "child of" searches on
-  the supporter group include the members.
+  the supporter group include the members. Adding a contact from the
+  form of a supporter group creates a member (type contact, usual
+  communication preferences), not an e-mail alias as for other partners.
+  The members are listed with the other children (e-mail aliases,
+  addresses) under "Members and other contacts".
 
 - **D2.3 The commercial partner stops at the supporter group
   (decided).** Without change, Odoo makes the supporter group the
@@ -220,25 +228,39 @@ mailing partner, number of children, person_id or contact type work.
 
 - **D2.12 Churches (decided).** is_church becomes computed from
   partner_kind, still stored, so that its 30 or so usages don't change.
-  Open: overriding the compute here changes only Switzerland, changing
-  it in sponsorship_compassion changes the Nordic offices too. The
-  church denomination replaces the tag "state church" (369 partners):
-  free text, selection or configurable model. The 13 persons tagged
-  Church are reviewed by hand.
+  The compute is overridden in this module, so only Switzerland changes
+  (decided 14.12.2026). The church denomination replaces the tag "state
+  church" (369 partners): free text, selection or configurable model.
+  The 13 persons tagged Church are reviewed by hand.
+
+- **D2.13 Kinds of the existing partners at install (decided
+  14.12.2026).** The install hook sets the kind in SQL: companies tagged
+  Church become churches, other companies organisations, partners
+  without parent whose title is Family, Mister and Madam, Ladies or
+  Misters supporter groups, all the others persons. The collective
+  partners are thus supporter groups before the split, which then only
+  creates their members. On the anonymised copy: 1 903 churches, 1 446
+  organisations, 6 477 supporter groups, 35 830 persons. The persons
+  tagged Church (15) are no longer churches and are listed in the log,
+  to review by hand.
 
 3. Relations (partner_multi_relation)
 -------------------------------------
 
-- **D3.1 Relation types in data files.** The existing types (parent of,
-  lives in same supporter group as, married to, sibling of,
+- **D3.1 Relation types in data files (done).** The existing types
+  (parent of, lives in same household as, married to, sibling of,
   director/founder of, is associated with, is pastor of) were created in
-  the interface and have no XML id. Proposal: ship the types needed by
-  the code with an XML id and map the existing ones in a migration.
+  the interface and have no XML id. The install hook gives them one,
+  found by their English name. The module ships the new types with an
+  XML id: is work contact of, is board member of, is employee of.
 - **D3.2 Influence.** Each relation type is either "is part of" (strong
   influence, can carry soft credit) or "has a relation with" (weak
-  influence, shown only). Decide the category of each existing type. A
-  supporter group gives soft credit to its members through parent_id,
-  not through a relation.
+  influence, shown only). A field influence on the relation type holds
+  it, shown in the relation list. Set at install: strong for
+  director/founder of, pastor of and board member of, weak for the
+  others. Decide the category of each existing type. A supporter group
+  gives soft credit to its members through parent_id, not through a
+  relation.
 - **D3.3 New types.** Is work contact of (person and work contact);
   owner, director or influencer of a company (extend director/founder
   of); board member of a foundation or an association; pastor or
@@ -385,6 +407,91 @@ Not part of the current scope.
   can only restrict each side to organisation or person (is_company) and
   to a tag, so a supporter group passes as a person. This is generic and
   could be proposed to OCA.
+- **D7.4 Default context of the partner form.** Open the form on a
+  context chosen per user group or in the user's preferences, and
+  churches and organisations on involvement. Dropped from the first
+  version: opening a context from the tabs or the overview takes one
+  click.
+
+8. Partner form by context
+--------------------------
+
+- **D8.1 A standalone partner form (proposed 14.12.2026).** The current
+  form stacks the views of many modules: 307 fields, 79 of them above
+  the tabs, 28 smart buttons of which 5 fit in the row, 12 tabs. The
+  module defines its own form view, not inheriting the current one, with
+  Owl components where they help. It shows the most useful information
+  at a glance and lets the user dig into the details. The current form
+  stays reachable ("Full form") for the fields used rarely.
+- **D8.2 Contexts (decided 14.12.2026).** Based on the activity of the
+  last 12 months in the database and on the departments: 0. Overview:
+  identity, supporter group or church, badges, one summary card per
+  context.
+
+  1. Sponsorship: children, letters, gifts, survival sponsorships,
+     birthdays and anniversaries.
+  2. Donations and major donors: donations by year and fund, invoices,
+     payment method and mandate, tax receipt, opportunities, meetings,
+     giving potential, later soft giving. Shown to everyone.
+  3. Preferences and follow-up: communication preferences, opt-outs,
+     e-mail quality, mailings and segment, surveys, open requests and
+     tasks.
+  4. Involvement and network: advocate, events, crowdfunding, church,
+     relations, members of the supporter group. Main context for
+     churches and organisations.
+
+- **D8.3 History visible in every context (decided 14.12.2026).**
+  Everyone needs the recent exchanges, whatever the reason for opening
+  the partner. The interaction resume becomes a permanent panel at the
+  right, in place of the chatter, with its actions (send a message, log
+  a note, schedule an activity). It shows everything by default and can
+  be filtered on the open context. Critical warnings (opted out, bounced
+  e-mail, open request) are in a header visible in every context.
+
+  - Payments are not part of the history: they stay in the donations
+    context (decided 14.12.2026).
+  - The panel goes where the user's chatter goes: it follows the
+    "chatter position" preference of web_chatter_position (automatic,
+    side or bottom), with the same screen width rules as the standard
+    chatter (decided 14.12.2026).
+  - Implementation (proposed): an Owl timeline over the interaction
+    resume cache, with the context filters and "older" loading two years
+    at a time. The buttons open the standard Odoo dialogs (full mail
+    composer, schedule activity), then refresh the timeline. No rewrite
+    of the chatter: inline writing, followers and attachments stay in
+    the full form. To check: the time to refresh the cache when the form
+    opens on a partner with a long history.
+
+- **D8.4 Switching context (decided 14.12.2026).**
+
+  - A row of context buttons under the header. A context with nothing to
+    show is greyed out but can still be opened.
+  - The form always opens on the overview. A default context per user
+    was dropped once the form was tried (14.12.2026): the tabs and the
+    "See" links of the overview cards open a context in one click. Kept
+    for later (D7.4).
+  - Details open the standard Odoo way: the related form view, with the
+    breadcrumbs or the browser history to come back. No side panel.
+  - A "Full form" button in the header opens the current partner form,
+    which the staff is used to.
+
+- **D8.5 Open.** The content of each context.
+- **D8.6 First version (implemented 14.12.2026).** The form opens from
+  the Contacts menu and from Sponsorship / Supporters; elsewhere Odoo
+  still opens the usual form.
+
+  - Header of regular fields: photo, partner kind, title, first and last
+    name (or company name), the supporter group or company the contact
+    belongs to, tags, address and e-mail.
+  - The contexts are the tabs of a notebook. One Owl widget shows the
+    summary of each context, read by the server with the rights of the
+    user, without new fields. Preferences and members are regular
+    fields.
+  - Smart buttons: Full form, Communications and Interaction Resume,
+    taken from the usual form. The last two may go once the contexts
+    show the same information.
+  - The usual chatter for now; the history panel comes later (D8.3).
+  - Still to do: greyed empty contexts.
 
 Bug Tracker
 ===========

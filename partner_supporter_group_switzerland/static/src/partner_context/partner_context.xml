@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.PartnerContext">
+        <div class="o_partner_context" t-ref="root">
+            <div t-if="!props.record.resId" class="text-muted">
+                Save the partner to see this context.
+            </div>
+            <div t-elif="state.loading" class="text-muted">
+                <i class="fa fa-spinner fa-spin me-1" />Loading...
+            </div>
+            <div t-elif="state.data.no_access" class="text-muted">
+                You don't have access to this information.
+            </div>
+            <t t-else="">
+                <t
+                    t-if="props.contextName === 'overview'"
+                    t-call="partner_supporter_group_switzerland.PartnerContextOverview"
+                />
+                <t
+                    t-elif="props.contextName === 'sponsorship'"
+                    t-call="partner_supporter_group_switzerland.PartnerContextSponsorship"
+                >
+                    <t t-set="data" t-value="state.data" />
+                </t>
+                <t
+                    t-elif="props.contextName === 'donations'"
+                    t-call="partner_supporter_group_switzerland.PartnerContextDonations"
+                >
+                    <t t-set="data" t-value="state.data" />
+                </t>
+                <t
+                    t-elif="props.contextName === 'followup'"
+                    t-call="partner_supporter_group_switzerland.PartnerContextFollowup"
+                >
+                    <t t-set="data" t-value="state.data" />
+                </t>
+                <t
+                    t-elif="props.contextName === 'involvement'"
+                    t-call="partner_supporter_group_switzerland.PartnerContextInvolvement"
+                >
+                    <t t-set="data" t-value="state.data" />
+                </t>
+            </t>
+        </div>
+    </t>
+
+    <!-- Overview: one card per context -->
+    <t t-name="partner_supporter_group_switzerland.PartnerContextOverview">
+        <div class="o_partner_context_cards">
+            <div class="o_partner_context_card">
+                <h5>
+                    <span>Sponsorship</span>
+                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_sponsorship')">See →</a>
+                </h5>
+                <t t-set="sp" t-value="state.data.sponsorship" />
+                <div t-if="sp.no_access" class="text-muted">No access</div>
+                <t t-else="">
+                    <div t-if="!sp.children.length" class="text-muted">No active sponsorship</div>
+                    <div t-foreach="sp.children.slice(0, 5)" t-as="child" t-key="child.contract_id">
+                        <strong t-esc="child.name" />
+                        <span class="text-muted"> · <t t-esc="child.country" /> · <t t-esc="child.since" /></span>
+                    </div>
+                    <div t-if="sp.children.length > 5" class="text-muted">
+                        and <t t-esc="sp.children.length - 5" /> more
+                    </div>
+                    <div t-if="sp.last_received" class="mt-1 text-muted">
+                        Last letter received: <t t-esc="sp.last_received.date" />
+                    </div>
+                </t>
+            </div>
+            <div class="o_partner_context_card">
+                <h5>
+                    <span>Donations &amp; major donors</span>
+                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_donations')">See →</a>
+                </h5>
+                <t t-set="dn" t-value="state.data.donations" />
+                <div t-if="dn.no_access" class="text-muted">No access</div>
+                <t t-else="">
+                    <div t-foreach="dn.years.slice(-2).reverse()" t-as="year" t-key="year.year">
+                        <span class="text-muted" t-esc="year.year" />: <strong t-esc="year.label" />
+                    </div>
+                    <div t-if="dn.last_donations.length" class="text-muted">
+                        Last donation: <t t-esc="dn.last_donations[0].amount" />, <t t-esc="dn.last_donations[0].date" />
+                    </div>
+                    <div t-if="dn.open_invoices" class="text-warning">
+                        <t t-esc="dn.open_invoices" /> open invoice(s): <t t-esc="dn.open_amount" />
+                    </div>
+                </t>
+            </div>
+            <div class="o_partner_context_card">
+                <h5>
+                    <span>Preferences &amp; follow-up</span>
+                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_followup')">See →</a>
+                </h5>
+                <t t-set="fu" t-value="state.data.followup" />
+                <div t-if="fu.no_access" class="text-muted">No access</div>
+                <t t-else="">
+                    <div t-if="!fu.requests.length" class="text-muted">No open request</div>
+                    <div t-foreach="fu.requests.slice(0, 3)" t-as="request" t-key="request.id">
+                        <a href="#" t-on-click.prevent="() => this.openRecord('crm.claim', request.id)" t-esc="request.name" />
+                        <span class="text-muted"> · <t t-esc="request.date" /></span>
+                    </div>
+                </t>
+            </div>
+            <div class="o_partner_context_card">
+                <h5>
+                    <span>Involvement &amp; network</span>
+                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_involvement')">See →</a>
+                </h5>
+                <t t-set="en" t-value="state.data.involvement" />
+                <div t-if="en.no_access" class="text-muted">No access</div>
+                <t t-else="">
+                    <div t-if="en.advocate">Advocate: <t t-esc="en.advocate.state" /></div>
+                    <div t-if="en.church">Church: <t t-esc="en.church" /></div>
+                    <div t-if="en.church_members">Church members: <t t-esc="en.church_members" /></div>
+                    <div><t t-esc="en.relations.length" /> relation(s)</div>
+                    <div t-if="en.events.length" class="text-muted">
+                        Last event: <t t-esc="en.events[0].name" />
+                    </div>
+                </t>
+            </div>
+        </div>
+    </t>
+
+    <!-- Sponsorship -->
+    <t t-name="partner_supporter_group_switzerland.PartnerContextSponsorship">
+        <div class="o_partner_context_actions">
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_contracts')">Sponsorships</button>
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_letters')">Letters</button>
+        </div>
+        <table class="table table-sm table-hover o_partner_context_table">
+            <thead>
+                <tr><th>Child</th><th>Country</th><th>Type</th><th>Since</th><th>Role</th><th>Next birthday</th></tr>
+            </thead>
+            <tbody>
+                <tr t-if="!data.children.length"><td colspan="6" class="text-muted">No active sponsorship</td></tr>
+                <tr
+                    t-foreach="data.children"
+                    t-as="child"
+                    t-key="child.contract_id"
+                    class="cursor-pointer"
+                    t-on-click="() => this.openRecord('recurring.contract', child.contract_id)"
+                >
+                    <td><t t-esc="child.name" /> <span class="text-muted" t-esc="child.code" /></td>
+                    <td t-esc="child.country" />
+                    <td t-esc="child.type" />
+                    <td t-esc="child.since" />
+                    <td t-esc="child.role" />
+                    <td t-esc="child.birthday" />
+                </tr>
+            </tbody>
+        </table>
+        <div class="o_partner_context_facts">
+            <div>Letters received in the last 12 months: <strong t-esc="data.letters_received_year" /></div>
+            <div>Letters sent in the last 12 months: <strong t-esc="data.letters_sent_year" /></div>
+            <div t-if="data.last_received">
+                Last letter received:
+                <a href="#" t-on-click.prevent="() => this.openRecord('correspondence', data.last_received.id)">
+                    <t t-esc="data.last_received.date" />, <t t-esc="data.last_received.child" />
+                </a>
+            </div>
+            <div t-if="data.last_sent">
+                Last letter sent:
+                <a href="#" t-on-click.prevent="() => this.openRecord('correspondence', data.last_sent.id)">
+                    <t t-esc="data.last_sent.date" />, <t t-esc="data.last_sent.child" />
+                </a>
+            </div>
+        </div>
+    </t>
+
+    <!-- Donations and major donors -->
+    <t t-name="partner_supporter_group_switzerland.PartnerContextDonations">
+        <div class="o_partner_context_actions">
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_partner_donations')">Donations</button>
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_partner_invoices')">Invoices</button>
+        </div>
+        <div class="o_partner_context_cards">
+            <div class="o_partner_context_card o_partner_context_card_wide">
+                <h5><span>Donations per year</span></h5>
+                <div class="o_partner_context_bars">
+                    <div t-foreach="data.years" t-as="year" t-key="year.year" class="o_partner_context_bar">
+                        <small t-esc="year.label" />
+                        <div class="o_partner_context_bar_fill" t-att-style="'height:' + this.barHeight(year.amount)" />
+                        <small class="text-muted" t-esc="year.year" />
+                    </div>
+                </div>
+            </div>
+            <div class="o_partner_context_card">
+                <h5><span>Open invoices</span></h5>
+                <div t-if="!data.open_invoices" class="text-muted">No open invoice</div>
+                <div t-else=""><strong t-esc="data.open_invoices" /> open invoice(s): <t t-esc="data.open_amount" /></div>
+            </div>
+        </div>
+        <table class="table table-sm table-hover o_partner_context_table mt-3">
+            <thead><tr><th>Date</th><th>Donation</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                <tr t-if="!data.last_donations.length"><td colspan="3" class="text-muted">No donation</td></tr>
+                <tr
+                    t-foreach="data.last_donations"
+                    t-as="line"
+                    t-key="line_index"
+                    class="cursor-pointer"
+                    t-on-click="() => this.openRecord('account.move', line.id)"
+                >
+                    <td t-esc="line.date" />
+                    <td t-esc="line.label" />
+                    <td class="text-end" t-esc="line.amount" />
+                </tr>
+            </tbody>
+        </table>
+    </t>
+
+    <!-- Follow-up: open requests (preferences are regular fields) -->
+    <t t-name="partner_supporter_group_switzerland.PartnerContextFollowup">
+        <h5 class="o_partner_context_title">Open requests</h5>
+        <table class="table table-sm table-hover o_partner_context_table">
+            <thead><tr><th>Request</th><th>Date</th><th>Stage</th><th>Responsible</th></tr></thead>
+            <tbody>
+                <tr t-if="!data.requests.length"><td colspan="4" class="text-muted">No open request</td></tr>
+                <tr
+                    t-foreach="data.requests"
+                    t-as="request"
+                    t-key="request.id"
+                    class="cursor-pointer"
+                    t-on-click="() => this.openRecord('crm.claim', request.id)"
+                >
+                    <td t-esc="request.name" />
+                    <td t-esc="request.date" />
+                    <td t-esc="request.stage" />
+                    <td t-esc="request.user" />
+                </tr>
+            </tbody>
+        </table>
+    </t>
+
+    <!-- Involvement and network -->
+    <t t-name="partner_supporter_group_switzerland.PartnerContextInvolvement">
+        <div class="o_partner_context_actions">
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_relations')">Relations</button>
+            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_events')">Events</button>
+        </div>
+        <div class="o_partner_context_facts" t-if="data.advocate">
+            <div>
+                Advocate:
+                <a href="#" t-on-click.prevent="() => this.openRecord('advocate.details', data.advocate.id)" t-esc="data.advocate.state" />
+                <span t-if="data.advocate.engagements" class="text-muted"> · <t t-esc="data.advocate.engagements" /></span>
+            </div>
+        </div>
+        <h5 class="o_partner_context_title">Relations</h5>
+        <table class="table table-sm table-hover o_partner_context_table">
+            <thead><tr><th>Relation</th><th>With</th><th>Influence</th></tr></thead>
+            <tbody>
+                <tr t-if="!data.relations.length"><td colspan="3" class="text-muted">No relation</td></tr>
+                <tr
+                    t-foreach="data.relations"
+                    t-as="relation"
+                    t-key="relation.id"
+                    class="cursor-pointer"
+                    t-on-click="() => this.openPartnerAction('action_view_relations')"
+                >
+                    <td t-esc="relation.type" />
+                    <td t-esc="relation.other" />
+                    <td>
+                        <span
+                            t-if="relation.influence"
+                            t-attf-class="badge rounded-pill {{ relation.influence === 'strong' ? 'text-bg-primary' : 'text-bg-light' }}"
+                            t-esc="relation.influence_label"
+                        />
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <h5 class="o_partner_context_title">Last events</h5>
+        <table class="table table-sm table-hover o_partner_context_table">
+            <thead><tr><th>Event</th><th>Date</th></tr></thead>
+            <tbody>
+                <tr t-if="!data.events.length"><td colspan="2" class="text-muted">No event</td></tr>
+                <tr
+                    t-foreach="data.events"
+                    t-as="event"
+                    t-key="event.id"
+                    class="cursor-pointer"
+                    t-on-click="() => this.openRecord('event.registration', event.id)"
+                >
+                    <td t-esc="event.name" />
+                    <td t-esc="event.date" />
+                </tr>
+            </tbody>
+        </table>
+    </t>
+
+</templates>

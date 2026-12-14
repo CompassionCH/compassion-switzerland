@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="tree_res_partner_relation_all_influence" model="ir.ui.view">
+        <field name="model">res.partner.relation.all</field>
+        <field
+            name="inherit_id"
+            ref="partner_multi_relation.tree_res_partner_relation_all"
+        />
+        <field name="arch" type="xml">
+            <field name="other_partner_id" position="after">
+                <field name="influence" widget="badge" optional="show" />
+            </field>
+        </field>
+    </record>
+
+    <record id="form_res_partner_relation_type_influence" model="ir.ui.view">
+        <field name="model">res.partner.relation.type</field>
+        <field
+            name="inherit_id"
+            ref="partner_multi_relation.form_res_partner_relation_type"
+        />
+        <field name="arch" type="xml">
+            <group name="left" position="before">
+                <group name="influence">
+                    <field name="influence" widget="radio" />
+                </group>
+            </group>
+        </field>
+    </record>
+
+    <record id="tree_res_partner_relation_type_influence" model="ir.ui.view">
+        <field name="model">res.partner.relation.type</field>
+        <field
+            name="inherit_id"
+            ref="partner_multi_relation.tree_res_partner_relation_type"
+        />
+        <field name="arch" type="xml">
+            <field name="name_inverse" position="after">
+                <field name="influence" />
+            </field>
+        </field>
+    </record>
+</odoo>
