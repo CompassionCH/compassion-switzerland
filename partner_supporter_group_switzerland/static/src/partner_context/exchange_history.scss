@@ -79,6 +79,11 @@
     background-color: $warning;
   }
 
+  // Support requests (crm.claim): the colour of the Support app
+  .o_exchange_history_icon.o_exchange_history_type_Support {
+    background-color: #e23242;
+  }
+
   // Planned activities, as in the chatter
   .o_exchange_history_activity_overdue {
     background-color: $danger;

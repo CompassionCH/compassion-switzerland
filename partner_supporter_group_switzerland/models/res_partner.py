@@ -510,9 +510,16 @@ class ResPartner(models.Model):
             }
             for year in range(first_year, first_year + DONATION_YEARS)
         ]
-        lines = line_obj.search(
-            self._donation_domain(), order="date desc, id desc", limit=LIST_LIMIT
+        # Sorted by day, not by date: sorted by date with a limit, PostgreSQL
+        # walks the date index of all the accounting lines, which takes
+        # seconds when the partner has many lines but few or no income lines.
+        last_lines = line_obj._read_group(
+            self._donation_domain(),
+            groupby=["date:day", "id"],
+            order="date:day desc, id desc",
+            limit=LIST_LIMIT,
         )
+        lines = line_obj.union(*(line for _day, line in last_lines))
         open_invoices = self.env["account.move"].search(
             [
                 ("partner_id", "=", self.id),

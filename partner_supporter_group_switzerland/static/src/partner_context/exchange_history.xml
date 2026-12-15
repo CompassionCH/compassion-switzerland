@@ -108,7 +108,7 @@
                         t-on-click="() => this.onClickLine(line)"
                     >
                         <span
-                            t-attf-class="o_exchange_history_icon o_exchange_history_icon_{{ line.kind }}"
+                            t-attf-class="o_exchange_history_icon o_exchange_history_icon_{{ line.kind }} o_exchange_history_type_{{ line.type }}"
                             t-att-title="line.direction"
                         >
                             <i t-attf-class="fa {{ this.iconOf(line) }}" />

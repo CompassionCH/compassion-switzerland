@@ -23,6 +23,8 @@
                     <field name="is_company" invisible="1" />
                     <field name="type" invisible="1" />
                     <field name="company_type" invisible="1" />
+                    <!-- The contexts read again their summary after a save -->
+                    <field name="write_date" invisible="1" />
                     <!-- Smart buttons: the usual form, and the buttons of the
                          usual form still useful next to the contexts -->
                     <div class="oe_button_box" name="button_box">
