@@ -1,0 +1,320 @@
+/* Copyright 2026 Compassion CH
+   License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
+
+import { Component } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
+import { useService } from "@web/core/utils/hooks";
+
+/** Colours of the kinds of donations in the ring of the donations card. */
+const GIVING_COLORS = {
+  sponsorships: "#71639e",
+  funds: "#0d9488",
+  gifts: "#e8890c",
+  other: "#9ca3af",
+};
+
+/** Selection values that mean "nothing is sent". */
+const OFF_VALUES = ["none"];
+
+/**
+ * Overview context of the partner form (roadmap D8.5, T3788): what to deal
+ * with, the key figures, then one card per context. The preferences are the
+ * fields of the form: a click on a tile switches the value and saves.
+ */
+export class PartnerOverview extends Component {
+  static template = "partner_supporter_group_switzerland.PartnerOverview";
+  static props = {
+    data: Object,
+    record: Object,
+    readonly: { type: Boolean, optional: true },
+    openContext: Function,
+  };
+
+  setup() {
+    this.action = useService("action");
+    this.notification = useService("notification");
+    this.orm = useService("orm");
+  }
+
+  get attention() {
+    return Array.isArray(this.props.data.attention)
+      ? this.props.data.attention
+      : [];
+  }
+
+  get figures() {
+    return this.props.data.figures || {};
+  }
+
+  get sponsorship() {
+    return this.props.data.sponsorship || {};
+  }
+
+  get donations() {
+    return this.props.data.donations || {};
+  }
+
+  get followup() {
+    return this.props.data.followup || {};
+  }
+
+  get involvement() {
+    return this.props.data.involvement || {};
+  }
+
+  get sponsorshipEmpty() {
+    const card = this.sponsorship;
+    return !card.no_access && !card.children?.length && !card.survival?.length;
+  }
+
+  get donationsEmpty() {
+    const card = this.donations;
+    return !card.no_access && !card.parts?.length && !card.payment_mode;
+  }
+
+  get involvementEmpty() {
+    const card = this.involvement;
+    return (
+      !card.no_access &&
+      !card.advocate &&
+      !card.events &&
+      !card.crowdfundings &&
+      !card.church &&
+      !card.church_members &&
+      !card.opportunities &&
+      !card.group &&
+      !card.relations
+    );
+  }
+
+  /** Open what an entry or a tile is about, with the breadcrumbs. */
+  open(target) {
+    if (!target) {
+      return;
+    }
+    if (target.res_id) {
+      return this.action.doAction({
+        type: "ir.actions.act_window",
+        res_model: target.res_model,
+        res_id: target.res_id,
+        views: target.views || [[false, "form"]],
+        target: "current",
+      });
+    }
+    return this.action.doAction({
+      type: "ir.actions.act_window",
+      name: target.name,
+      res_model: target.res_model,
+      domain: target.domain,
+      views: target.views || [
+        [false, "list"],
+        [false, "form"],
+      ],
+      target: "current",
+    });
+  }
+
+  /** Run a button method of the partner, such as open_contracts. As an
+   * object button, so that the server completes the action (its views). */
+  openPartnerAction(method) {
+    return this.action.doActionButton({
+      type: "object",
+      name: method,
+      resModel: "res.partner",
+      resId: this.props.record.resId,
+    });
+  }
+
+  /** The key figures open the sponsorships, the letters and the donations
+   * ("Supporter since" opens nothing). */
+  openFigure(name) {
+    const method = {
+      sponsorships: "open_contracts",
+      letters: "open_letters",
+      given: "action_view_partner_donations",
+    }[name];
+    return this.openPartnerAction(method);
+  }
+
+  openOpportunities() {
+    return this.open({
+      res_model: "crm.lead",
+      domain: [["id", "in", this.involvement.opportunities.ids]],
+      name: _t("Opportunities"),
+    });
+  }
+
+  portraitUrl(tile) {
+    return `/web/image/compassion.child/${tile.child_id}/portrait/128x128`;
+  }
+
+  /** Arcs of the ring of the donations card (a circle of length 100). */
+  get ring() {
+    const card = this.donations;
+    const total = card.total || 0;
+    let start = 0;
+    return (card.parts || []).map((part) => {
+      const length = total ? (100 * part.amount) / total : 0;
+      const arc = {
+        key: part.key,
+        color: GIVING_COLORS[part.key] || GIVING_COLORS.other,
+        dasharray: `${length} ${100 - length}`,
+        // The ring starts at the top
+        dashoffset: 25 - start,
+      };
+      start += length;
+      return arc;
+    });
+  }
+
+  givingColor(key) {
+    return GIVING_COLORS[key] || GIVING_COLORS.other;
+  }
+
+  /** The tiles of the preferences, from the fields of the form: only the
+   * settings changed often. */
+  get preferences() {
+    const record = this.props.record;
+    const tiles = [
+      {
+        name: "global_communication_delivery_preference",
+        label: _t("Communications"),
+        icon: "fa-paper-plane-o",
+      },
+      {
+        name: "opt_out",
+        label: _t("Mailings"),
+        icon: "fa-bullhorn",
+        on: _t("opted out"),
+        off: _t("subscribed"),
+        inverse: true,
+      },
+      {
+        name: "thankyou_preference",
+        label: _t("Thank you"),
+        icon: "fa-heart-o",
+      },
+    ];
+    return tiles
+      .filter((tile) => tile.name in record.fields && tile.name in record.data)
+      .map((tile) => ({ ...tile, ...this.preferenceValue(tile) }));
+  }
+
+  preferenceValue(tile) {
+    const record = this.props.record;
+    const field = record.fields[tile.name];
+    const value = record.data[tile.name];
+    const editable = !this.props.readonly && !field.readonly;
+    if (field.type === "boolean") {
+      const good = tile.inverse ? !value : value;
+      return {
+        value: value ? tile.on : tile.off,
+        status: good ? "on" : "off",
+        editable,
+        title: editable ? _t("Click to change") : "",
+      };
+    }
+    const option = (field.selection || []).find(([key]) => key === value);
+    return {
+      value: option ? option[1] : "",
+      status: OFF_VALUES.includes(value) || !value ? "off" : "set",
+      editable,
+      title: editable ? _t("Click to change") : "",
+    };
+  }
+
+  /** The e-mail is shown as a status: it is changed in the header. */
+  get emailStatus() {
+    const data = this.props.record.data;
+    if (!data.email) {
+      return { value: _t("none"), status: "off" };
+    }
+    if (data.message_bounce) {
+      return { value: _t("bounced"), status: "off" };
+    }
+    return { value: _t("valid"), status: "on" };
+  }
+
+  /** The number to call: the mobile, else the phone. */
+  get phone() {
+    const data = this.props.record.data;
+    return data.mobile || data.phone || "";
+  }
+
+  get callTitle() {
+    return _t("Dial phone");
+  }
+
+  /**
+   * Call the partner with click2dial, as the dial button of the phone fields
+   * (base_phone): the phone system module (such as asterisk_click2dial)
+   * rings the phone of the user, then dials the number.
+   */
+  async dial() {
+    const number = this.phone.replace(/\s+/g, "");
+    const context = {
+      phone_number: number,
+      click2dial_model: "res.partner",
+      click2dial_id: this.props.record.resId,
+    };
+    this.notification.add(_t("Unhook your ringing phone"), {
+      title: _t("Click2dial to %s", number),
+      type: "info",
+    });
+    let result = false;
+    try {
+      result = await this.orm.call("phone.common", "click2dial", [number], {
+        context,
+      });
+    } catch {
+      result = false;
+    }
+    if (result === false) {
+      this.notification.add(_t("Click2dial failed"), { type: "danger" });
+      return;
+    }
+    if (result && typeof result === "object") {
+      this.notification.add(_t("Number dialed: %s", result.dialed_number), {
+        title: _t("Click2dial successfull"),
+        type: "success",
+      });
+      if (result.action_model) {
+        return this.action.doAction({
+          name: result.action_name,
+          type: "ir.actions.act_window",
+          res_model: result.action_model,
+          views: [[false, "form"]],
+          target: "new",
+          context,
+        });
+      }
+    }
+  }
+
+  /** The age, from the birth date (0: the birth date is unknown). */
+  get age() {
+    const data = this.props.record.data;
+    return data.birthdate_date ? data.age : 0;
+  }
+
+  /** Switch a preference: a boolean is inverted, a selection takes the next
+   * value (after the last one, the first one again). */
+  async togglePreference(tile) {
+    if (!tile.editable) {
+      return;
+    }
+    const record = this.props.record;
+    const field = record.fields[tile.name];
+    let value = true;
+    if (field.type === "boolean") {
+      value = !record.data[tile.name];
+    } else {
+      const keys = (field.selection || []).map(([key]) => key);
+      if (!keys.length) {
+        return;
+      }
+      value = keys[(keys.indexOf(record.data[tile.name]) + 1) % keys.length];
+    }
+    await record.update({ [tile.name]: value }, { save: true });
+  }
+}

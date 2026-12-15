@@ -2,12 +2,10 @@
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import { PartnerOverview } from "./partner_overview.esm";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
-
-/** Contexts summed up by the overview, with the same data as their page. */
-const OVERVIEW_PARTS = ["sponsorship", "donations", "followup", "involvement"];
 
 /**
  * Data of the contexts already loaded, for each form: {form model: Map}. The
@@ -44,6 +42,7 @@ function cacheKey(record, contextName) {
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
   static props = { ...standardWidgetProps, contextName: String };
+  static components = { PartnerOverview };
 
   setup() {
     this.orm = useService("orm");
@@ -51,8 +50,10 @@ export class PartnerContext extends Component {
     this.root = useRef("root");
     // Key: the data shown (see cacheKey). The record keeps the same object
     // when a new partner is saved or another one is opened, so the widget
-    // watches its id and last change instead of its props.
-    this.state = useState({ key: false, data: {} });
+    // watches its id and last change instead of its props. ResId: the
+    // partner of the data shown: after a save, the data stays shown until
+    // the new one is read.
+    this.state = useState({ key: false, resId: false, data: {} });
     onWillStart(() => this.load());
     useEffect(
       (key) => {
@@ -69,14 +70,14 @@ export class PartnerContext extends Component {
   }
 
   get loaded() {
-    return this.state.key === this.key;
+    return this.state.resId === this.props.record.resId;
   }
 
   async load() {
     const key = this.key;
     const data = cacheOf(this.props.record).get(key) || (await this.fetch(key));
     if (key === this.key) {
-      Object.assign(this.state, { key, data });
+      Object.assign(this.state, { key, resId: this.props.record.resId, data });
     }
   }
 
@@ -86,20 +87,12 @@ export class PartnerContext extends Component {
     if (!record.resId) {
       return {};
     }
-    const contextName = this.props.contextName;
     const data = await this.orm.call(
       "res.partner",
       "get_partner_context_data",
-      [[record.resId], contextName],
+      [[record.resId], this.props.contextName],
     );
-    const cache = cacheOf(record);
-    cache.set(key, data);
-    if (contextName === "overview") {
-      // The overview already read the other contexts
-      for (const part of OVERVIEW_PARTS.filter((name) => data[name])) {
-        cache.set(key.replace(/\|overview$/, `|${part}`), data[part]);
-      }
-    }
+    cacheOf(record).set(key, data);
     return data;
   }
 
@@ -112,12 +105,15 @@ export class PartnerContext extends Component {
     return `${Math.max(2, Math.round((100 * Math.max(amount, 0)) / this.maxDonation))}%`;
   }
 
-  /** Run a button method of the partner, such as open_contracts. */
-  async openPartnerAction(method) {
-    const action = await this.orm.call("res.partner", method, [
-      [this.props.record.resId],
-    ]);
-    return this.action.doAction(action);
+  /** Run a button method of the partner, such as open_contracts. As an
+   * object button, so that the server completes the action (its views). */
+  openPartnerAction(method) {
+    return this.action.doActionButton({
+      type: "object",
+      name: method,
+      resModel: "res.partner",
+      resId: this.props.record.resId,
+    });
   }
 
   /** Open a record in its usual form, with the breadcrumbs to come back. */

@@ -13,9 +13,12 @@
                 You don't have access to this information.
             </div>
             <t t-else="">
-                <t
+                <PartnerOverview
                     t-if="props.contextName === 'overview'"
-                    t-call="partner_supporter_group_switzerland.PartnerContextOverview"
+                    data="state.data"
+                    record="props.record"
+                    readonly="props.readonly"
+                    openContext.bind="openContext"
                 />
                 <t
                     t-elif="props.contextName === 'sponsorship'"
@@ -42,84 +45,6 @@
                     <t t-set="data" t-value="state.data" />
                 </t>
             </t>
-        </div>
-    </t>
-
-    <!-- Overview: one card per context -->
-    <t t-name="partner_supporter_group_switzerland.PartnerContextOverview">
-        <div class="o_partner_context_cards">
-            <div class="o_partner_context_card">
-                <h5>
-                    <span>Sponsorship</span>
-                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_sponsorship')">See →</a>
-                </h5>
-                <t t-set="sp" t-value="state.data.sponsorship" />
-                <div t-if="sp.no_access" class="text-muted">No access</div>
-                <t t-else="">
-                    <div t-if="!sp.children.length" class="text-muted">No active sponsorship</div>
-                    <div t-foreach="sp.children.slice(0, 5)" t-as="child" t-key="child.contract_id">
-                        <strong t-esc="child.name" />
-                        <span class="text-muted"> · <t t-esc="child.country" /> · <t t-esc="child.since" /></span>
-                    </div>
-                    <div t-if="sp.children.length > 5" class="text-muted">
-                        and <t t-esc="sp.children.length - 5" /> more
-                    </div>
-                    <div t-if="sp.last_received" class="mt-1 text-muted">
-                        Last letter received: <t t-esc="sp.last_received.date" />
-                    </div>
-                </t>
-            </div>
-            <div class="o_partner_context_card">
-                <h5>
-                    <span>Donations &amp; major donors</span>
-                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_donations')">See →</a>
-                </h5>
-                <t t-set="dn" t-value="state.data.donations" />
-                <div t-if="dn.no_access" class="text-muted">No access</div>
-                <t t-else="">
-                    <div t-foreach="dn.years.slice(-2).reverse()" t-as="year" t-key="year.year">
-                        <span class="text-muted" t-esc="year.year" />: <strong t-esc="year.label" />
-                    </div>
-                    <div t-if="dn.last_donations.length" class="text-muted">
-                        Last donation: <t t-esc="dn.last_donations[0].amount" />, <t t-esc="dn.last_donations[0].date" />
-                    </div>
-                    <div t-if="dn.open_invoices" class="text-warning">
-                        <t t-esc="dn.open_invoices" /> open invoice(s): <t t-esc="dn.open_amount" />
-                    </div>
-                </t>
-            </div>
-            <div class="o_partner_context_card">
-                <h5>
-                    <span>Preferences &amp; follow-up</span>
-                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_followup')">See →</a>
-                </h5>
-                <t t-set="fu" t-value="state.data.followup" />
-                <div t-if="fu.no_access" class="text-muted">No access</div>
-                <t t-else="">
-                    <div t-if="!fu.requests.length" class="text-muted">No open request</div>
-                    <div t-foreach="fu.requests.slice(0, 3)" t-as="request" t-key="request.id">
-                        <a href="#" t-on-click.prevent="() => this.openRecord('crm.claim', request.id)" t-esc="request.name" />
-                        <span class="text-muted"> · <t t-esc="request.date" /></span>
-                    </div>
-                </t>
-            </div>
-            <div class="o_partner_context_card">
-                <h5>
-                    <span>Involvement &amp; network</span>
-                    <a href="#" t-on-click.prevent="() => this.openContext('ctx_involvement')">See →</a>
-                </h5>
-                <t t-set="en" t-value="state.data.involvement" />
-                <div t-if="en.no_access" class="text-muted">No access</div>
-                <t t-else="">
-                    <div t-if="en.advocate">Advocate: <t t-esc="en.advocate.state" /></div>
-                    <div t-if="en.church">Church: <t t-esc="en.church" /></div>
-                    <div t-if="en.church_members">Church members: <t t-esc="en.church_members" /></div>
-                    <div><t t-esc="en.relations.length" /> relation(s)</div>
-                    <div t-if="en.events.length" class="text-muted">
-                        Last event: <t t-esc="en.events[0].name" />
-                    </div>
-                </t>
-            </div>
         </div>
     </t>
 

@@ -268,6 +268,46 @@ export class ExchangeHistory extends Component {
     );
   }
 
+  /** Log a phone call: the call form of crm_compassion (log_call). */
+  async logCall() {
+    const resId = await this.ensurePartner();
+    if (!resId) {
+      return;
+    }
+    await this.action.doActionButton({
+      type: "object",
+      name: "log_call",
+      resModel: "res.partner",
+      resId,
+      onClose: () => this.afterDialog(),
+    });
+  }
+
+  /** Log another interaction (letter, visit...): the dialog of the
+   * interaction resume (interaction_resume). */
+  async logInteraction() {
+    const resId = await this.ensurePartner();
+    if (!resId) {
+      return;
+    }
+    await this.action.doAction(
+      {
+        type: "ir.actions.act_window",
+        name: _t("Log interaction"),
+        res_model: "partner.log.other.interaction.wizard",
+        views: [[false, "form"]],
+        target: "new",
+        context: {
+          active_model: "res.partner",
+          active_id: resId,
+          active_ids: [resId],
+          default_partner_id: resId,
+        },
+      },
+      { onClose: () => this.afterDialog() },
+    );
+  }
+
   /** Open the standard dialog to schedule an activity. */
   async scheduleActivity() {
     const resId = await this.ensurePartner();
