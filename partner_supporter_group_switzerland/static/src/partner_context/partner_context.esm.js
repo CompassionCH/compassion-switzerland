@@ -6,9 +6,40 @@ import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
 
+/** Contexts summed up by the overview, with the same data as their page. */
+const OVERVIEW_PARTS = ["sponsorship", "donations", "followup", "involvement"];
+
+/**
+ * Data of the contexts already loaded, for each form: {form model: Map}. The
+ * notebook only renders the open page, so a context is built again each time
+ * it is opened: it takes its data from here instead of reading it again. The
+ * cache lives as long as the form: coming back to it (breadcrumbs) or
+ * reloading the page reads the data again.
+ */
+const contextCache = new WeakMap();
+
+function cacheOf(record) {
+  let cache = contextCache.get(record.model);
+  if (!cache) {
+    cache = new Map();
+    contextCache.set(record.model, cache);
+  }
+  return cache;
+}
+
+/**
+ * Key of the data of a context: the partner and the date of its last change,
+ * so that the contexts read their data again after a save.
+ */
+function cacheKey(record, contextName) {
+  const writeDate = record.data.write_date;
+  return `${record.resId}|${writeDate ? writeDate.toMillis() : ""}|${contextName}`;
+}
+
 /**
  * Content of one context of the partner form by context. The notebook only
- * renders the open page, so each context loads its data when it is opened.
+ * renders the open page, so each context loads its data when it is first
+ * opened, then keeps it while the form stays open.
  */
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
@@ -18,35 +49,58 @@ export class PartnerContext extends Component {
     this.orm = useService("orm");
     this.action = useService("action");
     this.root = useRef("root");
-    // ResId: the partner whose data is loaded. The record keeps the same
-    // object when a new partner is saved or another one is opened, so the
-    // widget watches its id instead of its props.
-    this.state = useState({ resId: false, data: {} });
-    onWillStart(() => this.load(this.props.record.resId));
+    // Key: the data shown (see cacheKey). The record keeps the same object
+    // when a new partner is saved or another one is opened, so the widget
+    // watches its id and last change instead of its props.
+    this.state = useState({ key: false, data: {} });
+    onWillStart(() => this.load());
     useEffect(
-      (resId) => {
-        if (resId !== this.state.resId) {
-          this.load(resId);
+      (key) => {
+        if (key !== this.state.key) {
+          this.load();
         }
       },
-      () => [this.props.record.resId],
+      () => [this.key],
     );
   }
 
-  get loaded() {
-    return this.state.resId === this.props.record.resId;
+  get key() {
+    return cacheKey(this.props.record, this.props.contextName);
   }
 
-  async load(resId) {
-    const data = resId
-      ? await this.orm.call("res.partner", "get_partner_context_data", [
-          [resId],
-          this.props.contextName,
-        ])
-      : {};
-    if (resId === this.props.record.resId) {
-      Object.assign(this.state, { resId, data });
+  get loaded() {
+    return this.state.key === this.key;
+  }
+
+  async load() {
+    const key = this.key;
+    const data = cacheOf(this.props.record).get(key) || (await this.fetch(key));
+    if (key === this.key) {
+      Object.assign(this.state, { key, data });
     }
+  }
+
+  /** Read the data of the context and keep it in the cache of the form. */
+  async fetch(key) {
+    const record = this.props.record;
+    if (!record.resId) {
+      return {};
+    }
+    const contextName = this.props.contextName;
+    const data = await this.orm.call(
+      "res.partner",
+      "get_partner_context_data",
+      [[record.resId], contextName],
+    );
+    const cache = cacheOf(record);
+    cache.set(key, data);
+    if (contextName === "overview") {
+      // The overview already read the other contexts
+      for (const part of OVERVIEW_PARTS.filter((name) => data[name])) {
+        cache.set(key.replace(/\|overview$/, `|${part}`), data[part]);
+      }
+    }
+    return data;
   }
 
   get maxDonation() {
