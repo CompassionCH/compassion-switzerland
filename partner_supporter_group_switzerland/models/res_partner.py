@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tools import format_amount, format_date, formatLang, html2plaintext
+from odoo.tools import format_amount, format_date, html2plaintext
 
 PARTNER_KINDS = [
     ("person", "Person"),
@@ -104,6 +104,10 @@ OVERVIEW_CLOSED_REQUEST_STAGES = (
     "crm_claim.stage_claim3",  # Rejected
 )
 OVERVIEW_BIRTHDAY_DAYS = 30
+# Form of the SUB procedure (sponsorship_sub_management)
+OVERVIEW_SUB_VIEW = "sponsorship_sub_management.view_follow_contract_form_compassion"
+# Disaster alerts older than this are no longer news
+OVERVIEW_DISASTER_MONTHS = 3
 # Above this number, the entries of the same kind are grouped in one
 OVERVIEW_SAME_ENTRIES = 3
 # Children shown as tiles in the sponsorship card
@@ -975,6 +979,24 @@ class ResPartner(models.Model):
             )
         )
 
+    def _overview_sub_sponsorships(self):
+        """Sponsorships in the SUB procedure. The SUB state stays on the
+        sponsorship of the child who left, which is terminated: the
+        replacement is a new sponsorship (its parent_id)."""
+        return (
+            self.env["recurring.contract"]
+            .sudo()
+            .search(
+                [
+                    "|",
+                    ("partner_id", "=", self.id),
+                    ("correspondent_id", "=", self.id),
+                    ("sds_state", "in", OVERVIEW_SUB_STATES),
+                ],
+                order="sds_state_date, id",
+            )
+        )
+
     @staticmethod
     def _overview_child_sponsorships(sponsorships):
         return sponsorships.filtered(
@@ -1100,10 +1122,25 @@ class ResPartner(models.Model):
             if len(same) <= OVERVIEW_SAME_ENTRIES or kind not in titles:
                 grouped += same
                 continue
-            title = titles[kind] % len(same)
-            names = list(dict.fromkeys(e["name"] for e in same if e["name"]))
             first = same[0]
             model = first["action"]["res_model"]
+            # The list keeps the form of the entries (the SUB form...)
+            views = first["action"].get("views")
+            views = {"form": views[0][0]} if views else None
+            record_ids = list(
+                dict.fromkeys(
+                    record_id
+                    for e in same
+                    if e["action"]["res_model"] == model
+                    for record_id in self._overview_action_ids(e["action"])
+                )
+            )
+            title = titles[kind] % len(record_ids)
+            names = list(
+                dict.fromkeys(
+                    name for e in same for name in e["name"].split(", ") if name
+                )
+            )
             grouped.append(
                 self._overview_entry(
                     kind,
@@ -1112,20 +1149,24 @@ class ResPartner(models.Model):
                     title,
                     ", ".join(names[:OVERVIEW_SAME_ENTRIES])
                     + (" ..." if len(names) > OVERVIEW_SAME_ENTRIES else ""),
-                    self._overview_open(
-                        model,
-                        list(
-                            dict.fromkeys(
-                                e["action"]["res_id"]
-                                for e in same
-                                if e["action"]["res_model"] == model
-                            )
-                        ),
-                        title,
-                    ),
+                    self._overview_open(model, record_ids, title, views),
                 )
             )
         return grouped
+
+    @staticmethod
+    def _overview_action_ids(action):
+        """Records an entry opens: its record, or the records of its list."""
+        if action.get("res_id"):
+            return [action["res_id"]]
+        return next(
+            (
+                list(value)
+                for field, operator, value in action.get("domain", [])
+                if field == "id" and operator == "in"
+            ),
+            [],
+        )
 
     def _attention_sponsorships(self, sponsorships):
         """SUB procedure, project suspended, disaster alert, waiting for the
@@ -1141,29 +1182,53 @@ class ResPartner(models.Model):
             ._description_selection(self.env)
         )
         today = fields.Date.context_today(self)
+        for contract in self._overview_sub_sponsorships():
+            name = self._overview_child_name(contract.child_id)
+            details = [sds_labels.get(contract.sds_state, "")]
+            if contract.sds_state_date:
+                details.append(
+                    _("since %s", format_date(self.env, contract.sds_state_date))
+                )
+            replacement = (
+                self.env["recurring.contract"]
+                .sudo()
+                .search(
+                    [
+                        ("parent_id", "=", contract.id),
+                        ("state", "not in", ("terminated", "cancelled")),
+                    ],
+                    limit=1,
+                )
+            )
+            if replacement.child_id:
+                details.append(
+                    _(
+                        "new child: %s",
+                        self._overview_child_name(replacement.child_id),
+                    )
+                )
+            if contract.sds_uid:
+                details.append(contract.sds_uid.name)
+            entries.append(
+                self._overview_entry(
+                    f"sub-{contract.id}",
+                    "danger",
+                    "fa-exchange",
+                    _("Sponsorship of %s in SUB procedure", name),
+                    " · ".join(d for d in details if d),
+                    self._overview_open(
+                        "recurring.contract",
+                        contract.ids,
+                        name,
+                        {"form": self.env.ref(OVERVIEW_SUB_VIEW).id},
+                    ),
+                    name,
+                )
+            )
         for contract in children:
             child = contract.child_id
             name = self._overview_child_name(child)
             action = {"res_model": "recurring.contract", "res_id": contract.id}
-            if contract.sds_state in OVERVIEW_SUB_STATES:
-                details = [sds_labels.get(contract.sds_state, "")]
-                if contract.sds_state_date:
-                    details.append(
-                        _("since %s", format_date(self.env, contract.sds_state_date))
-                    )
-                if contract.sds_uid:
-                    details.append(contract.sds_uid.name)
-                entries.append(
-                    self._overview_entry(
-                        f"sub-{contract.id}",
-                        "danger",
-                        "fa-exchange",
-                        _("Sponsorship of %s in SUB procedure", name),
-                        " · ".join(d for d in details if d),
-                        action,
-                        name,
-                    )
-                )
             project = child.project_id
             if project.suspension:
                 entries.append(
@@ -1203,6 +1268,20 @@ class ResPartner(models.Model):
                     [
                         ("child_id", "in", children.child_id.ids),
                         ("disaster_id.state", "=", "Active"),
+                        # Only the recent ones: older alerts are no longer news
+                        "|",
+                        (
+                            "disaster_id.disaster_date",
+                            ">=",
+                            today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
+                        ),
+                        "&",
+                        ("disaster_id.disaster_date", "=", False),
+                        (
+                            "disaster_id.create_date",
+                            ">=",
+                            today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
+                        ),
                     ]
                 )
             )
@@ -1376,31 +1455,75 @@ class ResPartner(models.Model):
         ]
 
     def _attention_birthdays(self, sponsorships):
+        """Birthdays of the next days, one entry per date: many children are
+        born on the 1st of January (the date is often unknown)."""
         today = fields.Date.context_today(self)
-        entries = []
+        by_date = {}
         for contract in self._overview_child_sponsorships(sponsorships):
             child = contract.child_id
             if not child.birthdate:
                 continue
             birthday = self._overview_next_birthday(child.birthdate, today)
-            days = (birthday - today).days
-            if days > OVERVIEW_BIRTHDAY_DAYS:
+            if (birthday - today).days > OVERVIEW_BIRTHDAY_DAYS:
                 continue
-            name = self._overview_child_name(child)
-            entries.append(
-                self._overview_entry(
-                    f"birthday-{contract.id}",
-                    "upcoming",
-                    "fa-birthday-cake",
+            by_date.setdefault(birthday, self.env["compassion.child"])
+            by_date[birthday] |= child
+        entries = []
+        for birthday, children in sorted(by_date.items()):
+            days = (birthday - today).days
+            names = [self._overview_child_name(c) for c in children]
+            ages = [relativedelta(birthday, c.birthdate).years for c in children]
+            name = ", ".join(names)
+            if len(children) > OVERVIEW_SAME_ENTRIES:
+                # Many children born that day (the 1st of January): the count
+                title = (
+                    _(
+                        "%(count)s birthdays in %(days)s days",
+                        count=len(children),
+                        days=days,
+                    )
+                    if days
+                    else _("%s birthdays today", len(children))
+                )
+                detail = _(
+                    "%(date)s · %(children)s ...",
+                    date=format_date(self.env, birthday),
+                    children=", ".join(names[:OVERVIEW_SAME_ENTRIES]),
+                )
+            elif len(children) == 1:
+                title = (
                     _("%(child)s's birthday in %(days)s days", child=name, days=days)
                     if days
-                    else _("%s's birthday today", name),
+                    else _("%s's birthday today", name)
+                )
+                detail = _(
+                    "%(date)s · %(age)s years old",
+                    date=format_date(self.env, birthday),
+                    age=ages[0],
+                )
+            else:
+                title = (
                     _(
-                        "%(date)s · %(age)s years old",
-                        date=format_date(self.env, birthday),
-                        age=relativedelta(birthday, child.birthdate).years,
-                    ),
-                    {"res_model": "compassion.child", "res_id": child.id},
+                        "Birthdays in %(days)s days: %(children)s",
+                        days=days,
+                        children=name,
+                    )
+                    if days
+                    else _("Birthdays today: %s", name)
+                )
+                detail = _(
+                    "%(date)s · %(ages)s years old",
+                    date=format_date(self.env, birthday),
+                    ages=", ".join(str(age) for age in ages),
+                )
+            entries.append(
+                self._overview_entry(
+                    f"birthday-{birthday.isoformat()}",
+                    "upcoming",
+                    "fa-birthday-cake",
+                    title,
+                    detail,
+                    self._overview_open("compassion.child", children.ids, title),
                     name,
                 )
             )
@@ -1581,7 +1704,16 @@ class ResPartner(models.Model):
                     "country": country.name or "",
                     "flag": country.image_url or "",
                     "portrait": bool(child.portrait),
-                    "sub": contract.sds_state in OVERVIEW_SUB_STATES,
+                    # A replacement child of the SUB procedure: the state is
+                    # on the sponsorship it replaces
+                    # (its id: the badge opens it in the SUB form)
+                    "sub": (
+                        contract.id
+                        if contract.sds_state in OVERVIEW_SUB_STATES
+                        else contract.parent_id.id
+                        if contract.parent_id.sds_state in OVERVIEW_SUB_STATES
+                        else False
+                    ),
                     "waiting": contract.state == "waiting",
                     "dots": dots.get(child.id, []),
                 }
@@ -1603,6 +1735,8 @@ class ResPartner(models.Model):
             "more": len(all_children)
             - len(children)
             + max(len(survival) - OVERVIEW_CHILD_TILES, 0),
+            # The SUB badge opens the sponsorship in this form
+            "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
         }
 
     def _overview_letter_dots(self, children):
@@ -1672,7 +1806,10 @@ class ResPartner(models.Model):
                 "amount": amount,
                 "amount_label": format_amount(self.env, amount, currency),
             }
-            for key, amount in totals.items()
+            # The largest first
+            for key, amount in sorted(
+                totals.items(), key=lambda item: item[1], reverse=True
+            )
             if amount > 0
         ]
         total = sum(part["amount"] for part in parts)
@@ -1681,8 +1818,6 @@ class ResPartner(models.Model):
             "parts": parts,
             "total": total,
             "total_label": format_amount(self.env, total, currency),
-            # Inside the ring: no currency, no cents
-            "total_short": formatLang(self.env, total, digits=0),
             "payment_mode": self.customer_payment_mode_id.name or "",
             "mandate": bool(mandate),
         }

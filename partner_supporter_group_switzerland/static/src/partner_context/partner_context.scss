@@ -30,8 +30,31 @@
     border-radius: $border-radius-lg;
   }
 
-  .o_partner_context_kind .o_horizontal {
-    margin-bottom: map-get($spacers, 1);
+  // Street lines: a "+" before a line shows the next one
+  .o_partner_street {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  // The "+" hangs in the margin: the lines stay aligned with the city
+  .o_partner_street_add {
+    flex: none;
+    width: 1.5rem;
+    margin-left: -1.5rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  // A hidden street line takes no room
+  .o_field_partner_street:empty {
+    display: none;
+  }
+
+  // Placeholders: the default grey is below 4.5:1 on white
+  .o_field_widget input::placeholder,
+  .o_field_widget textarea::placeholder {
+    color: $gray-600;
   }
 
   .o_partner_context_name {
@@ -173,5 +196,14 @@
   display: flex;
   align-items: center;
   gap: map-get($spacers, 1);
+
+  .o_partner_context_kind {
+    width: auto;
+    margin-right: map-get($spacers, 2);
+  }
+
+  .o_partner_kind_badge {
+    font-size: 0.8rem;
+  }
   margin-bottom: map-get($spacers, 1);
 }

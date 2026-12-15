@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <!-- Exchange history: replaces the chatter of the partner form by context -->
+    <!-- Exchange history ("Interaction resume" for the users): replaces the chatter of the partner form by context -->
     <t t-name="partner_supporter_group_switzerland.ExchangeHistory">
         <div
             class="o-mail-Chatter o_exchange_history w-100 h-100 flex-grow-1 d-flex flex-column"
@@ -12,8 +12,8 @@
                     <button
                         class="btn btn-primary text-nowrap"
                         data-hotkey="m"
-                        t-on-click="() => this.openComposer(false)"
-                    >Send a message</button>
+                        t-on-click="() => this.generateCommunication()"
+                    >Send a communication</button>
                     <button
                         class="btn btn-secondary text-nowrap"
                         data-hotkey="shift+m"
@@ -69,7 +69,7 @@
                 </div>
 
                 <h5 class="o_exchange_history_title">
-                    <span>Exchange history</span>
+                    <span>Interaction resume</span>
                     <small t-if="state.updating" class="text-muted fw-normal">
                         <i class="fa fa-refresh fa-spin me-1" />Updating...
                     </small>

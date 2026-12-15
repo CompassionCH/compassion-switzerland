@@ -25,9 +25,6 @@
                     <field name="company_type" invisible="1" />
                     <!-- The contexts read again their summary after a save -->
                     <field name="write_date" invisible="1" />
-                    <!-- Age tile of the overview -->
-                    <field name="birthdate_date" invisible="1" />
-                    <field name="age" invisible="1" />
                     <!-- Smart buttons: the usual form, and the buttons of the
                          usual form still useful next to the contexts -->
                     <div class="oe_button_box" name="button_box">
@@ -91,12 +88,6 @@
                             options="{'preview_image': 'avatar_128'}"
                         />
                         <div class="o_partner_context_identity">
-                            <field
-                                name="partner_kind"
-                                widget="radio"
-                                options="{'horizontal': true}"
-                                class="o_partner_context_kind"
-                            />
                             <h1 class="o_partner_context_name">
                                 <field
                                     name="name"
@@ -125,14 +116,30 @@
                                     />
                                 </div>
                             </h1>
-                            <!-- Internal reference, given at creation -->
-                            <div class="o_partner_context_ref" invisible="not ref">
-                                <span class="text-muted">Ref.</span>
-                                <field name="ref" readonly="1" widget="CopyClipboardChar" />
+                            <!-- Kind of partner: a badge, changed rarely (a click
+                                 opens the kinds); internal reference, given at
+                                 creation -->
+                            <div class="o_partner_context_ref">
+                                <field
+                                    name="partner_kind"
+                                    widget="partner_kind_badge"
+                                    class="o_partner_context_kind"
+                                />
+                                <span class="text-muted" invisible="not ref">Ref.</span>
+                                <field
+                                    name="ref"
+                                    readonly="1"
+                                    widget="CopyClipboardChar"
+                                    invisible="not ref"
+                                />
                             </div>
-                            <!-- Members of a supporter group, contacts of a company,
-                                 e-mail aliases and addresses of a person -->
-                            <div class="o_partner_context_members">
+                            <!-- Members of a supporter group, contacts of a company
+                                 (the e-mail aliases and addresses of a person are
+                                 in the preferences) -->
+                            <div
+                                class="o_partner_context_members"
+                                invisible="partner_kind == 'person'"
+                            >
                                 <widget name="partner_members" />
                             </div>
                             <div
@@ -157,21 +164,29 @@
                         </div>
                         <div class="o_partner_context_contact">
                             <div class="o_address_format">
+                                <!-- Street 2 and 3: hidden while empty, a "+"
+                                     before the line above shows them -->
                                 <field
                                     name="street"
                                     placeholder="Street..."
+                                    widget="partner_street"
+                                    options="{'line': 1}"
                                     class="o_address_street"
                                     readonly="type == 'contact' and parent_id"
                                 />
                                 <field
                                     name="street2"
                                     placeholder="Street 2..."
+                                    widget="partner_street"
+                                    options="{'line': 2}"
                                     class="o_address_street"
                                     readonly="type == 'contact' and parent_id"
                                 />
                                 <field
                                     name="street3"
                                     placeholder="Street 3..."
+                                    widget="partner_street"
+                                    options="{'line': 3}"
                                     class="o_address_street"
                                     readonly="type == 'contact' and parent_id"
                                 />
@@ -179,6 +194,7 @@
                                     name="zip_id"
                                     placeholder="Location completion"
                                     class="o_address_street"
+                                    invisible="zip and city and state_id and country_id"
                                     options="{'create_name_field': 'city', 'no_open': True, 'no_create': True}"
                                     readonly="type == 'contact' and parent_id"
                                 />
@@ -243,11 +259,20 @@
                             <widget name="partner_context" options="{'context_name': 'donations'}" />
                         </page>
                         <page name="ctx_followup" string="Preferences &amp; follow-up">
+                            <!-- E-mail aliases and addresses of a person -->
+                            <div
+                                class="o_partner_context_members"
+                                invisible="partner_kind != 'person'"
+                            >
+                                <widget name="partner_members" />
+                            </div>
                             <group>
                                 <group string="Contact">
                                     <field name="sponsored_child_ids" invisible="1" />
                                     <field name="preferred_name" invisible="not sponsored_child_ids" />
                                     <field name="address_name" />
+                                    <field name="birthdate_date" />
+                                    <field name="age" invisible="not birthdate_date" />
                                     <field name="phone" widget="phone" />
                                     <field name="mobile" widget="phone" />
                                     <field

@@ -5,7 +5,7 @@ import { Component } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
-/** Colours of the kinds of donations in the ring of the donations card. */
+/** Colours of the kinds of donations in the bar of the donations card. */
 const GIVING_COLORS = {
   sponsorships: "#71639e",
   funds: "#0d9488",
@@ -148,23 +148,16 @@ export class PartnerOverview extends Component {
     return `/web/image/compassion.child/${tile.child_id}/portrait/128x128`;
   }
 
-  /** Arcs of the ring of the donations card (a circle of length 100). */
-  get ring() {
-    const card = this.donations;
-    const total = card.total || 0;
-    let start = 0;
-    return (card.parts || []).map((part) => {
-      const length = total ? (100 * part.amount) / total : 0;
-      const arc = {
+  /** One bar split by kind of giving, each part as wide as its share. */
+  get bar() {
+    return (this.donations.parts || [])
+      .filter((part) => part.amount > 0)
+      .map((part) => ({
         key: part.key,
+        share: part.amount,
         color: GIVING_COLORS[part.key] || GIVING_COLORS.other,
-        dasharray: `${length} ${100 - length}`,
-        // The ring starts at the top
-        dashoffset: 25 - start,
-      };
-      start += length;
-      return arc;
-    });
+        title: `${part.label}: ${part.amount_label}`,
+      }));
   }
 
   givingColor(key) {
@@ -233,6 +226,24 @@ export class PartnerOverview extends Component {
       return { value: _t("bounced"), status: "off" };
     }
     return { value: _t("valid"), status: "on" };
+  }
+
+  get subTitle() {
+    return _t("Open the SUB procedure");
+  }
+
+  /** The sponsorship in the SUB procedure, in its form. */
+  openSub(contractId) {
+    return this.open({
+      res_model: "recurring.contract",
+      res_id: contractId,
+      views: [[this.sponsorship.sub_view_id || false, "form"]],
+    });
+  }
+
+  /** Tooltip of the tiles that lead to a missing value. */
+  get addTitle() {
+    return _t("Click to fill it in");
   }
 
   /** The number to call: the mobile, else the phone. */

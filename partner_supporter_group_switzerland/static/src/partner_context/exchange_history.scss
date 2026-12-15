@@ -105,6 +105,15 @@
   .o_exchange_history_tag {
     font-size: $font-size-sm;
     color: $o-brand-primary;
+
+    // Small text: the status colours darkened to keep 4.5:1
+    &.text-success {
+      color: darken($success, 15%) !important;
+    }
+
+    &.text-danger {
+      color: darken($danger, 8%) !important;
+    }
   }
 
   // Mass mailings are greyed

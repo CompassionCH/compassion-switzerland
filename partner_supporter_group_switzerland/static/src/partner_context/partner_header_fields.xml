@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <!-- Street line: street 2 and 3 hidden while empty, "+" shows them -->
+    <t t-name="partner_supporter_group_switzerland.PartnerStreetField">
+        <div t-if="isShown" class="o_partner_street">
+            <button
+                t-if="canAddLine"
+                type="button"
+                class="btn btn-link o_partner_street_add"
+                t-att-title="addLineTitle"
+                t-att-aria-label="addLineTitle"
+                t-on-click="addLine"
+            >
+                <i class="fa fa-plus" />
+            </button>
+            <t t-call="web.CharField" />
+        </div>
+    </t>
+
+    <!-- Partner kind: a badge, a click opens the kinds -->
+    <t t-name="partner_supporter_group_switzerland.PartnerKindField">
+        <span t-if="props.readonly" class="badge rounded-pill" t-att-class="kindClass(value)" t-esc="label" />
+        <Dropdown t-else="">
+            <button
+                type="button"
+                class="badge rounded-pill border-0 o_partner_kind_badge"
+                t-att-class="kindClass(value)"
+                t-att-title="changeTitle"
+            >
+                <t t-esc="label" /> <i class="fa fa-caret-down ms-1" />
+            </button>
+            <t t-set-slot="content">
+                <DropdownItem
+                    t-foreach="options"
+                    t-as="option"
+                    t-key="option[0]"
+                    class="{ 'active': option[0] === value }"
+                    onSelected="() => this.select(option[0])"
+                >
+                    <span class="badge rounded-pill me-2" t-att-class="kindClass(option[0])">&#160;</span>
+                    <t t-esc="option[1]" />
+                </DropdownItem>
+            </t>
+        </Dropdown>
+    </t>
+
+</templates>

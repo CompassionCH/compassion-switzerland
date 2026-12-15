@@ -403,20 +403,27 @@ Not part of the current scope.
 - **D8.5 Content of each context.** Open for the sponsorship, donations,
   follow-up and involvement contexts. The overview is decided and
   implemented (T3788, 15.12.2026), after HTML mockups:
-  - It answers "who is this partner for us, and is there anything to deal
-    with now?". Three parts: a "To deal with" box, the key figures, then one
-    card per context (the "tiles and icons" set of the mockups).
-  - To deal with, shown only when something is pending, the most urgent
-    first. Red: sponsorship in the SUB procedure (sub_waiting, sub), project
-    of a sponsored child suspended, active disaster alert on a sponsored
-    child, invoices due for more than a month (the open ones would be too
+  - It answers "who is this partner for us, and is there anything to
+    know now?". Three parts: a "Good to know" box, the key figures, then
+    one card per context (the "tiles and icons" set of the mockups). Tiles
+    inside the cards have a light background and no border.
+  - Good to know: what is happening now and matters, not necessarily an
+    action to take; shown only when there is something, the most important
+    first. Red: sponsorship in the SUB procedure (sub_waiting, sub: the state
+    is on the terminated sponsorship of the child who left, with the new
+    child if there is one; the tile of the new child shows "SUB"), project
+    of a sponsored child suspended, active disaster alert of the last 3
+    months on a sponsored child, invoices due for more than a month (the open ones would be too
     many). Orange: sponsorship waiting for the first payment, invoices of a
     payment group suspended, open requests. Blue: pending communications,
     letters in the Global Partner translation queue (the other translation
     states are outside of Odoo). Purple: child birthday in the next 30 days,
     event registration to come, running crowdfunding (owner or
     participant). Each entry opens its record: a letter opens in the
-    translation views (sbc_translation), a birthday opens the child. Above 3
+    translation views (sbc_translation), a birthday opens the child. The
+    birthdays on the same date are one entry (many children are born on the
+    1st of January); above 3 children, it shows their number and the first
+    3 names. Above 3
     entries of the same kind (a company with hundreds of sponsorships), they
     are grouped in one entry that opens their list. The planned activities
     are not listed: the history panel shows them.
@@ -431,22 +438,32 @@ Not part of the current scope.
     the first letter of the name; flag, age, SUB or waiting badge, letters
     of the last 6 months as dots), the survival sponsorships, then a "+N
     more" tile that opens the list.
-  - Donations card: a ring of the last 12 months by kind (sponsorships,
-    funds, gifts to children, by product category), payment mode and
-    mandate.
+  - Donations card: one bar of the last 12 months split by kind
+    (sponsorships, funds, gifts to children, by product category; the total
+    is in the key figures), the largest first, the amounts aligned on the
+    right; payment mode and mandate.
   - Preferences card: e-mail status, phone (mobile, else phone; a click
     dials with click2dial of base_phone, so Asterisk once
     asterisk_click2dial is ported to 18), communications, mailings, thank
     you letters, age. A click on a setting switches it (the next value of a
-    selection) and saves. Child letters, tax receipt, birthday reminder and
+    selection) and saves. A missing or bounced e-mail leads to the e-mail of
+    the header, an unknown age to the birth date of the Preferences context
+    (in the Contact section, with the age). Child letters, tax receipt, birthday reminder and
     magazine stay in the follow-up context (the magazine setting is no
     longer used).
   - Involvement card: badges shown only when not empty: advocate, events,
     crowdfunding, church (or its members for a church), opportunities still
     open. Supporter group and relations as chips.
   - A context with nothing to show shrinks to one dashed line.
-  - The history panel has "Log call" (crm_compassion) and "Log
-    interaction" (interaction_resume) next to "Log a note".
+  - The history panel, titled "Interaction resume" as elsewhere, has "Log
+    call" (crm_compassion) and "Log interaction" (interaction_resume) next
+    to "Log a note". "Send a communication" generates a communication
+    (partner_communication) for the partner instead of a chatter e-mail.
+  - Header: the partner kind is a badge under the name (a click opens the
+    kinds: changing it is rare); street 2 and 3 are hidden while empty, a
+    "+" before the line above shows them; the location completion shows
+    only while the ZIP, city, state or country is missing.
+  - Secondary texts and placeholders reach the 4.5:1 contrast minimum.
 - **D8.6 First version (implemented 14.12.2026).** The form opens from the
   Contacts menu and from Sponsorship / Supporters; elsewhere Odoo still opens
   the usual form.
@@ -458,11 +475,11 @@ Not part of the current scope.
     name: "Member of the supporter group", "Pastor of" a church or "Work
     contact of", with a link to it and the other members as chips. Its
     colour is the one of the partner kind badge of the partner list.
-    "Change" shows the usual field. A person without one shows a dashed band
-    to link it.
+    "Change" shows the usual field. A person without one shows a small
+    "+ Link" link (linking is not that frequent).
   - A supporter group or a company shows the same band with its members,
-    contacts and other addresses, and a person with its e-mail aliases and
-    addresses. "Add" opens a short form: an e-mail alias for a person, a
+    contacts and other addresses. The e-mail aliases and addresses of a
+    person are at the top of the Preferences context. "Add" opens a short form: an e-mail alias for a person, a
     contact otherwise, filled with the usual defaults. It replaces the list
     of contacts of the involvement context. A member shows by first name
     when it has the last name of the band's partner, by full name otherwise.

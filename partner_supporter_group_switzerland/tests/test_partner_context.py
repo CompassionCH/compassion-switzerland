@@ -1,5 +1,8 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, fields
@@ -187,6 +190,117 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(grouped[0]["detail"], "Child 1, Child 2, Child 3 ...")
         # Three entries stay as they are
         self.assertEqual(self.thomas._overview_group_entries(entries[:3]), entries[:3])
+
+    def test_overview_sub_terminated(self):
+        """The SUB state stays on the sponsorship of the child who left, which
+        is terminated: it is listed all the same."""
+        group = self.env["recurring.contract.group"].create(
+            {"partner_id": self.thomas.id}
+        )
+        ended = self.env["recurring.contract"].create(
+            {"partner_id": self.thomas.id, "group_id": group.id, "type": "S"}
+        )
+        ended.write({"state": "terminated", "sds_state": "sub_waiting"})
+        entries = [
+            entry
+            for entry in self.thomas.get_partner_context_data("overview")["attention"]
+            if entry["key"].startswith("sub")
+        ]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["level"], "danger")
+        sub_form = self.env.ref(
+            "sponsorship_sub_management.view_follow_contract_form_compassion"
+        )
+        self.assertEqual(
+            entries[0]["action"],
+            {
+                "res_model": "recurring.contract",
+                "res_id": ended.id,
+                "views": [[sub_form.id, "form"]],
+            },
+        )
+        # Out of the procedure: no longer listed
+        ended.sds_state = "sub_accept"
+        self.assertFalse(self.thomas._overview_sub_sponsorships())
+
+    def test_overview_birthdays_same_date(self):
+        """Children born on the same day (often the 1st of January): one
+        entry, that opens them both."""
+        today = fields.Date.context_today(self.thomas)
+        birthdate = today + relativedelta(days=10, years=-8)
+        children = self.env["compassion.child"].create(
+            [
+                {
+                    "local_id": f"TZ000{index}TEST",
+                    "global_id": f"9999000{index}",
+                    "firstname": name,
+                    "preferred_name": name,
+                    "gender": "F",
+                    "birthdate": birthdate,
+                }
+                for index, name in enumerate(("Zawadi", "Neema"))
+            ]
+        )
+        contracts = [SimpleNamespace(child_id=child) for child in children]
+        with patch.object(
+            type(self.thomas),
+            "_overview_child_sponsorships",
+            lambda partner, sponsorships: contracts,
+        ):
+            entries = self.thomas._attention_birthdays(None)
+        self.assertEqual(len(entries), 1)
+        entry = entries[0]
+        self.assertIn("Zawadi", entry["title"])
+        self.assertIn("Neema", entry["title"])
+        self.assertIn("8, 8", entry["detail"])
+        self.assertEqual(entry["action"]["domain"], [("id", "in", children.ids)])
+        # Grouped with other birthdays, they count as two children
+        others = [
+            self.thomas._overview_entry(
+                f"birthday-{day}",
+                "upcoming",
+                "fa-birthday-cake",
+                day,
+                action={"res_model": "compassion.child", "res_id": 1000 + day},
+                name=f"Child {day}",
+            )
+            for day in range(3)
+        ]
+        grouped = self.thomas._overview_group_entries([entry] + others)
+        self.assertEqual(len(grouped), 1)
+        self.assertEqual(len(grouped[0]["action"]["domain"][0][2]), 5)
+        self.assertTrue(grouped[0]["detail"].startswith("Zawadi, Neema, Child 0"))
+
+    def test_overview_many_birthdays_same_date(self):
+        """Many children born on the same day (a company with hundreds of
+        sponsorships): the count, and only the first names."""
+        today = fields.Date.context_today(self.thomas)
+        birthdate = today + relativedelta(days=5, years=-10)
+        children = self.env["compassion.child"].create(
+            [
+                {
+                    "local_id": f"TZ001{index}TEST",
+                    "global_id": f"9999100{index}",
+                    "firstname": f"Child{index}",
+                    "preferred_name": f"Child{index}",
+                    "gender": "M",
+                    "birthdate": birthdate,
+                }
+                for index in range(5)
+            ]
+        )
+        contracts = [SimpleNamespace(child_id=child) for child in children]
+        with patch.object(
+            type(self.thomas),
+            "_overview_child_sponsorships",
+            lambda partner, sponsorships: contracts,
+        ):
+            entries = self.thomas._attention_birthdays(None)
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0]["title"], "5 birthdays in 5 days")
+        self.assertTrue(entries[0]["detail"].endswith("Child0, Child1, Child2 ..."))
+        self.assertNotIn("Child3", entries[0]["detail"])
+        self.assertEqual(len(entries[0]["action"]["domain"][0][2]), 5)
 
     def test_involvement(self):
         data = self.thomas.get_partner_context_data("involvement")

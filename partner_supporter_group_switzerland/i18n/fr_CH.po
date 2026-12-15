@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 16:04+0000\n"
+"POT-Creation-Date: 2026-12-15 20:21+0000\n"
 "PO-Revision-Date: 2026-12-14 07:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -28,6 +28,12 @@ msgstr "Anniversaire de %(child)s dans %(days)s jours"
 #. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(count)s birthdays in %(days)s days"
+msgstr "%(count)s anniversaires dans %(days)s jours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%(count)s overdue invoice(s): %(amount)s"
 msgstr "%(count)s facture(s) échue(s) : %(amount)s"
 
@@ -40,8 +46,26 @@ msgstr "%(date)s · %(age)s ans"
 #. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(date)s · %(ages)s years old"
+msgstr "%(date)s · %(ages)s ans"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(date)s · %(children)s ..."
+msgstr "%(date)s · %(children)s ..."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%s birthdays in the next 30 days"
 msgstr "%s anniversaires dans les 30 prochains jours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s birthdays today"
+msgstr "%s anniversaires aujourd'hui"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -116,15 +140,9 @@ msgid "(last 6 months)"
 msgstr "(6 derniers mois)"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
-msgid "12 months"
-msgstr "12 mois"
-
-#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "<span class=\"text-muted\">Ref.</span>"
-msgstr "<span class=\"text-muted\">Réf.</span>"
+msgid "<span class=\"text-muted\" invisible=\"not ref\">Ref.</span>"
+msgstr "<span class=\"text-muted\" invisible=\"not ref\">Réf.</span>"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
@@ -169,6 +187,12 @@ msgstr "Activité faite"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
 msgid "Add"
 msgstr "Ajouter"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_header_fields.esm.js:0
+msgid "Add an address line"
+msgstr "Ajouter une ligne d'adresse"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -245,6 +269,18 @@ msgid "Attachments: see the full form"
 msgstr "Pièces jointes : voir la fiche complète"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Birthdays in %(days)s days: %(children)s"
+msgstr "Anniversaires dans %(days)s jours : %(children)s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Birthdays today: %s"
+msgstr "Anniversaires aujourd'hui : %s"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "CSP"
@@ -255,6 +291,12 @@ msgstr "CSP"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
 msgid "Change"
 msgstr "Modifier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_header_fields.esm.js:0
+msgid "Change the kind of partner"
+msgstr "Changer le type de partenaire"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -294,6 +336,12 @@ msgstr "Complétion de la localité"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
 msgid "Click to change"
 msgstr "Cliquer pour modifier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Click to fill it in"
+msgstr "Cliquer pour le compléter"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -453,12 +501,6 @@ msgid "Events"
 msgstr "Événements"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Exchange history"
-msgstr "Historique des échanges"
-
-#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Family"
@@ -504,6 +546,12 @@ msgid "Given, last 12 months"
 msgstr "Donné, 12 derniers mois"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Good to know"
+msgstr "À savoir"
+
+#. module: partner_supporter_group_switzerland
 #: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner_relation_type__influence__weak
 msgid "Has a relation with"
 msgstr "A une relation avec"
@@ -523,6 +571,12 @@ msgstr "Influence"
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Interaction Resume"
+msgstr "Résumé des interactions"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Interaction resume"
 msgstr "Résumé des interactions"
 
 #. module: partner_supporter_group_switzerland
@@ -829,6 +883,12 @@ msgstr "Demandes ouvertes"
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Open the SUB procedure"
+msgstr "Ouvrir la procédure SUB"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
 msgid "Opportunities"
 msgstr "Opportunités"
 
@@ -1034,7 +1094,13 @@ msgstr "Sélections calculées par un filtre : campagnes, listes d'envoi, marque
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Send a communication"
+msgstr "Envoyer une communication"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
 msgid "Send a message"
 msgstr "Envoyer un message"
 
@@ -1144,12 +1210,6 @@ msgstr "Remerciements"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Title"
 msgstr "Titre"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
-msgid "To deal with"
-msgstr "À traiter"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1320,6 +1380,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "more"
 msgstr "de plus"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "new child: %s"
+msgstr "nouvel enfant : %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
