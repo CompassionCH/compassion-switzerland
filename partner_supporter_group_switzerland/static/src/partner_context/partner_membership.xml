@@ -64,15 +64,13 @@
                 >Change</a>
             </div>
         </div>
+        <!-- Not linked: a small link, as the one to add an e-mail alias -->
         <a
             t-elif="showEmpty"
             href="#"
-            class="o_partner_membership o_partner_membership_empty"
+            class="o_partner_membership_add_alias"
             t-on-click.prevent="edit"
-        >
-            <i class="fa fa-fw fa-plus o_partner_membership_icon" />
-            <span>Link to a supporter group or a company</span>
-        </a>
+        ><i class="fa fa-plus" /> Link to a supporter group or a company</a>
         <div t-else="" class="o_partner_membership_field">
             <i class="fa fa-fw fa-home text-muted" />
             <Many2OneField t-props="props" />

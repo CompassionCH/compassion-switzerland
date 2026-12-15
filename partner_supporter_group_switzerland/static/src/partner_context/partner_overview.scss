@@ -8,11 +8,21 @@ $o-partner-overview-levels: (
 );
 $o-partner-overview-letter-in: #0d9488;
 $o-partner-overview-letter-out: #71639e;
+// Secondary texts: $text-muted is too light on white (below 4.5:1)
+$o-partner-overview-muted: $gray-700;
+// Tiles inside the cards: a light background, no border
+$o-partner-overview-tile: $gray-100;
+$o-partner-overview-tile-hover: $gray-200;
 
 .o_partner_overview {
   display: flex;
   flex-direction: column;
   gap: map-get($spacers, 3);
+
+  // The usual muted grey is below 4.5:1 on white
+  .text-muted {
+    color: $o-partner-overview-muted !important;
+  }
 
   h5 {
     display: flex;
@@ -42,10 +52,13 @@ $o-partner-overview-letter-out: #71639e;
     padding: map-get($spacers, 1) map-get($spacers, 2);
     border-radius: $border-radius;
     background-color: $o-view-background-color;
-    border: $border-width solid rgba($warning, 0.25);
 
     &.cursor-pointer:hover {
-      border-color: $warning;
+      box-shadow: inset 0 0 0 $border-width $warning;
+    }
+
+    small {
+      color: $o-partner-overview-muted;
     }
   }
 
@@ -94,8 +107,8 @@ $o-partner-overview-letter-out: #71639e;
     flex-direction: column;
     min-width: 0;
 
-    > small:first-child {
-      color: $text-muted;
+    > small {
+      color: $o-partner-overview-muted;
     }
 
     &[role="button"]:hover {
@@ -126,7 +139,7 @@ $o-partner-overview-letter-out: #71639e;
   // A context with nothing: one dashed line
   .o_partner_overview_empty {
     border-style: dashed;
-    color: $text-muted;
+    color: $o-partner-overview-muted;
     display: flex;
     align-items: center;
     gap: map-get($spacers, 2);
@@ -183,20 +196,25 @@ $o-partner-overview-letter-out: #71639e;
     align-items: center;
     text-align: center;
     padding: map-get($spacers, 2) map-get($spacers, 1);
-    border: $border-width solid $border-color;
     border-radius: $border-radius-lg;
+    background-color: $o-partner-overview-tile;
 
     &:hover {
-      border-color: $o-brand-primary;
+      background-color: $o-partner-overview-tile-hover;
     }
 
     b {
       max-width: 100%;
     }
+
+    small {
+      color: $o-partner-overview-muted;
+    }
   }
 
   .o_partner_overview_survival {
-    border-style: dashed;
+    background-color: $o-view-background-color;
+    box-shadow: inset 0 0 0 $border-width $gray-400;
   }
 
   .o_partner_overview_photo {
@@ -219,7 +237,6 @@ $o-partner-overview-letter-out: #71639e;
   }
 
   .o_partner_overview_more {
-    border-style: dashed;
     justify-content: center;
 
     .o_partner_overview_initial {
@@ -289,7 +306,7 @@ $o-partner-overview-letter-out: #71639e;
     gap: map-get($spacers, 3);
     margin-top: map-get($spacers, 2);
     font-size: 0.8rem;
-    color: $text-muted;
+    color: $o-partner-overview-muted;
 
     i {
       display: inline-block;
@@ -300,37 +317,45 @@ $o-partner-overview-letter-out: #71639e;
     }
   }
 
-  // Donations: ring and legend
+  // Donations: one bar split by kind, then the legend
   .o_partner_overview_giving {
     display: flex;
-    align-items: center;
-    gap: map-get($spacers, 3);
+    flex-direction: column;
+    gap: map-get($spacers, 2);
   }
 
-  .o_partner_overview_ring {
-    flex: none;
+  .o_partner_overview_bar {
+    display: flex;
+    gap: 2px;
+    height: 14px;
+    border-radius: 999px;
+    overflow: hidden;
+
+    > span {
+      flex-basis: 0;
+      min-width: 4px;
+    }
   }
 
-  .o_partner_overview_ring_total {
-    font-size: 5px;
-    font-weight: 600;
-    fill: $o-brand-primary;
-  }
-
-  .o_partner_overview_ring_label {
-    font-size: 3.2px;
-    fill: $text-muted;
-  }
-
+  // Legend: swatch, kind, amount aligned on the right to compare them
   .o_partner_overview_giving_legend {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    justify-content: start;
+    align-items: center;
+    column-gap: map-get($spacers, 2);
     line-height: 1.8;
 
     i {
-      display: inline-block;
       width: 10px;
       height: 10px;
       border-radius: 2px;
-      margin-right: map-get($spacers, 1);
+    }
+
+    b {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      padding-left: map-get($spacers, 3);
     }
   }
 
@@ -348,9 +373,9 @@ $o-partner-overview-letter-out: #71639e;
     align-items: center;
     min-width: 0;
     padding: map-get($spacers, 1);
-    border: $border-width solid $border-color;
+    border: 0;
     border-radius: $border-radius-lg;
-    background-color: $o-view-background-color;
+    background-color: $o-partner-overview-tile;
     color: $body-color;
     font-size: 0.8rem;
     line-height: 1.3;
@@ -358,7 +383,7 @@ $o-partner-overview-letter-out: #71639e;
     > .fa {
       font-size: 1.1rem;
       margin-bottom: 2px;
-      color: $text-muted;
+      color: $o-partner-overview-muted;
     }
 
     b {
@@ -368,20 +393,17 @@ $o-partner-overview-letter-out: #71639e;
     }
 
     &:is(button):not(:disabled):hover {
-      border-color: $o-brand-primary;
+      background-color: $o-partner-overview-tile-hover;
     }
   }
 
+  // Coloured values darkened to keep 4.5:1 on the tile
   .o_partner_overview_pref_on b {
-    color: $success;
+    color: darken($success, 12%);
   }
 
-  .o_partner_overview_pref_off {
-    background-color: $gray-100;
-
-    b {
-      color: $danger;
-    }
+  .o_partner_overview_pref_off b {
+    color: darken($danger, 8%);
   }
 
   .o_partner_overview_pref_set b {
@@ -406,12 +428,17 @@ $o-partner-overview-letter-out: #71639e;
     text-align: center;
     min-width: 0;
     padding: map-get($spacers, 2) map-get($spacers, 1);
-    border: $border-width solid $border-color;
     border-radius: $border-radius-lg;
+    background-color: $o-partner-overview-tile;
+
+    &[role="button"]:hover {
+      background-color: $o-partner-overview-tile-hover;
+    }
 
     small {
       max-width: 100%;
       line-height: 1.3;
+      color: $o-partner-overview-muted;
     }
   }
 

@@ -3,6 +3,7 @@
 
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
 import { PartnerOverview } from "./partner_overview.esm";
+import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
@@ -128,12 +129,38 @@ export class PartnerContext extends Component {
   }
 
   /** Open another context of the form (overview cards). */
-  openContext(pageName) {
+  /**
+   * Show a context, and put a field of the form in focus (scrolled into
+   * view): pageName and fieldName are both optional.
+   */
+  openContext(pageName, fieldName) {
     const form = this.root.el && this.root.el.closest(".o_form_view");
+    if (!form) {
+      return;
+    }
     const tab =
-      form && form.querySelector(`.o_notebook_headers a[name="${pageName}"]`);
+      pageName &&
+      form.querySelector(`.o_notebook_headers a[name="${pageName}"]`);
     if (tab) {
       tab.click();
+    }
+    if (fieldName) {
+      this.focusField(form, fieldName);
+    }
+  }
+
+  /** The page of the field is rendered some time after the click on its
+   * tab: try again for a second. */
+  focusField(form, fieldName, tries = 20) {
+    const field = [
+      ...form.querySelectorAll(`.o_field_widget[name="${fieldName}"]`),
+    ].find((el) => el.offsetParent);
+    const input = field && field.querySelector("input, textarea");
+    if (input) {
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      input.focus({ preventScroll: true });
+    } else if (tries > 0) {
+      browser.setTimeout(() => this.focusField(form, fieldName, tries - 1), 50);
     }
   }
 }

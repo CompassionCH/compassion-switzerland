@@ -25,18 +25,6 @@
     }
   }
 
-  &.o_partner_membership_empty {
-    border: 1px dashed $border-color;
-    border-left: 4px dashed $border-color;
-    background-color: transparent;
-    color: $text-muted;
-
-    &:hover {
-      color: $o-action;
-      border-color: $o-action;
-    }
-  }
-
   .o_partner_membership_icon {
     font-size: 1.4em;
   }

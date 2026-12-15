@@ -235,6 +235,26 @@ export class ExchangeHistory extends Component {
     return this.partnerId;
   }
 
+  /** Send a message: a communication of partner_communication, as for the
+   * other supporters, with the partner as the only recipient. */
+  async generateCommunication() {
+    const resId = await this.ensurePartner();
+    if (!resId) {
+      return;
+    }
+    await this.action.doAction(
+      "partner_communication.action_generate_communication",
+      {
+        additionalContext: {
+          active_model: "res.partner",
+          active_id: resId,
+          active_ids: [resId],
+        },
+        onClose: () => this.afterDialog(),
+      },
+    );
+  }
+
   /** Open the full mail composer, as the "expand" button of the chatter. */
   async openComposer(isNote) {
     const resId = await this.ensurePartner();
