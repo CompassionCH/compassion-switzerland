@@ -134,6 +134,15 @@ class TestExchangeHistory(TransactionCase):
         self.assertEqual(message["kind"], "in")
         self.assertEqual(message["type"], "Message")
 
+    def test_log_call(self):
+        """The Log call button of the panel opens the call form of
+        crm_compassion, done, for the partner."""
+        action = self.thomas.log_call()
+        self.assertEqual(action["res_model"], "crm.phonecall")
+        self.assertEqual(action["target"], "new")
+        self.assertEqual(action["context"]["default_partner_id"], self.thomas.id)
+        self.assertEqual(action["context"]["default_state"], "done")
+
     def test_activities(self):
         self.thomas.activity_schedule(
             "mail.mail_activity_data_todo",

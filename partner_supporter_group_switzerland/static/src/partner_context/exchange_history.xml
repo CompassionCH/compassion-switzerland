@@ -21,6 +21,14 @@
                     >Log a note</button>
                     <button
                         class="btn btn-secondary text-nowrap"
+                        t-on-click="() => this.logCall()"
+                    >Log call</button>
+                    <button
+                        class="btn btn-secondary text-nowrap"
+                        t-on-click="() => this.logInteraction()"
+                    >Log interaction</button>
+                    <button
+                        class="btn btn-secondary text-nowrap"
                         data-hotkey="shift+a"
                         t-on-click="() => this.scheduleActivity()"
                     >Activity</button>

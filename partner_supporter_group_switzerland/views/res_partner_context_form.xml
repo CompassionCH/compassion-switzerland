@@ -25,6 +25,9 @@
                     <field name="company_type" invisible="1" />
                     <!-- The contexts read again their summary after a save -->
                     <field name="write_date" invisible="1" />
+                    <!-- Age tile of the overview -->
+                    <field name="birthdate_date" invisible="1" />
+                    <field name="age" invisible="1" />
                     <!-- Smart buttons: the usual form, and the buttons of the
                          usual form still useful next to the contexts -->
                     <div class="oe_button_box" name="button_box">
@@ -261,7 +264,6 @@
                                     <field name="photo_delivery_preference" />
                                     <field name="thankyou_preference" />
                                     <field name="tax_certificate" />
-                                    <field name="nbmag" />
                                     <field name="birthday_reminder" />
                                     <field name="sponsorship_anniversary_card" />
                                 </group>

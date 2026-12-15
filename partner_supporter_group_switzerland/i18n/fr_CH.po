@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 07:42+0000\n"
+"POT-Creation-Date: 2026-12-15 16:04+0000\n"
 "PO-Revision-Date: 2026-12-14 07:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -12,6 +12,139 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "% vs the year before"
+msgstr "% par rapport à l'année précédente"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(child)s's birthday in %(days)s days"
+msgstr "Anniversaire de %(child)s dans %(days)s jours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(count)s overdue invoice(s): %(amount)s"
+msgstr "%(count)s facture(s) échue(s) : %(amount)s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%(date)s · %(age)s years old"
+msgstr "%(date)s · %(age)s ans"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s birthdays in the next 30 days"
+msgstr "%s anniversaires dans les 30 prochains jours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s children in suspended projects"
+msgstr "%s enfants dans des projets suspendus"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s communication(s) pending"
+msgstr "%s communication(s) en attente"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s crowdfundings running"
+msgstr "%s financements participatifs en cours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s disaster alerts"
+msgstr "%s alertes catastrophe"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s events to come"
+msgstr "%s événements à venir"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s letter(s) in translation"
+msgstr "%s lettre(s) en traduction"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s open requests"
+msgstr "%s demandes ouvertes"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s payment groups with suspended invoices"
+msgstr "%s groupes de paiement aux factures suspendues"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s sponsorships in SUB procedure"
+msgstr "%s parrainages en procédure SUB"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s sponsorships waiting for the first payment"
+msgstr "%s parrainages en attente du premier paiement"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "%s's birthday today"
+msgstr "Anniversaire de %s aujourd'hui"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "(last 6 months)"
+msgstr "(6 derniers mois)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "12 months"
+msgstr "12 mois"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "<span class=\"text-muted\">Ref.</span>"
+msgstr "<span class=\"text-muted\">Réf.</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "<span>Other address for the company (e.g. subsidiary, ...)</span>"
+msgstr "<span>Autre adresse de la société (par ex. filiale, ...)</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "<span>Preferred address for all deliveries. Selected by default when you deliver an order that belongs to this company.</span>"
+msgstr "<span>Adresse préférée pour toutes les livraisons. Sélectionnée par défaut lorsque vous livrez une commande appartenant à cette société.</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "<span>Preferred address for all invoices. Selected by default when you invoice an order that belongs to this company.</span>"
+msgstr "<span>Adresse préférée pour toutes les factures. Sélectionnée par défaut lorsque vous facturez une commande qui appartient à cette société.</span>"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "<span>Use this to organize the contact details of employees of a given company (e.g. CEO, CFO, ...).</span>"
+msgstr "<span>Utilisez ceci pour organiser les coordonnées des employés d'une entreprise donnée (par exemple, CEO, CFO, ...).</span>"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -32,6 +165,47 @@ msgid "Activity done"
 msgstr "Activité faite"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Add"
+msgstr "Ajouter"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Add an e-mail alias or address"
+msgstr "Ajouter un alias e-mail ou une adresse"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Address"
+msgstr "Adresse"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Address of"
+msgstr "Adresse de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Advocate"
+msgstr "Bénévole"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Advocate:"
+msgstr "Ambassadeur :"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Age"
+msgstr "Âge"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "All"
@@ -41,6 +215,17 @@ msgstr "Tout"
 #: model:ir.model,name:partner_supporter_group_switzerland.model_res_partner_relation_all
 msgid "All (non-inverse + inverse) relations between partners"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Amount"
+msgstr "Montant"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Archived"
+msgstr "Archivé"
 
 #. module: partner_supporter_group_switzerland
 #: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__association
@@ -60,9 +245,34 @@ msgid "Attachments: see the full form"
 msgstr "Pièces jointes : voir la fiche complète"
 
 #. module: partner_supporter_group_switzerland
-#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__church
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "CSP"
+msgstr "CSP"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Change"
+msgstr "Modifier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Child"
+msgstr "Enfant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0 model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__church
 msgid "Church"
 msgstr "Église"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Church members"
+msgstr "Fidèles"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
@@ -70,15 +280,177 @@ msgid "Churches"
 msgstr "Églises"
 
 #. module: partner_supporter_group_switzerland
-#: model:ir.model,name:partner_supporter_group_switzerland.model_res_partner
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "City"
+msgstr "Ville"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "City completion"
+msgstr "Complétion de la localité"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Click to change"
+msgstr "Cliquer pour modifier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Click2dial failed"
+msgstr "Échec du click2dial"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Click2dial successfull"
+msgstr "Click2dial réussi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Click2dial to %s"
+msgstr "Click2dial vers %s"
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Communication preferences"
+msgstr "Préférences de communication"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Communications"
+msgstr "Communications"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model,name:partner_supporter_group_switzerland.model_res_partner model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Contact"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Contact / Address"
+msgstr "Contact / Adresse"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Contact Name"
+msgstr "Nom du contact"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Contacts"
+msgstr "Contacts"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Correspondent, %s pays"
+msgstr "Correspondant, %s paie"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Country"
+msgstr "Pays"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Crowdfunding: %s"
+msgstr "Financement participatif : %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Date"
+msgstr "Date"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Dial phone"
+msgstr "Composer le numéro"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Disaster alert: %s"
+msgstr "Alerte catastrophe : %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Donation"
+msgstr "Don"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Donations"
+msgstr "Dons"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Donations & major donors"
+msgstr "Dons & grands donateurs"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Donations per year"
+msgstr "Dons par année"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Done"
+msgstr "Terminé"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "E-mail"
+msgstr "E-mail"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "E-mail alias of"
+msgstr "Alias e-mail de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "E-mail aliases and addresses"
+msgstr "Alias e-mail et adresses"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Email"
+msgstr "E-mail"
 
 #. module: partner_supporter_group_switzerland
 #: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_pastor
 msgid "Employs pastor"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Event"
+msgstr "Événement"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Events"
+msgstr "Événements"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -99,9 +471,37 @@ msgid "Filter the history"
 msgstr "Filtrer l'historique"
 
 #. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "First name"
+msgstr "Prénom"
+
+#. module: partner_supporter_group_switzerland
 #: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__foundation
 msgid "Foundation"
 msgstr "Fondation"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Full form"
+msgstr "Fiche complète"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Funds"
+msgstr "Fonds"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Gifts to children"
+msgstr "Cadeaux aux enfants"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Given, last 12 months"
+msgstr "Donné, 12 derniers mois"
 
 #. module: partner_supporter_group_switzerland
 #: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner_relation_type__influence__weak
@@ -116,11 +516,36 @@ msgstr "Entrant"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner_relation_all__influence
-#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner_relation_type__influence
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0 model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner_relation_all__influence model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner_relation_type__influence
 msgid "Influence"
 msgstr "Influence"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Interaction Resume"
+msgstr "Résumé des interactions"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Internal notes"
+msgstr "Notes internes"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "Internal notes..."
+msgstr "Notes internes..."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Invoices"
+msgstr "Factures"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Invoices suspended until %s"
+msgstr "Factures suspendues jusqu'au %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -129,8 +554,13 @@ msgid "Involvement"
 msgstr "Engagement"
 
 #. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_associated
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_associated
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Involvement & network"
+msgstr "Engagement & réseau"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_associated model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_associated
 msgid "Is associated with"
 msgstr ""
 
@@ -140,14 +570,9 @@ msgid "Is part of"
 msgstr "Fait partie de"
 
 #. module: partner_supporter_group_switzerland
-#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner_relation_all__influence
-#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner_relation_type__influence
-msgid ""
-"Is part of: strong influence, can carry soft credit. Has a relation with: "
-"weak influence, only shown."
-msgstr ""
-"Fait partie de : influence forte, peut porter un crédit de soft giving. A "
-"une relation avec : influence faible, seulement affichée."
+#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner_relation_all__influence model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner_relation_type__influence
+msgid "Is part of: strong influence, can carry soft credit. Has a relation with: weak influence, only shown."
+msgstr "Fait partie de : influence forte, peut porter un crédit de soft giving. A une relation avec : influence faible, seulement affichée."
 
 #. module: partner_supporter_group_switzerland
 #: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_pastor
@@ -163,391 +588,6 @@ msgstr "Langue"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Language of the communications"
 msgstr "Langue des communications"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Log a note"
-msgstr "Noter"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_supporter_group
-msgid "Members and other contacts"
-msgstr "Membres et autres contacts"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Message"
-msgstr "Message"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "No exchange in this period."
-msgstr "Aucun échange sur cette période."
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Not up to date"
-msgstr "Pas à jour"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Note"
-msgstr "Note"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Older..."
-msgstr "Plus ancien…"
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__organisation
-msgid "Organisation"
-msgstr "Organisation"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
-msgid "Organisations"
-msgstr "Organisations"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Outgoing"
-msgstr "Sortant"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_parent
-msgid "Parent(s) of"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model,name:partner_supporter_group_switzerland.model_res_partner_relation_type
-msgid "Partner Relation Type"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner__partner_kind
-#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_users__partner_kind
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
-msgid "Partner kind"
-msgstr "Type de partenaire"
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__person
-msgid "Person"
-msgstr "Personne"
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner__partner_kind
-#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_users__partner_kind
-msgid ""
-"Person, supporter group (a couple or a family, parent of one contact per "
-"member), or one of the kinds of companies."
-msgstr ""
-"Personne, foyer (un couple ou une famille, parent d'un contact par membre) "
-"ou l'un des types de société."
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
-msgid "Persons"
-msgstr "Personnes"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Pref. & follow-up"
-msgstr "Préf. & suivi"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Ref."
-msgstr "Réf."
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Save the partner to see the history."
-msgstr "Enregistrez le contact pour voir l'historique."
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
-msgid "Schedule Activity"
-msgstr "Planifier une activité"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
-msgid "segments"
-msgstr "segments"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
-msgid "Selections computed by a filter: campaigns, mailing lists, technical markers"
-msgstr "Sélections calculées par un filtre : campagnes, listes d'envoi, marqueurs techniques"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Send a message"
-msgstr "Envoyer un message"
-
-#. module: partner_supporter_group_switzerland
-#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__supporter_group
-msgid "Supporter group"
-msgstr "Foyer"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
-msgid "Supporter groups"
-msgstr "Foyers"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-msgid "Updating..."
-msgstr "Mise à jour..."
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
-msgid "Without work contacts"
-msgstr "Sans contacts professionnels"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_employee
-msgid "employs"
-msgstr "emploie"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_director
-msgid "founded/directed by"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_board_member
-msgid "has board member"
-msgstr "a pour membre du conseil"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_work_contact
-msgid "has work contact"
-msgstr "a pour contact professionnel"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_sibling
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_sibling
-msgid "is a sibling of"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_board_member
-msgid "is board member of"
-msgstr "est membre du conseil de"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_director
-msgid "is director/founder of"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_employee
-msgid "is employee of"
-msgstr "est employé de"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_work_contact
-msgid "is work contact of"
-msgstr "est contact professionnel de"
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_same_household
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_same_household
-msgid "lives in same household as"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_married
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_married
-msgid "married to"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_parent
-msgid "son/daughter of"
-msgstr ""
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Advocate:"
-msgstr "Ambassadeur :"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Amount"
-msgstr "Montant"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Archived"
-msgstr "Archivé"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Child"
-msgstr "Enfant"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Church members"
-msgstr "Fidèles"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Church members:"
-msgstr "Fidèles :"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Church:"
-msgstr "Église :"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "City"
-msgstr "Ville"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Communication preferences"
-msgstr "Préférences de communication"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Correspondent, %s pays"
-msgstr "Correspondant, %s paie"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "Country"
-msgstr "Pays"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Date"
-msgstr "Date"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Donation"
-msgstr "Don"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Donations"
-msgstr "Dons"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Donations & major donors"
-msgstr "Dons & grands donateurs"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Donations per year"
-msgstr "Dons par année"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Email"
-msgstr "E-mail"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Event"
-msgstr "Événement"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Events"
-msgstr "Événements"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "First name"
-msgstr "Prénom"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Full form"
-msgstr "Fiche complète"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Internal notes"
-msgstr "Notes internes"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "Internal notes..."
-msgstr "Notes internes..."
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Invoices"
-msgstr "Factures"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Involvement & network"
-msgstr "Engagement & réseau"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Last donation:"
-msgstr "Dernier don :"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Last event:"
-msgstr "Dernier événement :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -579,6 +619,12 @@ msgid "Letters"
 msgstr "Lettres"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Letters in translation"
+msgstr "Lettres en traduction"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "Letters received in the last 12 months:"
@@ -592,8 +638,13 @@ msgstr "Lettres envoyées ces 12 derniers mois :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Link to a supporter group or a company"
+msgstr "Rattacher à un foyer ou une société"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "Loading..."
 msgstr "Chargement..."
 
@@ -603,9 +654,69 @@ msgid "Location completion"
 msgstr "Complétion de la localisation"
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Name"
-msgstr "Nom"
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Log a note"
+msgstr "Noter"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Log call"
+msgstr "Enregistrer un appel"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Log interaction"
+msgstr "Enregistrer une interaction"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Mailings"
+msgstr "Envois de masse"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Member of the supporter group"
+msgstr "Membre du foyer"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Members"
+msgstr "Membres"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_supporter_group
+msgid "Members and other contacts"
+msgstr "Membres et autres contacts"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Message"
+msgstr "Message"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New contact"
+msgstr "Nouveau contact"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New e-mail alias"
+msgstr "Nouvel alias e-mail"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "New member"
+msgstr "Nouveau membre"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -615,7 +726,7 @@ msgstr "Prochain anniversaire"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "No access"
 msgstr "Pas d'accès"
 
@@ -633,9 +744,21 @@ msgstr "Aucun don"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "No donation in the last 12 months"
+msgstr "Aucun don ces 12 derniers mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "No event"
 msgstr "Aucun événement"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "No exchange in this period."
+msgstr "Aucun échange sur cette période."
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -657,9 +780,45 @@ msgstr "Aucune relation"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "None yet"
+msgstr "Aucun pour l'instant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Not up to date"
+msgstr "Pas à jour"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Note"
+msgstr "Note"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Number dialed: %s"
+msgstr "Numéro composé : %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Older..."
+msgstr "Plus ancien…"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "Open invoices"
 msgstr "Factures ouvertes"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Open request: %s"
+msgstr "Demande ouverte : %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -668,14 +827,75 @@ msgid "Open requests"
 msgstr "Demandes ouvertes"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Opportunities"
+msgstr "Opportunités"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__organisation
+msgid "Organisation"
+msgstr "Organisation"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
+msgid "Organisations"
+msgstr "Organisations"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Other"
+msgstr "Autres"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Outgoing"
+msgstr "Sortant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Overdue invoices"
+msgstr "Factures échues"
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Overview"
 msgstr "Vue d'ensemble"
 
 #. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_parent
+msgid "Parent(s) of"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Partner"
 msgstr "Contact"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model,name:partner_supporter_group_switzerland.model_res_partner_relation_type
+msgid "Partner Relation Type"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner__partner_kind model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_users__partner_kind model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
+msgid "Partner kind"
+msgstr "Type de partenaire"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Pastor of"
+msgstr "Pasteur de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
+msgid "Pastors and contacts"
+msgstr "Pasteurs et contacts"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -690,11 +910,55 @@ msgid "Payer, %s writes"
 msgstr "Payeur, %s écrit"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Pending communications"
+msgstr "Communications en attente"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__person
+msgid "Person"
+msgstr "Personne"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_partner__partner_kind model:ir.model.fields,help:partner_supporter_group_switzerland.field_res_users__partner_kind
+msgid "Person, supporter group (a couple or a family, parent of one contact per member), or one of the kinds of companies."
+msgstr "Personne, foyer (un couple ou une famille, parent d'un contact par membre) ou l'un des types de société."
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
+msgid "Persons"
+msgstr "Personnes"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Phone"
+msgstr "Téléphone"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Pref. & follow-up"
+msgstr "Préf. & suivi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Preferences & follow-up"
 msgstr "Préférences & suivi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Project %(project)s suspended (%(child)s)"
+msgstr "Projet %(project)s suspendu (%(child)s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Registered: %s"
+msgstr "Inscrit(e) : %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -728,15 +992,51 @@ msgstr "Rôle"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "SUB"
+msgstr "SUB"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Save the partner to see the history."
+msgstr "Enregistrez le contact pour voir l'historique."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "Save the partner to see this context."
 msgstr "Enregistrez le contact pour voir ce contexte."
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0
+msgid "Schedule Activity"
+msgstr "Planifier une activité"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "See →"
 msgstr "Voir →"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Segment:"
+msgstr "Segment :"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
+msgid "Selections computed by a filter: campaigns, mailing lists, technical markers"
+msgstr "Sélections calculées par un filtre : campagnes, listes d'envoi, marqueurs techniques"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.esm.js:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Send a message"
+msgstr "Envoyer un message"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -746,16 +1046,33 @@ msgstr "Depuis"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Sponsor letters, 12 months"
+msgstr "Lettres de parrainage, 12 mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0 model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Sponsorship"
 msgstr "Parrainage"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Sponsorship of %s in SUB procedure"
+msgstr "Parrainage de %s en procédure SUB"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Sponsorship of %s waiting for the first payment"
+msgstr "Parrainage de %s en attente du premier paiement"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0 code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "Sponsorships"
 msgstr "Parrainages"
 
@@ -766,28 +1083,29 @@ msgid "Stage"
 msgstr "Étape"
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "State"
 msgstr "Canton"
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street 2..."
 msgstr "Rue 2..."
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street 3..."
 msgstr "Rue 3..."
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "Street..."
 msgstr "Rue..."
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__supporter_group
+msgid "Supporter group"
+msgstr "Foyer"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
@@ -795,14 +1113,43 @@ msgid "Supporter group or company..."
 msgstr "Foyer ou société..."
 
 #. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
+msgid "Supporter groups"
+msgstr "Foyers"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Supporter since"
+msgstr "Soutien depuis"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Survival"
+msgstr "Survie"
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Tags..."
 msgstr "Étiquettes..."
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Thank you"
+msgstr "Remerciements"
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Title"
 msgstr "Titre"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "To deal with"
+msgstr "À traiter"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -812,66 +1159,26 @@ msgstr "Type"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "Unhook your ringing phone"
+msgstr "Décrochez votre téléphone"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Updating..."
+msgstr "Mise à jour..."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "With"
 msgstr "Avec"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "You don't have access to this information."
-msgstr "Vous n'avez pas accès à ces informations."
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "ZIP"
-msgstr "NPA"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "and"
-msgstr "et"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "e.g. Evangelical Church of Bochud"
-msgstr "p. ex. Église évangélique de Bochud"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "more"
-msgstr "de plus"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "open invoice(s):"
-msgstr "facture(s) ouverte(s) :"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "relation(s)"
-msgstr "relation(s)"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Communications"
-msgstr "Communications"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
-msgid "Interaction Resume"
-msgstr "Résumé des interactions"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Member of the supporter group"
-msgstr "Membre du foyer"
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_res_partner_filter_supporter_group
+msgid "Without work contacts"
+msgstr "Sans contacts professionnels"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -881,131 +1188,37 @@ msgstr "Contact professionnel de"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Change"
-msgstr "Modifier"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "You don't have access to this information."
+msgstr "Vous n'avez pas accès à ces informations."
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
+msgid "ZIP"
+msgstr "NPA"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Link to a supporter group or a company"
-msgstr "Rattacher à un foyer ou une société"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "bounced"
+msgstr "rejeté"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Done"
-msgstr "Terminé"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "church members"
+msgstr "fidèles"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "E-mail alias of"
-msgstr "Alias e-mail de"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "crowdfunding ·"
+msgstr "financement participatif ·"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Address of"
-msgstr "Adresse de"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Pastor of"
-msgstr "Pasteur de"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Members"
-msgstr "Membres"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Pastors and contacts"
-msgstr "Pasteurs et contacts"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Contacts"
-msgstr "Contacts"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "None yet"
-msgstr "Aucun pour l'instant"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Add"
-msgstr "Ajouter"
-
-#. module: partner_supporter_group_switzerland
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "New member"
-msgstr "Nouveau membre"
-
-#. module: partner_supporter_group_switzerland
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "New contact"
-msgstr "Nouveau contact"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "Contact / Address"
-msgstr "Contact / Adresse"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "e.g. Mr."
-msgstr "p. ex. Monsieur"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "Address"
-msgstr "Adresse"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid ""
-"<span>Use this to organize the contact details of employees of a given "
-"company (e.g. CEO, CFO, ...).</span>"
-msgstr ""
-"<span>Utilisez ceci pour organiser les coordonnées des employés d'une "
-"entreprise donnée (par exemple, CEO, CFO, ...).</span>"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid ""
-"<span>Preferred address for all invoices. Selected by default when you "
-"invoice an order that belongs to this company.</span>"
-msgstr ""
-"<span>Adresse préférée pour toutes les factures. Sélectionnée par défaut "
-"lorsque vous facturez une commande qui appartient à cette société.</span>"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid ""
-"<span>Preferred address for all deliveries. Selected by default when you "
-"deliver an order that belongs to this company.</span>"
-msgstr ""
-"<span>Adresse préférée pour toutes les livraisons. Sélectionnée par défaut "
-"lorsque vous livrez une commande appartenant à cette société.</span>"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "<span>Other address for the company (e.g. subsidiary, ...)</span>"
-msgstr "<span>Autre adresse de la société (par ex. filiale, ...)</span>"
-
-#. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "Contact Name"
-msgstr "Nom du contact"
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "e.g. Evangelical Church of Bochud"
+msgstr "p. ex. Église évangélique de Bochud"
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
@@ -1018,23 +1231,265 @@ msgid "e.g. Sales Director"
 msgstr "par ex. Directeur Commercial"
 
 #. module: partner_supporter_group_switzerland
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
-msgid "City completion"
-msgstr "Complétion de la localité"
+#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_employee
+msgid "employs"
+msgstr "emploie"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "Add an e-mail alias or address"
-msgstr "Ajouter un alias e-mail ou une adresse"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "events"
+msgstr "événements"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_membership.xml:0
-msgid "E-mail aliases and addresses"
-msgstr "Alias e-mail et adresses"
+#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_director
+msgid "founded/directed by"
+msgstr ""
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "New e-mail alias"
-msgstr "Nouvel alias e-mail"
+msgid "from %s"
+msgstr "de %s"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_board_member
+msgid "has board member"
+msgstr "a pour membre du conseil"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_work_contact
+msgid "has work contact"
+msgstr "a pour contact professionnel"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "in total"
+msgstr "au total"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_sibling model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_sibling
+msgid "is a sibling of"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_board_member
+msgid "is board member of"
+msgstr "est membre du conseil de"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_director
+msgid "is director/founder of"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_employee
+msgid "is employee of"
+msgstr "est employé de"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_work_contact
+msgid "is work contact of"
+msgstr "est contact professionnel de"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "letter received"
+msgstr "lettre reçue"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "letter written"
+msgstr "lettre écrite"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_same_household model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_same_household
+msgid "lives in same household as"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_married model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_married
+msgid "married to"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "more"
+msgstr "de plus"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "none"
+msgstr "aucun"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "oldest due %s"
+msgstr "plus ancienne échue le %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "open invoice(s):"
+msgstr "facture(s) ouverte(s) :"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "opportunity(ies) ·"
+msgstr "opportunité(s) ·"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "opted out"
+msgstr "désinscrit(e)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "owner"
+msgstr "responsable"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "participant"
+msgstr "participant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "received ·"
+msgstr "reçue(s) ·"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "relation(s)"
+msgstr "relation(s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "see all"
+msgstr "tout voir"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_tags.xml:0
+msgid "segments"
+msgstr "segments"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "since"
+msgstr "depuis"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "since %s"
+msgstr "depuis le %s"
+
+#. module: partner_supporter_group_switzerland
+#: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_parent
+msgid "son/daughter of"
+msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "started %s"
+msgstr "commencé le %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "subscribed"
+msgstr "inscrit(e)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "survey(s) answered"
+msgstr "sondage(s) répondu(s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "survival"
+msgstr "survie"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "to %s"
+msgstr "à %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "unknown"
+msgstr "inconnu"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "until %s"
+msgstr "jusqu'au %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
+msgid "valid"
+msgstr "valide"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "written"
+msgstr "écrite(s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "years"
+msgstr "ans"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "· mandate valid"
+msgstr "· mandat valide"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "· next"
+msgstr "· prochain le"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "· no active sponsorship"
+msgstr "· aucun parrainage actif"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "· no donation in the last 12 months"
+msgstr "· aucun don ces 12 derniers mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "· nothing yet"
+msgstr "· rien pour l'instant"

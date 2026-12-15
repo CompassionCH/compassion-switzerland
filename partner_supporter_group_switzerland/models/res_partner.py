@@ -6,7 +6,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
-from odoo.tools import format_amount, format_date, html2plaintext
+from odoo.tools import format_amount, format_date, formatLang, html2plaintext
 
 PARTNER_KINDS = [
     ("person", "Person"),
@@ -81,6 +81,43 @@ HISTORY_PROBLEM_STATES = (
     "exception",
 )
 HISTORY_GOOD_STATES = ("opened", "replied")
+
+# Overview context of the partner form (roadmap D8.5, T3788): a "To deal
+# with" box, the key figures, then one card per context.
+OVERVIEW_SPONSORSHIP_TYPES = ("S", "SC", "SWP")
+OVERVIEW_SURVIVAL_TYPE = "CSP"
+# Sponsorships in the SUB procedure (the child left, a new one is proposed)
+OVERVIEW_SUB_STATES = ("sub_waiting", "sub")
+# Letters waiting for a translation in our translation platform; the other
+# translation states are outside of Odoo
+OVERVIEW_TRANSLATION_STATE = "Global Partner translation queue"
+# Views of the translation platform (sbc_translation, not a dependency)
+OVERVIEW_TRANSLATION_VIEWS = {
+    "list": "sbc_translation.view_correspondence_translation_tree",
+    "form": "sbc_translation.correspondence_simple_translation_form",
+}
+# Overdue invoices: due for more than this
+OVERVIEW_OVERDUE_MONTHS = 1
+# Stages of the requests that are closed: date_closed is never set
+OVERVIEW_CLOSED_REQUEST_STAGES = (
+    "crm_claim.stage_claim2",  # Resolved
+    "crm_claim.stage_claim3",  # Rejected
+)
+OVERVIEW_BIRTHDAY_DAYS = 30
+# Above this number, the entries of the same kind are grouped in one
+OVERVIEW_SAME_ENTRIES = 3
+# Children shown as tiles in the sponsorship card
+OVERVIEW_CHILD_TILES = 5
+OVERVIEW_LETTER_MONTHS = 6
+OVERVIEW_LETTER_DOTS = 6
+# Order of the entries of "To deal with": the most urgent first
+OVERVIEW_LEVELS = ("danger", "warning", "info", "upcoming")
+# Kinds of donations of the donations card, by product category
+OVERVIEW_GIVING_KINDS = (
+    ("gifts", "sponsorship_compassion.product_category_gift"),
+    ("sponsorships", "sponsorship_compassion.product_category_sponsorship"),
+    ("funds", "sponsorship_compassion.product_category_fund"),
+)
 
 
 class ResPartner(models.Model):
@@ -383,22 +420,6 @@ class ResPartner(models.Model):
         except AccessError:
             return {"no_access": True}
 
-    def _context_overview(self):
-        """One short summary per context. Each part is read on its own so that
-        a context the user may not read doesn't hide the others."""
-        overview = {}
-        for name, method in (
-            ("sponsorship", self._context_sponsorship),
-            ("donations", self._context_donations),
-            ("followup", self._context_followup),
-            ("involvement", self._context_involvement),
-        ):
-            try:
-                overview[name] = method()
-            except AccessError:
-                overview[name] = {"no_access": True}
-        return overview
-
     # Sponsorship
     def _context_sponsorship(self):
         contracts = (
@@ -547,12 +568,8 @@ class ResPartner(models.Model):
 
     # Preferences and follow-up
     def _context_followup(self):
-        if "crm.claim" not in self.env:
-            return {"requests": []}
-        requests = self.env["crm.claim"].search(
-            [("partner_id", "=", self.id), ("date_closed", "=", False)],
-            order="date desc, id desc",
-        )
+        # Open requests: by their stage, date_closed is never set
+        requests = self._open_requests()
         return {
             "requests": [
                 {
@@ -905,3 +922,851 @@ class ResPartner(models.Model):
             }
             for activity in self.activity_ids
         ]
+
+    ##########################################################################
+    #                                OVERVIEW                                #
+    ##########################################################################
+    # Overview context of the partner form (roadmap D8.5, T3788): a "To deal
+    # with" box, the key figures, then one card per context.
+
+    def _context_overview(self):
+        """Data of the overview. Each part is read on its own, so that a part
+        the user may not read doesn't hide the others."""
+        sponsorships = self._overview_sponsorships()
+        overview = {}
+        for name, method in (
+            ("attention", self._overview_attention),
+            ("figures", self._overview_figures),
+            ("sponsorship", self._overview_sponsorship_card),
+            ("donations", self._overview_donations_card),
+            ("followup", self._overview_followup_card),
+            ("involvement", self._overview_involvement_card),
+        ):
+            try:
+                overview[name] = method(sponsorships)
+            except AccessError:
+                overview[name] = {"no_access": True}
+        return overview
+
+    ##########################################################################
+    #                               HELPERS                                  #
+    ##########################################################################
+
+    def _overview_sponsorships(self):
+        """Active sponsorships (with a child) and survival sponsorships of the
+        partner, as payer or correspondent. Read as superuser, as the
+        sponsorship context does: the user only sees what this returns."""
+        return (
+            self.env["recurring.contract"]
+            .sudo()
+            .search(
+                [
+                    "|",
+                    ("partner_id", "=", self.id),
+                    ("correspondent_id", "=", self.id),
+                    ("state", "in", ACTIVE_SPONSORSHIP_STATES),
+                    (
+                        "type",
+                        "in",
+                        (*OVERVIEW_SPONSORSHIP_TYPES, OVERVIEW_SURVIVAL_TYPE),
+                    ),
+                ],
+                order="start_date, id",
+            )
+        )
+
+    @staticmethod
+    def _overview_child_sponsorships(sponsorships):
+        return sponsorships.filtered(
+            lambda c: c.type in OVERVIEW_SPONSORSHIP_TYPES and c.child_id
+        )
+
+    @staticmethod
+    def _overview_child_name(child):
+        return child.preferred_name or child.firstname or child.name or ""
+
+    @staticmethod
+    def _overview_age(birthdate, today):
+        if not birthdate:
+            return False
+        return relativedelta(today, birthdate).years
+
+    def _overview_entry(self, key, level, icon, title, detail="", action=None, name=""):
+        """One entry of "To deal with". The action opens what the entry is
+        about: {res_model, res_id} or {res_model, domain, name}. The name (a
+        child, a request...) is listed when entries of the same kind are
+        grouped."""
+        return {
+            "key": key,
+            "level": level,
+            "icon": icon,
+            "title": title,
+            "detail": detail,
+            "action": action or False,
+            "name": name,
+        }
+
+    @staticmethod
+    def _overview_open(model, record_ids, name, views=None):
+        """Action of an entry: the record, or the list of the records. Views:
+        {"list": view id, "form": view id}, the default views otherwise."""
+        views = views or {}
+        if len(record_ids) == 1:
+            action = {"res_model": model, "res_id": record_ids[0]}
+            if views.get("form"):
+                action["views"] = [[views["form"], "form"]]
+            return action
+        action = {
+            "res_model": model,
+            "domain": [("id", "in", list(record_ids))],
+            "name": name,
+        }
+        if views:
+            action["views"] = [
+                [views.get("list") or False, "list"],
+                [views.get("form") or False, "form"],
+            ]
+        return action
+
+    def _overview_donation_groups(self, since=None, until=None, groupby=()):
+        domain = self._donation_domain()
+        if since:
+            domain += [("date", ">=", since)]
+        if until:
+            domain += [("date", "<", until)]
+        return self.env["account.move.line"]._read_group(
+            domain,
+            groupby=list(groupby),
+            aggregates=["balance:sum", "date:min"],
+        )
+
+    def _open_requests(self):
+        if "crm.claim" not in self.env:
+            return []
+        closed = [
+            stage.id
+            for stage in (
+                self.env.ref(xmlid, raise_if_not_found=False)
+                for xmlid in OVERVIEW_CLOSED_REQUEST_STAGES
+            )
+            if stage
+        ]
+        return self.env["crm.claim"].search(
+            [("partner_id", "=", self.id), ("stage_id", "not in", closed)],
+            order="date desc, id desc",
+        )
+
+    ##########################################################################
+    #                              TO DEAL WITH                              #
+    ##########################################################################
+
+    def _overview_attention(self, sponsorships):
+        entries = []
+        for method in (
+            self._attention_sponsorships,
+            self._attention_invoices,
+            self._attention_requests,
+            self._attention_communications,
+            self._attention_letters,
+            self._attention_birthdays,
+            self._attention_involvement,
+        ):
+            try:
+                entries += method(sponsorships)
+            except AccessError:
+                continue
+        entries = self._overview_group_entries(entries)
+        return sorted(entries, key=lambda e: OVERVIEW_LEVELS.index(e["level"]))
+
+    def _overview_group_entries(self, entries):
+        """More than a few entries of the same kind (a company with hundreds
+        of sponsorships): one entry for them all, that opens their list."""
+        titles = {
+            "sub": _("%s sponsorships in SUB procedure"),
+            "suspended": _("%s children in suspended projects"),
+            "waiting": _("%s sponsorships waiting for the first payment"),
+            "disaster": _("%s disaster alerts"),
+            "group": _("%s payment groups with suspended invoices"),
+            "request": _("%s open requests"),
+            "birthday": _("%s birthdays in the next 30 days"),
+            "event": _("%s events to come"),
+            "crowdfunding": _("%s crowdfundings running"),
+        }
+        kinds = {}
+        for entry in entries:
+            kinds.setdefault(entry["key"].split("-")[0], []).append(entry)
+        grouped = []
+        for kind, same in kinds.items():
+            if len(same) <= OVERVIEW_SAME_ENTRIES or kind not in titles:
+                grouped += same
+                continue
+            title = titles[kind] % len(same)
+            names = list(dict.fromkeys(e["name"] for e in same if e["name"]))
+            first = same[0]
+            model = first["action"]["res_model"]
+            grouped.append(
+                self._overview_entry(
+                    kind,
+                    first["level"],
+                    first["icon"],
+                    title,
+                    ", ".join(names[:OVERVIEW_SAME_ENTRIES])
+                    + (" ..." if len(names) > OVERVIEW_SAME_ENTRIES else ""),
+                    self._overview_open(
+                        model,
+                        list(
+                            dict.fromkeys(
+                                e["action"]["res_id"]
+                                for e in same
+                                if e["action"]["res_model"] == model
+                            )
+                        ),
+                        title,
+                    ),
+                )
+            )
+        return grouped
+
+    def _attention_sponsorships(self, sponsorships):
+        """SUB procedure, project suspended, disaster alert, waiting for the
+        first payment and invoices suspended."""
+        entries = []
+        children = self._overview_child_sponsorships(sponsorships)
+        sds_labels = dict(
+            sponsorships._fields["sds_state"]._description_selection(self.env)
+        )
+        suspension_labels = dict(
+            self.env["compassion.project"]
+            ._fields["suspension"]
+            ._description_selection(self.env)
+        )
+        today = fields.Date.context_today(self)
+        for contract in children:
+            child = contract.child_id
+            name = self._overview_child_name(child)
+            action = {"res_model": "recurring.contract", "res_id": contract.id}
+            if contract.sds_state in OVERVIEW_SUB_STATES:
+                details = [sds_labels.get(contract.sds_state, "")]
+                if contract.sds_state_date:
+                    details.append(
+                        _("since %s", format_date(self.env, contract.sds_state_date))
+                    )
+                if contract.sds_uid:
+                    details.append(contract.sds_uid.name)
+                entries.append(
+                    self._overview_entry(
+                        f"sub-{contract.id}",
+                        "danger",
+                        "fa-exchange",
+                        _("Sponsorship of %s in SUB procedure", name),
+                        " · ".join(d for d in details if d),
+                        action,
+                        name,
+                    )
+                )
+            project = child.project_id
+            if project.suspension:
+                entries.append(
+                    self._overview_entry(
+                        f"suspended-{contract.id}",
+                        "danger",
+                        "fa-pause",
+                        _(
+                            "Project %(project)s suspended (%(child)s)",
+                            project=project.fcp_id or project.name,
+                            child=name,
+                        ),
+                        suspension_labels.get(project.suspension, ""),
+                        {"res_model": "compassion.project", "res_id": project.id},
+                        name,
+                    )
+                )
+            if contract.state == "waiting":
+                entries.append(
+                    self._overview_entry(
+                        f"waiting-{contract.id}",
+                        "warning",
+                        "fa-hourglass-half",
+                        _("Sponsorship of %s waiting for the first payment", name),
+                        _("started %s", format_date(self.env, contract.start_date))
+                        if contract.start_date
+                        else "",
+                        action,
+                        name,
+                    )
+                )
+        if "child.disaster.impact" in self.env and children:
+            impacts = (
+                self.env["child.disaster.impact"]
+                .sudo()
+                .search(
+                    [
+                        ("child_id", "in", children.child_id.ids),
+                        ("disaster_id.state", "=", "Active"),
+                    ]
+                )
+            )
+            for alert in impacts.disaster_id:
+                alert_children = impacts.filtered(
+                    lambda i, alert=alert: i.disaster_id == alert
+                ).child_id
+                details = [
+                    ", ".join(self._overview_child_name(c) for c in alert_children)
+                ]
+                if alert.disaster_date:
+                    details.append(
+                        _("since %s", format_date(self.env, alert.disaster_date))
+                    )
+                entries.append(
+                    self._overview_entry(
+                        f"disaster-{alert.id}",
+                        "danger",
+                        "fa-bolt",
+                        _("Disaster alert: %s", alert.name or alert.disaster_type),
+                        " · ".join(details),
+                        {"res_model": "fo.disaster.alert", "res_id": alert.id},
+                        alert.name or alert.disaster_type,
+                    )
+                )
+        for group in sponsorships.group_id.filtered(
+            lambda g: g.invoice_suspended_until and g.invoice_suspended_until >= today
+        ):
+            entries.append(
+                self._overview_entry(
+                    f"group-{group.id}",
+                    "warning",
+                    "fa-pause-circle",
+                    _(
+                        "Invoices suspended until %s",
+                        format_date(self.env, group.invoice_suspended_until),
+                    ),
+                    group.display_name,
+                    {"res_model": "recurring.contract.group", "res_id": group.id},
+                    group.display_name,
+                )
+            )
+        return entries
+
+    def _attention_invoices(self, sponsorships):
+        """Invoices due for more than a month only: the open ones would be
+        too many."""
+        invoices = self.env["account.move"].search(
+            [
+                ("partner_id", "=", self.id),
+                ("move_type", "=", "out_invoice"),
+                ("state", "=", "posted"),
+                ("payment_state", "in", ("not_paid", "partial")),
+                (
+                    "invoice_date_due",
+                    "<",
+                    fields.Date.context_today(self)
+                    - relativedelta(months=OVERVIEW_OVERDUE_MONTHS),
+                ),
+            ],
+            order="invoice_date_due, id",
+        )
+        if not invoices:
+            return []
+        amount = format_amount(
+            self.env,
+            sum(invoices.mapped("amount_residual")),
+            self.env.company.currency_id,
+        )
+        return [
+            self._overview_entry(
+                "invoices",
+                "danger",
+                "fa-money",
+                _(
+                    "%(count)s overdue invoice(s): %(amount)s",
+                    count=len(invoices),
+                    amount=amount,
+                ),
+                _(
+                    "oldest due %s",
+                    format_date(self.env, invoices[0].invoice_date_due),
+                ),
+                self._overview_open(
+                    "account.move", invoices.ids, _("Overdue invoices")
+                ),
+            )
+        ]
+
+    def _attention_requests(self, sponsorships):
+        requests = self._open_requests()
+        return [
+            self._overview_entry(
+                f"request-{request.id}",
+                "warning",
+                "fa-life-ring",
+                _("Open request: %s", request.name or ""),
+                " · ".join(
+                    d
+                    for d in (
+                        request.stage_id.name or "",
+                        _("since %s", format_date(self.env, request.date))
+                        if request.date
+                        else "",
+                    )
+                    if d
+                ),
+                {"res_model": "crm.claim", "res_id": request.id},
+                request.name or "",
+            )
+            for request in requests
+        ]
+
+    def _attention_communications(self, sponsorships):
+        jobs = self.env["partner.communication.job"].search(
+            [("partner_id", "=", self.id), ("state", "=", "pending")],
+            order="date desc, id desc",
+        )
+        if not jobs:
+            return []
+        names = list(dict.fromkeys(jobs.mapped("config_id.name")))
+        return [
+            self._overview_entry(
+                "communications",
+                "info",
+                "fa-envelope-o",
+                _("%s communication(s) pending", len(jobs)),
+                ", ".join(names[:2]) + (" ..." if len(names) > 2 else ""),
+                self._overview_open(
+                    "partner.communication.job", jobs.ids, _("Pending communications")
+                ),
+            )
+        ]
+
+    def _attention_letters(self, sponsorships):
+        """Letters in our translation platform. They open in its views."""
+        letters = self.env["correspondence"].search(
+            [
+                ("partner_id", "=", self.id),
+                ("state", "=", OVERVIEW_TRANSLATION_STATE),
+            ]
+        )
+        if not letters:
+            return []
+        details = []
+        for letter in letters[:3]:
+            name = self._overview_child_name(letter.child_id)
+            if letter.direction == B2S:
+                details.append(_("from %s", name))
+            else:
+                details.append(_("to %s", name))
+        views = {}
+        for view_type, xmlid in OVERVIEW_TRANSLATION_VIEWS.items():
+            view = self.env.ref(xmlid, raise_if_not_found=False)
+            if view:
+                views[view_type] = view.id
+        return [
+            self._overview_entry(
+                "letters",
+                "info",
+                "fa-language",
+                _("%s letter(s) in translation", len(letters)),
+                " · ".join(details) + (" ..." if len(letters) > 3 else ""),
+                self._overview_open(
+                    "correspondence",
+                    letters.ids,
+                    _("Letters in translation"),
+                    views,
+                ),
+            )
+        ]
+
+    def _attention_birthdays(self, sponsorships):
+        today = fields.Date.context_today(self)
+        entries = []
+        for contract in self._overview_child_sponsorships(sponsorships):
+            child = contract.child_id
+            if not child.birthdate:
+                continue
+            birthday = self._overview_next_birthday(child.birthdate, today)
+            days = (birthday - today).days
+            if days > OVERVIEW_BIRTHDAY_DAYS:
+                continue
+            name = self._overview_child_name(child)
+            entries.append(
+                self._overview_entry(
+                    f"birthday-{contract.id}",
+                    "upcoming",
+                    "fa-birthday-cake",
+                    _("%(child)s's birthday in %(days)s days", child=name, days=days)
+                    if days
+                    else _("%s's birthday today", name),
+                    _(
+                        "%(date)s · %(age)s years old",
+                        date=format_date(self.env, birthday),
+                        age=relativedelta(birthday, child.birthdate).years,
+                    ),
+                    {"res_model": "compassion.child", "res_id": child.id},
+                    name,
+                )
+            )
+        return entries
+
+    @staticmethod
+    def _overview_next_birthday(birthdate, today):
+        try:
+            birthday = birthdate.replace(year=today.year)
+        except ValueError:  # 29 February
+            birthday = birthdate.replace(year=today.year, day=28)
+        if birthday < today:
+            try:
+                birthday = birthdate.replace(year=today.year + 1)
+            except ValueError:
+                birthday = birthdate.replace(year=today.year + 1, day=28)
+        return birthday
+
+    def _attention_involvement(self, sponsorships):
+        """Events not ended yet and crowdfundings still running."""
+        entries = []
+        now = fields.Datetime.now()
+        if "event.registration" in self.env:
+            registrations = self.env["event.registration"].search(
+                [
+                    ("partner_id", "=", self.id),
+                    ("state", "in", ("draft", "open")),
+                    ("event_id.date_end", ">=", now),
+                ]
+            )
+            for registration in registrations:
+                event = registration.event_id
+                entries.append(
+                    self._overview_entry(
+                        f"event-{registration.id}",
+                        "upcoming",
+                        "fa-calendar",
+                        _("Registered: %s", event.name),
+                        format_date(self.env, event.date_begin)
+                        if event.date_begin
+                        else "",
+                        {"res_model": "event.registration", "res_id": registration.id},
+                        event.name,
+                    )
+                )
+        for project, role in self._overview_crowdfundings(active=True):
+            entries.append(
+                self._overview_entry(
+                    f"crowdfunding-{project.id}",
+                    "upcoming",
+                    "fa-flag",
+                    _("Crowdfunding: %s", project.name),
+                    " · ".join(
+                        d
+                        for d in (
+                            role,
+                            _("until %s", format_date(self.env, project.deadline))
+                            if project.deadline
+                            else "",
+                        )
+                        if d
+                    ),
+                    {"res_model": "crowdfunding.project", "res_id": project.id},
+                    project.name,
+                )
+            )
+        return entries
+
+    def _overview_crowdfundings(self, active=False):
+        """Crowdfunding projects of the partner, as owner or participant:
+        [(project, role)]."""
+        if "crowdfunding.project" not in self.env:
+            return []
+        domain = [
+            "|",
+            ("project_owner_id", "=", self.id),
+            ("participant_ids.partner_id", "=", self.id),
+        ]
+        if active:
+            domain += [("state", "=", "active")]
+        projects = self.env["crowdfunding.project"].search(domain)
+        return [
+            (
+                project,
+                _("owner") if project.project_owner_id == self else _("participant"),
+            )
+            for project in projects
+        ]
+
+    ##########################################################################
+    #                              KEY FIGURES                               #
+    ##########################################################################
+
+    def _overview_figures(self, sponsorships):
+        currency = self.env.company.currency_id
+        children = self._overview_child_sponsorships(sponsorships)
+        figures = {
+            "sponsorships": len(children),
+            "survival": len(
+                sponsorships.filtered(lambda c: c.type == OVERVIEW_SURVIVAL_TYPE)
+            ),
+            "letters": False,
+        }
+        if children:
+            letter_obj = self.env["correspondence"]
+            last_year = [
+                ("partner_id", "=", self.id),
+                ("create_date", ">=", fields.Datetime.now() - relativedelta(years=1)),
+            ]
+            received = letter_obj.search_count(last_year + [("direction", "=", B2S)])
+            written = letter_obj.search_count(last_year + [("direction", "!=", B2S)])
+            figures["letters"] = {
+                "total": received + written,
+                "received": received,
+                "written": written,
+            }
+        try:
+            figures.update(self._overview_giving_figures(currency))
+        except AccessError:
+            figures["giving_no_access"] = True
+        return figures
+
+    def _overview_giving_figures(self, currency):
+        today = fields.Date.context_today(self)
+        year_ago = today - relativedelta(years=1)
+        # No line at all: the sums are empty (None)
+        last_year = -sum(
+            balance or 0.0
+            for balance, _date in self._overview_donation_groups(year_ago)
+        )
+        year_before = -sum(
+            balance or 0.0
+            for balance, _date in self._overview_donation_groups(
+                year_ago - relativedelta(years=1), year_ago
+            )
+        )
+        ((total, first_date),) = self._overview_donation_groups()
+        last_year = last_year or 0.0  # not -0.0
+        trend = (
+            round(100 * (last_year - year_before) / year_before)
+            if year_before > 0
+            else False
+        )
+        return {
+            "given": format_amount(self.env, last_year, currency),
+            "given_amount": last_year,
+            "trend": trend,
+            "since": first_date.year if first_date else False,
+            "total": format_amount(self.env, -(total or 0.0), currency)
+            if first_date
+            else "",
+        }
+
+    ##########################################################################
+    #                                 CARDS                                  #
+    ##########################################################################
+
+    def _overview_sponsorship_card(self, sponsorships):
+        all_children = self._overview_child_sponsorships(sponsorships)
+        # The most recent sponsorships first
+        children = all_children.sorted(
+            lambda c: (c.start_date or fields.Datetime.now(), c.id), reverse=True
+        )[:OVERVIEW_CHILD_TILES]
+        today = fields.Date.context_today(self)
+        dots = self._overview_letter_dots(children.child_id)
+        tiles = []
+        for contract in children:
+            child = contract.child_id.with_context(bin_size=True)
+            country = child.project_id.country_id
+            tiles.append(
+                {
+                    "contract_id": contract.id,
+                    "child_id": child.id,
+                    "name": self._overview_child_name(child),
+                    "initial": (self._overview_child_name(child) or "?")[0].upper(),
+                    "age": self._overview_age(child.birthdate, today),
+                    "since": contract.start_date.year if contract.start_date else "",
+                    "country": country.name or "",
+                    "flag": country.image_url or "",
+                    "portrait": bool(child.portrait),
+                    "sub": contract.sds_state in OVERVIEW_SUB_STATES,
+                    "waiting": contract.state == "waiting",
+                    "dots": dots.get(child.id, []),
+                }
+            )
+        survival = [
+            {
+                "contract_id": contract.id,
+                "country": contract.project_id.country_id.name or "",
+                "flag": contract.project_id.country_id.image_url or "",
+                "since": contract.start_date.year if contract.start_date else "",
+            }
+            for contract in sponsorships.filtered(
+                lambda c: c.type == OVERVIEW_SURVIVAL_TYPE
+            )
+        ]
+        return {
+            "children": tiles,
+            "survival": survival[:OVERVIEW_CHILD_TILES],
+            "more": len(all_children)
+            - len(children)
+            + max(len(survival) - OVERVIEW_CHILD_TILES, 0),
+        }
+
+    def _overview_letter_dots(self, children):
+        """Letters of the last months with each child: "in" (received) then
+        "out" (written), then empty dots: {child id: [dots]}."""
+        if not children:
+            return {}
+        groups = self.env["correspondence"]._read_group(
+            [
+                ("partner_id", "=", self.id),
+                ("child_id", "in", children.ids),
+                (
+                    "create_date",
+                    ">=",
+                    fields.Datetime.now()
+                    - relativedelta(months=OVERVIEW_LETTER_MONTHS),
+                ),
+            ],
+            groupby=["child_id", "direction"],
+            aggregates=["__count"],
+        )
+        counts = {}
+        for child, direction, count in groups:
+            kind = "in" if direction == B2S else "out"
+            counts.setdefault(child.id, {"in": 0, "out": 0})[kind] += count
+        dots = {}
+        for child in children:
+            count = counts.get(child.id, {"in": 0, "out": 0})
+            line = ["in"] * count["in"] + ["out"] * count["out"]
+            line = line[:OVERVIEW_LETTER_DOTS]
+            dots[child.id] = line + [""] * (OVERVIEW_LETTER_DOTS - len(line))
+        return dots
+
+    def _overview_donations_card(self, sponsorships):
+        currency = self.env.company.currency_id
+        year_ago = fields.Date.context_today(self) - relativedelta(years=1)
+        kinds = [
+            (key, self.env.ref(xmlid, raise_if_not_found=False))
+            for key, xmlid in OVERVIEW_GIVING_KINDS
+        ]
+        totals = dict.fromkeys(["sponsorships", "funds", "gifts", "other"], 0.0)
+        for product, balance, _date in self._overview_donation_groups(
+            year_ago, groupby=["product_id"]
+        ):
+            category = product.categ_id
+            key = next(
+                (
+                    key
+                    for key, kind in kinds
+                    if kind
+                    and category
+                    and (category.parent_path or "").startswith(kind.parent_path)
+                ),
+                "other",
+            )
+            totals[key] -= balance or 0.0
+        labels = {
+            "sponsorships": _("Sponsorships"),
+            "funds": _("Funds"),
+            "gifts": _("Gifts to children"),
+            "other": _("Other"),
+        }
+        parts = [
+            {
+                "key": key,
+                "label": labels[key],
+                "amount": amount,
+                "amount_label": format_amount(self.env, amount, currency),
+            }
+            for key, amount in totals.items()
+            if amount > 0
+        ]
+        total = sum(part["amount"] for part in parts)
+        mandate = self.valid_mandate_id
+        card = {
+            "parts": parts,
+            "total": total,
+            "total_label": format_amount(self.env, total, currency),
+            # Inside the ring: no currency, no cents
+            "total_short": formatLang(self.env, total, digits=0),
+            "payment_mode": self.customer_payment_mode_id.name or "",
+            "mandate": bool(mandate),
+        }
+        return card
+
+    def _overview_followup_card(self, sponsorships):
+        """The preferences are read in the form itself: only what is not a
+        field of the form."""
+        return {
+            "segment": self.primary_segment_id.name or "",
+            "surveys": self.survey_input_count,
+            "requests": len(self._open_requests()),
+        }
+
+    def _overview_involvement_card(self, sponsorships):
+        advocate = self.advocate_details_id
+        card = {
+            "advocate": False,
+            "events": 0,
+            "next_event": "",
+            "crowdfundings": 0,
+            "crowdfunding_amount": "",
+            "church": self.church_id.display_name or "",
+            "church_id": self.church_id.id,
+            # A church: its members instead of its own church
+            "church_members": self.church_member_count
+            if self.partner_kind == "church"
+            else False,
+            "opportunities": False,
+            "group": False,
+            "relations": len(self.relation_all_ids),
+        }
+        if advocate:
+            card["advocate"] = {
+                "id": advocate.id,
+                "state": dict(
+                    advocate._fields["state"]._description_selection(self.env)
+                ).get(advocate.state, ""),
+                "engagements": ", ".join(advocate.engagement_ids.mapped("name")),
+            }
+        if "event.registration" in self.env:
+            registrations = self.env["event.registration"].search(
+                [("partner_id", "=", self.id), ("state", "!=", "cancel")]
+            )
+            card["events"] = len(registrations)
+            upcoming = registrations.filtered(
+                lambda r: r.event_id.date_begin
+                and r.event_id.date_begin >= fields.Datetime.now()
+            ).sorted(lambda r: r.event_id.date_begin)
+            if upcoming:
+                card["next_event"] = format_date(
+                    self.env, upcoming[0].event_id.date_begin
+                )
+        crowdfundings = self._overview_crowdfundings()
+        if crowdfundings:
+            card["crowdfundings"] = len(crowdfundings)
+            card["crowdfunding_amount"] = format_amount(
+                self.env,
+                sum(project.amount_reached for project, _role in crowdfundings),
+                self.env.company.currency_id,
+            )
+        if "crm.lead" in self.env and self.env["crm.lead"].has_access("read"):
+            leads = self.env["crm.lead"].search(
+                [
+                    ("partner_id", "=", self.id),
+                    ("type", "=", "opportunity"),
+                    ("probability", "<", 100),
+                ]
+            )
+            if leads:
+                card["opportunities"] = {
+                    "count": len(leads),
+                    "ids": leads.ids,
+                    "amount": format_amount(
+                        self.env,
+                        sum(leads.mapped("expected_revenue")),
+                        self.env.company.currency_id,
+                    ),
+                }
+        group = self.parent_id
+        if group.partner_kind == "supporter_group":
+            card["group"] = {
+                "id": group.id,
+                "name": group.name,
+                "members": len(group.child_ids.filtered(lambda p: p.type == "contact")),
+            }
+        return card

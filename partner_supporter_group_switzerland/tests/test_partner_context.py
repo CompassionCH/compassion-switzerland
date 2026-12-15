@@ -1,5 +1,8 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from dateutil.relativedelta import relativedelta
+
+from odoo import Command, fields
 from odoo.tests import TransactionCase, tagged
 
 
@@ -49,11 +52,141 @@ class TestPartnerContext(TransactionCase):
     def test_overview(self):
         overview = self.thomas.get_partner_context_data("overview")
         self.assertEqual(
-            set(overview), {"sponsorship", "donations", "followup", "involvement"}
+            set(overview),
+            {
+                "attention",
+                "figures",
+                "sponsorship",
+                "donations",
+                "followup",
+                "involvement",
+            },
         )
+        self.assertEqual(overview["attention"], [])
+        figures = overview["figures"]
+        self.assertEqual(figures["sponsorships"], 0)
+        # Sponsor letters: for sponsors only
+        self.assertFalse(figures["letters"])
+        self.assertFalse(figures["since"])
         self.assertEqual(overview["sponsorship"]["children"], [])
-        self.assertEqual(len(overview["donations"]["years"]), 5)
-        self.assertEqual(overview["donations"]["last_donations"], [])
+        self.assertEqual(overview["donations"]["parts"], [])
+        self.assertEqual(overview["involvement"]["relations"], 1)
+        # A person: no church members; a church: its members
+        self.assertIs(overview["involvement"]["church_members"], False)
+        self.thomas.church_id = self.church
+        church = self.church.get_partner_context_data("overview")
+        self.assertEqual(church["involvement"]["church_members"], 1)
+
+    def test_overview_attention(self):
+        """To deal with: open requests (by stage), overdue invoices and
+        events to come, the most urgent first."""
+        today = fields.Date.today()
+        claim_obj = self.env["crm.claim"]
+        request = claim_obj.create(
+            {"name": "Change of address", "partner_id": self.thomas.id}
+        )
+        # date_closed is never set: a resolved request is closed by its stage
+        claim_obj.create(
+            {
+                "name": "Old question",
+                "partner_id": self.thomas.id,
+                "stage_id": self.env.ref("crm_claim.stage_claim2").id,
+            }
+        )
+        income = self.env["account.account"].search(
+            [
+                ("account_type", "=", "income"),
+                ("company_ids", "in", self.env.company.id),
+            ],
+            limit=1,
+        )
+
+        def post_invoice(due_days):
+            invoice = self.env["account.move"].create(
+                {
+                    "move_type": "out_invoice",
+                    "partner_id": self.thomas.id,
+                    "invoice_date": today - relativedelta(days=due_days),
+                    "invoice_date_due": today - relativedelta(days=due_days),
+                    "invoice_line_ids": [
+                        Command.create(
+                            {
+                                "name": "Donation",
+                                "price_unit": 50.0,
+                                "quantity": 1,
+                                "account_id": income.id,
+                                "tax_ids": [],
+                            }
+                        )
+                    ],
+                }
+            )
+            invoice.action_post()
+            return invoice
+
+        # Overdue: due for more than a month only
+        invoice = post_invoice(45)
+        post_invoice(10)
+        expected = [("invoices", "danger"), (f"request-{request.id}", "warning")]
+        # Events are optional (the event module is not a dependency)
+        has_events = "event.registration" in self.env
+        if has_events:
+            event = self.env["event.event"].create(
+                {
+                    "name": "Compassion Sunday",
+                    "date_begin": fields.Datetime.now() + relativedelta(days=10),
+                    "date_end": fields.Datetime.now() + relativedelta(days=10, hours=2),
+                }
+            )
+            registration = self.env["event.registration"].create(
+                {"event_id": event.id, "partner_id": self.thomas.id}
+            )
+            # Compassion modules may create it cancelled: confirm it
+            registration.state = "open"
+            expected.append((f"event-{registration.id}", "upcoming"))
+        overview = self.thomas.get_partner_context_data("overview")
+        self.assertEqual(
+            [(entry["key"], entry["level"]) for entry in overview["attention"]],
+            expected,
+        )
+        self.assertEqual(
+            overview["attention"][0]["action"],
+            {"res_model": "account.move", "res_id": invoice.id},
+        )
+        figures = overview["figures"]
+        self.assertEqual(figures["given_amount"], 100.0)
+        self.assertEqual(figures["since"], invoice.date.year)
+        self.assertEqual(overview["followup"]["requests"], 1)
+        self.assertEqual(overview["involvement"]["events"], int(has_events))
+        self.assertEqual(
+            [
+                r["id"]
+                for r in self.thomas.get_partner_context_data("followup")["requests"]
+            ],
+            [request.id],
+        )
+
+    def test_overview_grouped_entries(self):
+        """More than 3 entries of the same kind become one entry that opens
+        their list (a company with hundreds of sponsorships)."""
+        entries = [
+            self.thomas._overview_entry(
+                f"birthday-{contract_id}",
+                "upcoming",
+                "fa-birthday-cake",
+                f"Child {contract_id}",
+                action={"res_model": "recurring.contract", "res_id": contract_id},
+                name=f"Child {contract_id}",
+            )
+            for contract_id in (1, 2, 3, 4)
+        ]
+        grouped = self.thomas._overview_group_entries(entries)
+        self.assertEqual(len(grouped), 1)
+        self.assertEqual(grouped[0]["key"], "birthday")
+        self.assertEqual(grouped[0]["action"]["domain"], [("id", "in", [1, 2, 3, 4])])
+        self.assertEqual(grouped[0]["detail"], "Child 1, Child 2, Child 3 ...")
+        # Three entries stay as they are
+        self.assertEqual(self.thomas._overview_group_entries(entries[:3]), entries[:3])
 
     def test_involvement(self):
         data = self.thomas.get_partner_context_data("involvement")

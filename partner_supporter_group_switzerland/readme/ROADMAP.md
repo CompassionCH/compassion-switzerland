@@ -400,7 +400,53 @@ Not part of the current scope.
     breadcrumbs or the browser history to come back. No side panel.
   - A "Full form" button in the header opens the current partner form, which
     the staff is used to.
-- **D8.5 Open.** The content of each context.
+- **D8.5 Content of each context.** Open for the sponsorship, donations,
+  follow-up and involvement contexts. The overview is decided and
+  implemented (T3788, 15.12.2026), after HTML mockups:
+  - It answers "who is this partner for us, and is there anything to deal
+    with now?". Three parts: a "To deal with" box, the key figures, then one
+    card per context (the "tiles and icons" set of the mockups).
+  - To deal with, shown only when something is pending, the most urgent
+    first. Red: sponsorship in the SUB procedure (sub_waiting, sub), project
+    of a sponsored child suspended, active disaster alert on a sponsored
+    child, invoices due for more than a month (the open ones would be too
+    many). Orange: sponsorship waiting for the first payment, invoices of a
+    payment group suspended, open requests. Blue: pending communications,
+    letters in the Global Partner translation queue (the other translation
+    states are outside of Odoo). Purple: child birthday in the next 30 days,
+    event registration to come, running crowdfunding (owner or
+    participant). Each entry opens its record: a letter opens in the
+    translation views (sbc_translation), a birthday opens the child. Above 3
+    entries of the same kind (a company with hundreds of sponsorships), they
+    are grouped in one entry that opens their list. The planned activities
+    are not listed: the history panel shows them.
+  - Open requests are the requests that are not in the stages Resolved or
+    Rejected: date_closed is never set.
+  - Key figures, which open their list: sponsorships (and survival
+    sponsorships), sponsor letters of the last 12 months (sponsors only, even
+    at 0), given in the last 12 months with the trend against the 12 months
+    before, supporter since (with the total, opens nothing). "Last exchange"
+    was dropped: the history panel is enough.
+  - Sponsorship card: the 5 most recent sponsorships as tiles (portrait, or
+    the first letter of the name; flag, age, SUB or waiting badge, letters
+    of the last 6 months as dots), the survival sponsorships, then a "+N
+    more" tile that opens the list.
+  - Donations card: a ring of the last 12 months by kind (sponsorships,
+    funds, gifts to children, by product category), payment mode and
+    mandate.
+  - Preferences card: e-mail status, phone (mobile, else phone; a click
+    dials with click2dial of base_phone, so Asterisk once
+    asterisk_click2dial is ported to 18), communications, mailings, thank
+    you letters, age. A click on a setting switches it (the next value of a
+    selection) and saves. Child letters, tax receipt, birthday reminder and
+    magazine stay in the follow-up context (the magazine setting is no
+    longer used).
+  - Involvement card: badges shown only when not empty: advocate, events,
+    crowdfunding, church (or its members for a church), opportunities still
+    open. Supporter group and relations as chips.
+  - A context with nothing to show shrinks to one dashed line.
+  - The history panel has "Log call" (crm_compassion) and "Log
+    interaction" (interaction_resume) next to "Log a note".
 - **D8.6 First version (implemented 14.12.2026).** The form opens from the
   Contacts menu and from Sponsorship / Supporters; elsewhere Odoo still opens
   the usual form.
