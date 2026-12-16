@@ -610,11 +610,13 @@ class ResPartner(models.Model):
     ##########################################################################
 
     def ensure_company_title_consistency(self):
-        for partner in self:
-            if partner.is_company:
-                partner.title = self.env.ref(
-                    "partner_compassion.res_partner_title_friends"
-                ).id
+        # Write only the titles that change: setting a field always writes,
+        # and a new title is sent to GMC. This runs each time the company
+        # type is computed, such as when the form of a company is opened.
+        friends = self.env.ref("partner_compassion.res_partner_title_friends")
+        companies = self.filtered(lambda p: p.is_company and p.title != friends)
+        if companies:
+            companies.title = friends
 
     @api.depends("is_company", "title")
     def _compute_company_type(self):

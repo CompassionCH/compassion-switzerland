@@ -13,8 +13,10 @@ create a To-Do activity:
 - **Sponsorship: no child letter 3 months after start**: no letter from the
   child has reached the sponsor (state "Published to Global Partner") 3 months
   after the start date of an active sponsorship.
-- **Sponsorship: no child letter 1 year after start**: the same, 1 year after
-  the start date.
+- **Sponsorship: no child letter for 1 year**: no letter from the child has
+  reached the sponsor for 1 year: 1 year after the last such letter (field
+  "Last child letter or start" of the sponsorship), or 1 year after the start
+  date when no letter has reached the sponsor yet.
 - **Letter: stuck in translation for 2 months**: a letter of an active
   sponsorship is in "National Office Translation Queue", "To Translate" or
   "Translation check unsuccessful", and its status has not been updated for
