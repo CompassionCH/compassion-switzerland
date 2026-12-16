@@ -1,5 +1,6 @@
 from . import (
     correspondence,
+    correspondence_s2b_generator,
     crm_claim,
     mail_template,
     partner_communication_config,
