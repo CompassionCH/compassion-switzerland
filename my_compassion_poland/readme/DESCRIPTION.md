@@ -14,3 +14,5 @@ the other companies of the database keep their own behaviour.
   automatic reply during a closure follows the same rule.
 - The links to the letters of a Polish sponsorship lead to the Polish website, and its
   communications have no gift slip, since the slips are payable to the Swiss company.
+- The letters of Polish sponsors go through the translation platform: from Polish to
+  English, and from English, Spanish, Portuguese and French to Polish.

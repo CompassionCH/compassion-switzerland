@@ -10,7 +10,7 @@
 {
     "name": "MyCompassion Poland",
     "summary": "MyCompassion for Compassion Polska, a company of the Swiss database",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.2.0",
     "category": "Website",
     "author": "Compassion CH",
     "license": "AGPL-3",
@@ -21,11 +21,15 @@
         "partner_communication_switzerland",
         "report_compassion",
         "sbc_compassion",
+        "sbc_translation",
     ],
     "data": [
         "data/portal_invitation.xml",
+        "data/res.lang.compassion.csv",
+        "data/translation_competence.xml",
         "report/office_signature.xml",
     ],
+    "post_init_hook": "post_init_hook",
     "installable": True,
     "auto_install": False,
 }

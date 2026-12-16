@@ -43,6 +43,9 @@ own behaviour.
 - The links to the letters of a Polish sponsorship lead to the Polish
   website, and its communications have no gift slip, since the slips are
   payable to the Swiss company.
+- The letters of Polish sponsors go through the translation platform:
+  from Polish to English, and from English, Spanish, Portuguese and
+  French to Polish.
 
 **Table of contents**
 
@@ -61,6 +64,10 @@ To let the Polish office send a communication, translate the body of its
 email template into Polish (*Contacts > Partner Communication*). To stop
 it, put the English text back as the translation. Register the Polish
 sponsors in Polish: the others wait for staff.
+
+Give the Polish translators their languages on the translation platform
+(*Translation users*). A letter waits in its queue until somebody
+translates it, so each queue in use needs translators.
 
 Bug Tracker
 ===========

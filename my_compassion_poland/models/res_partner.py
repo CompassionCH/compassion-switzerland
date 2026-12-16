@@ -1,4 +1,4 @@
-from odoo import models
+from odoo import api, models
 
 
 class ResPartner(models.Model):
@@ -59,3 +59,19 @@ class ResPartner(models.Model):
         if len(companies) == 1 and companies._my2_is_polish():
             return companies
         return companies.browse()
+
+    @api.model
+    def _my2_add_polish_spoken_language(self):
+        """Give Polish to the sponsors of the Polish office registered in Polish.
+
+        A child's letter is translated into the spoken language that is the
+        language of the sponsor. It is set when a contact is created: those who
+        came before Polish was a letter language have none."""
+        polish = self.env.ref("advanced_translation.lang_compassion_polish")
+        contracts = self.env["recurring.contract"].search(
+            [("company_id", "in", self.env["res.company"]._my2_polish_companies().ids)]
+        )
+        sponsors = contracts.partner_id | contracts.correspondent_id
+        sponsors.filtered(
+            lambda p: p.lang == "pl_PL" and polish not in p.spoken_lang_ids
+        ).write({"spoken_lang_ids": [(4, polish.id)]})
