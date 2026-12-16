@@ -37,12 +37,13 @@ class PartnerCommunicationJob(models.Model):
         return jobs.with_env(self.env)
 
     def write(self, vals):
-        if not (vals.get("auto_send") or vals.get("need_call")):
+        if not {"auto_send", "need_call", "config_id"} & vals.keys():
             return super().write(vals)
         polish = self.filtered(lambda job: job.company_id._my2_is_polish())
         for job in polish:
+            config = job.config_id.browse(vals.get("config_id") or job.config_id.id)
             job_vals = dict(vals, need_call=False)
-            if job.config_id._my2_waits_for_staff(job.partner_id):
+            if config._my2_waits_for_staff(job.partner_id):
                 job_vals["auto_send"] = False
             super(PartnerCommunicationJob, job).write(job_vals)
         return super(PartnerCommunicationJob, self - polish).write(vals)

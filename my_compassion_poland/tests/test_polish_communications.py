@@ -106,6 +106,19 @@ class TestPolishCommunications(PolishOfficeCase):
         self.assertEqual(len(jobs), 2)
         for job in jobs:
             self.assertEqual(job.get_objects().company_id, job.company_id)
+        # Both leave by themselves.
+        queued = self.env["queue.job"].search(
+            [
+                ("model_name", "=", "partner.communication.job"),
+                ("method_name", "=", "send"),
+                (
+                    "identity_key",
+                    "like",
+                    f".send.{self.translated.id}+{polish.partner_id.id}",
+                ),
+            ]
+        )
+        self.assertEqual(len(queued), 2)
         # A pending communication takes the later ones of its office only.
         self._communicate(self.translated, polish)
         self.assertEqual(jobs[0].get_objects() | jobs[1].get_objects(), both)
@@ -182,6 +195,9 @@ class TestPolishCommunications(PolishOfficeCase):
         )
         job = self._communicate(reset, contract, contract.partner_id, auto_send=True)
         self.assertTrue(job.auto_send)
+        # Staff choose another rule: it waits again.
+        job.config_id = self.translated
+        self.assertFalse(job.auto_send)
 
     def test_english_text_as_translation_stops_the_rule(self):
         """What Odoo stores when someone empties the translation."""
@@ -234,20 +250,23 @@ class TestPolishCommunications(PolishOfficeCase):
                 for company in (self.polish_company, self.swiss_company)
             ]
         )
-        answered = []
-        with patch.object(
-            self.registry["mail.template"],
-            "send_mail",
-            lambda _self, res_id, **_kw: answered.append(res_id),
-        ):
+        answered = {}
+
+        def send_mail(template, res_id, email_values=None, **_kwargs):
+            answered[res_id] = (template.env.lang, email_values.get("reply_to"))
+
+        polish, swiss = requests
+        with patch.object(self.registry["mail.template"], "send_mail", send_mail):
             template.update_field_translations("body_html", {"pl_PL": False})
             requests.send_holiday_answer()
-            self.assertEqual(answered, requests[1].ids)
+            self.assertEqual(list(answered), swiss.ids)
             template.update_field_translations(
                 "body_html", {"pl_PL": "<p>Biuro zamknięte</p>"}
             )
-            requests[0].send_holiday_answer()
-            self.assertEqual(answered, [requests[1].id, requests[0].id])
+            polish.language = "en_US"
+            requests.send_holiday_answer()
+        self.assertEqual(answered[polish.id], ("pl_PL", self.polish_company.email))
+        self.assertEqual(answered[swiss.id], ("pl_PL", None))
 
     def test_communication_about_the_contact_comes_from_the_polish_office(self):
         """Created by staff or a job of the Swiss company."""
