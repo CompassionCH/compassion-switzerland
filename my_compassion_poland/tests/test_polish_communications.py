@@ -244,7 +244,9 @@ class TestPolishCommunications(PolishOfficeCase):
 
     def test_holiday_reply_of_the_polish_office(self):
         template = self.env.ref("crm_request.business_closed_email_template")
-        template.body_html = "<p>Office closed</p>"
+        template.write(
+            {"lang": "{{object.language}}", "body_html": "<p>Office closed</p>"}
+        )
         polish, swiss = self.env["crm.claim"].create(
             [
                 {
