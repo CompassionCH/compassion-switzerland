@@ -258,6 +258,64 @@ class TestParticipantAccess(GroupVisitJourneyCase):
         )
         self.assertEqual(values, {})
 
+    def test_a_visitor_cannot_replace_the_documents_of_someone_they_type(self):
+        """The public registration form matches a visitor to the contact of
+        the email they type: it must not replace that contact's passport nor
+        their photo (ecino's review)."""
+        photo = self._picture(100, 100)
+        victim = self.env["res.partner"].create(
+            {
+                "firstname": "Victim",
+                "lastname": f"T3572 {self.token}",
+                "email": f"t3572-victim-{self.token}@example.com",
+                "passport": base64.b64encode(PASSPORT),
+                "image_1920": photo,
+            }
+        )
+        self.authenticate(None, None)
+        response = self._post(
+            "/website/form/event.registration",
+            {
+                "event_id": self.event.id,
+                "partner_firstname": victim.firstname,
+                "partner_lastname": victim.lastname,
+                "partner_email": victim.email,
+            },
+            files={
+                "passport": ("passport.pdf", FORGED, "application/pdf"),
+                "profile_picture": (
+                    "photo.png",
+                    base64.b64decode(self._picture(1200, 800)),
+                    "image/png",
+                ),
+            },
+        )
+        self.assertIn("id", json.loads(response.text), response.text)
+        self.env.invalidate_all()
+        registration = self.env["event.registration"].search(
+            [("event_id", "=", self.event.id), ("partner_id", "=", victim.id)]
+        )
+        self.assertTrue(registration, "the visitor is matched to the contact")
+        self.assertEqual(base64.b64decode(victim.passport), PASSPORT)
+        self.assertEqual(victim.image_1920, photo)
+
+    def test_a_wrong_flight_type_is_a_form_error(self):
+        """The form script understands an error answer, not a 404."""
+        self.authenticate(self.owner_login, self.owner_login)
+        response = self._post(
+            "/my/events/form/flight",
+            {
+                "registration_id": self.registration.id,
+                "flight_type": "sideways",
+                "flight_number": "LX100",
+                "departure": "2027-03-01 08:00:00",
+                "arrival": "2027-03-01 18:00:00",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("flight_type", json.loads(response.text)["error_fields"])
+        self.assertFalse(self.registration.flight_ids)
+
     # === Reads ===
 
     def _set_documents(self):
