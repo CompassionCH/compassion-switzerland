@@ -299,6 +299,29 @@ class TestParticipantAccess(GroupVisitJourneyCase):
         self.assertEqual(base64.b64decode(victim.passport), PASSPORT)
         self.assertEqual(victim.image_1920, photo)
 
+    def test_a_picture_too_small_is_explained_and_saves_nothing(self):
+        """The check of the picture fails while saving: the participant gets
+        its message, and nothing else of the form is kept (greptile)."""
+        self.authenticate(self.owner_login, self.owner_login)
+        response = self._post(
+            "/my/events/form/registration_edit",
+            {"registration_id": self.registration.id, "comments": "My own comment"},
+            files={
+                "passport": ("passport.pdf", PASSPORT, "application/pdf"),
+                "profile_picture": (
+                    "photo.png",
+                    base64.b64decode(self._picture(100, 100)),
+                    "image/png",
+                ),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(json.loads(response.text).get("error"), response.text)
+        self.env.invalidate_all()
+        self.assertFalse(self._passport())
+        self.assertFalse(self._comments())
+        self.assertFalse(self.registration.profile_picture)
+
     def test_a_wrong_flight_type_is_a_form_error(self):
         """The form script understands an error answer, not a 404."""
         self.authenticate(self.owner_login, self.owner_login)
