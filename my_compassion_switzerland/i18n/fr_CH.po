@@ -110,7 +110,7 @@ msgstr ""
 "    Compassion Switzerland Website</p>\n"
 "</div>\n"
 "            </body>\n"
-"</html>\n"
+"</html>"
 
 #. module: my_compassion_switzerland
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.new_sponsorship_wizard_volunteering
@@ -805,7 +805,7 @@ msgid "New Sponsorship Wizard"
 msgstr "Assistant Nouveau Parrainage"
 
 #. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_new_sponsorship_thank_you_pending_payment
+#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_ch_pending_payment_notice
 msgid "No payment has been made yet."
 msgstr "Aucun paiement n’a encore été effectué."
 
@@ -1103,7 +1103,7 @@ msgstr ""
 "choisir une autre méthode de paiement."
 
 #. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_new_sponsorship_thank_you_pending_payment
+#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_ch_pending_payment_notice
 msgid ""
 "We will send you the direct debit authorisation to sign and\n"
 "                    return. Once your bank has it, the monthly amount is\n"
@@ -1114,7 +1114,7 @@ msgstr ""
 "automatiquement."
 
 #. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_new_sponsorship_thank_you_pending_payment
+#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_ch_pending_payment_notice
 msgid ""
 "We will send you the payment details for the method you\n"
 "                    chose. Your sponsorship starts as soon as we receive the\n"
@@ -1124,7 +1124,7 @@ msgstr ""
 "choisie. Votre parrainage commence dès réception du premier paiement."
 
 #. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_new_sponsorship_thank_you_pending_payment
+#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_ch_pending_payment_notice
 msgid ""
 "We will send you the payment details so you can set up the\n"
 "                    standing order with your bank. Your sponsorship starts as\n"
@@ -1200,7 +1200,7 @@ msgstr ""
 "connexion E-Bill avec Compassion."
 
 #. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_new_sponsorship_thank_you_pending_payment
+#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.my2_ch_pending_payment_notice
 msgid ""
 "Your E-Bill connection with Compassion is set up. Your first\n"
 "                    invoice will arrive in your bank's E-Bill inbox, where you\n"
@@ -1244,3 +1244,74 @@ msgstr "santé TG"
 #: code:addons/my_compassion_switzerland/controllers/my_account.py:0
 msgid "tax_receipt"
 msgstr "tax_receipt"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.retry_content
+msgid "A technical error occurred. Please try the process again."
+msgstr "Une erreur technique s’est produite. Veuillez recommencer."
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.validate_template_content
+msgid "Confirm"
+msgstr "Confirmer"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.subscribe_template_content
+msgid "Email Address:"
+msgstr "Adresse e-mail:"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.validate_template_content
+msgid "Enter your validation code"
+msgstr "Saisissez votre code de validation"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.subscribe_template_content
+msgid "Request validation code"
+msgstr "Demander un code de validation"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.validate_template_content
+msgid "Resend code"
+msgstr "Renvoyer le code"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.retry_content
+msgid "Retry"
+msgstr "Réessayer"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.subscribe_template_content
+msgid "Subscribe to E-Bill"
+msgstr "S’abonner à eBill"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.success_template_content
+msgid "Thank you!"
+msgstr "Merci!"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.retry_content
+msgid "Unfortunately, something went wrong."
+msgstr "Malheureusement, une erreur s’est produite."
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.validate_template_content
+msgid "Validation code:"
+msgstr "Code de validation:"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.validate_template_content
+msgid "We have sent a validation code to"
+msgstr "Nous avons envoyé un code de validation à"
+
+#. module: my_compassion_switzerland
+#: model_terms:ir.ui.view,arch_db:ebill_postfinance_recipient_subscription.success_template_content
+msgid "You have successfully subscribed to E-Bill."
+msgstr "Votre abonnement à eBill est activé."
+
+#. module: my_compassion_switzerland
+#. odoo-javascript
+#: code:addons/my_compassion_switzerland/static/src/js/my2_new_sponsorship_wizard_volunteering.js:0
+msgid "Thank you! Your request has been sent to us."
+msgstr "Merci ! Nous avons bien reçu votre demande."

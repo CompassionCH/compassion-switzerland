@@ -2,4 +2,5 @@
 
 from . import base_automation
 from . import ir_actions_server
+from . import ir_cron
 from . import server_action_monitor

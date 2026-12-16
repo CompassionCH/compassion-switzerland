@@ -72,6 +72,22 @@ class TestServerActionMonitor(TransactionCase):
         self.env.cr.postcommit.run()
         self.assertEqual(self._logs(cron.ir_actions_server_id).usage, "ir_cron")
 
+    def test_open_monitor_logs_of_cron(self):
+        cron = self.env["ir.cron"].create(
+            {
+                "name": "Monitored cron",
+                "model_id": self.env.ref("base.model_res_partner").id,
+                "state": "code",
+                "code": "1",
+            }
+        )
+        action = cron.action_open_monitor_logs()
+        self.assertEqual(action["res_model"], "server.action.monitor")
+        self.assertEqual(
+            action["domain"],
+            [("server_action_id", "in", cron.ir_actions_server_id.ids)],
+        )
+
     def test_autovacuum(self):
         self.action.run()
         self.env.cr.postcommit.run()
