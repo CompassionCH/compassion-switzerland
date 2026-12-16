@@ -115,3 +115,14 @@ msgstr "Zadanie komunikacji"
 #: model:ir.model,name:my_compassion_poland.model_res_users
 msgid "User"
 msgstr "Użytkownik"
+
+#. module: my_compassion_poland
+#. odoo-python
+#: code:addons/my_compassion_poland/models/partner_communication_job.py:0
+msgid ""
+"This communication has no Polish text, so it cannot be sent to a contact of "
+"the Polish office. Translate its template into Polish, or cancel it."
+msgstr ""
+"Ta wiadomość nie ma tekstu w języku polskim, więc nie można jej wysłać do "
+"kontaktu polskiego biura. Przetłumacz jej szablon na język polski albo ją "
+"anuluj."

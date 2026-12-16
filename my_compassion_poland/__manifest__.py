@@ -16,9 +16,11 @@
     "license": "AGPL-3",
     "website": "https://github.com/CompassionCH/compassion-switzerland",
     "depends": [
+        "crm_request",
         "my_compassion",
         "partner_communication_switzerland",
         "report_compassion",
+        "sbc_compassion",
     ],
     "data": [
         "data/portal_invitation.xml",

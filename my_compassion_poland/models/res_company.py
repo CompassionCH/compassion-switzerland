@@ -1,8 +1,12 @@
-from odoo import models
+from odoo import api, models
 
 
 class ResCompany(models.Model):
     _inherit = "res.company"
+
+    @api.model
+    def _my2_polish_companies(self):
+        return self.search([("partner_id.country_id.code", "=", "PL")])
 
     def _my2_is_polish(self):
         return self.country_id.code == "PL"

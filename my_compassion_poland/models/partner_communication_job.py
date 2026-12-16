@@ -1,83 +1,147 @@
 import logging
 
-from odoo import api, models
+from odoo import _, api, models
+from odoo.exceptions import UserError
 
 _logger = logging.getLogger(__name__)
 
 
 class PartnerCommunicationJob(models.Model):
+    """The Polish office sends only the communications that have a Polish text:
+    the other rules of the database are written for another office."""
+
     _inherit = "partner.communication.job"
 
     @api.model_create_multi
     def create(self, vals_list):
-        """The Polish office sends only the communications that have a Polish
-        text: the other rules of the database are written for another office.
-
-        A contact of the Polish office who is not registered in Polish would get
-        the text of another office: staff send it. An email that answers what the
-        contact just did, such as a password reset, asks for its sending and
-        leaves at once."""
-        kept = []
+        polish_companies = self.env["res.company"].sudo()._my2_polish_companies()
+        if not polish_companies:
+            return super().create(vals_list)
+        polish_vals, other_vals = [], []
         for vals in vals_list:
-            config = self.env["partner.communication.config"].browse(
-                vals.get("config_id")
+            polish, other = self._my2_split_by_office(vals)
+            if other:
+                other_vals.append(other)
+            if polish and self._my2_prepare_polish_vals(polish):
+                polish_vals.append(polish)
+        # A pending communication only takes the objects of its own office.
+        same_job = self.env.context.get("same_job_search", [])
+        jobs = self.browse()
+        for office_vals, operator in ((other_vals, "not in"), (polish_vals, "in")):
+            if office_vals:
+                office = [("company_id", operator, polish_companies.ids)]
+                jobs |= super(
+                    PartnerCommunicationJob,
+                    self.with_context(same_job_search=same_job + office),
+                ).create(office_vals)
+        return jobs.with_env(self.env)
+
+    def write(self, vals):
+        if not (vals.get("auto_send") or vals.get("need_call")):
+            return super().write(vals)
+        polish = self.filtered(lambda job: job.company_id._my2_is_polish())
+        for job in polish:
+            job_vals = dict(vals, need_call=False)
+            if job.config_id._my2_waits_for_staff(job.partner_id):
+                job_vals["auto_send"] = False
+            super(PartnerCommunicationJob, job).write(job_vals)
+        return super(PartnerCommunicationJob, self - polish).write(vals)
+
+    def send(self):
+        refused = self.filtered(
+            lambda job: job.state == "pending"
+            and not job.config_id._my2_has_polish_text()
+            and job._my2_split_by_office(
+                {
+                    "partner_id": job.partner_id.id,
+                    "config_id": job.config_id.id,
+                    "object_ids": job.object_ids,
+                }
+            )[0]
+        )
+        if refused and refused == self:
+            raise UserError(
+                _(
+                    "This communication has no Polish text, so it cannot be sent to a"
+                    " contact of the Polish office. Translate its template into"
+                    " Polish, or cancel it."
+                )
             )
-            partner = self.env["res.partner"].browse(vals.get("partner_id"))
-            if self._my2_is_for_polish_office(partner, config, vals.get("object_ids")):
-                if not config._my2_has_polish_text():
-                    _logger.info(
-                        "Communication rule %s has no Polish text: nothing is created"
-                        " for partner %s of the Polish office.",
-                        config.id,
-                        partner.id,
-                    )
-                    continue
-                if (
-                    config.email_template_id
-                    and partner.lang != "pl_PL"
-                    and "auto_send" not in vals
-                    and "default_auto_send" not in self.env.context
-                ):
-                    vals = {**vals, "auto_send": False}
-                # The calls are for the staff of the other office.
-                vals = {**vals, "need_call": False}
-            kept.append(vals)
-        if not kept:
-            return self.browse()
-        return super().create(kept)
+        if refused:
+            _logger.warning("Not sent, without a Polish text: %s", refused.ids)
+        return super(PartnerCommunicationJob, self - refused).send()
 
     @api.model
-    def _my2_is_for_polish_office(self, partner, config, object_ids):
-        """Whether the Polish office is in charge of a communication: from the
-        company of the records it is about, else from the ties of the contact."""
+    def _my2_split_by_office(self, vals):
+        """Split the values of a communication between the Polish office and the
+        others: from the company of the records it is about, else from the ties of
+        the contact.
+
+        :return: (values for the Polish office or None, values for the others or
+            None)
+        """
+        config = self.env["partner.communication.config"].browse(vals.get("config_id"))
+        partner = self.env["res.partner"].browse(vals.get("partner_id"))
+        object_ids = vals.get("object_ids") or []
         if isinstance(object_ids, str):
             object_ids = [int(i) for i in object_ids.split(",") if i.strip()]
         elif isinstance(object_ids, int):
             object_ids = [object_ids]
+        polish_ids, other_ids = [], []
         model = config.sudo().model_id.model
-        if object_ids and model in self.env and model != "res.partner":
-            records = self.env[model].sudo().browse(object_ids).exists()
-            if model == "correspondence":
-                records = records.sponsorship_id
-            if "company_id" in records._fields and records.company_id:
-                return all(c._my2_is_polish() for c in records.company_id)
-        return bool(partner and partner._my2_polish_office())
+        if model in self.env and model not in ("res.partner", "res.users"):
+            for record in self.env[model].sudo().browse(object_ids).exists():
+                owner = record.sponsorship_id if model == "correspondence" else record
+                if "company_id" in owner._fields and owner.company_id:
+                    is_polish = owner.company_id._my2_is_polish()
+                    (polish_ids if is_polish else other_ids).append(record.id)
+        if polish_ids and other_ids:
+            return {**vals, "object_ids": polish_ids}, {**vals, "object_ids": other_ids}
+        if polish_ids or (not other_ids and partner and partner._my2_polish_office()):
+            return dict(vals), None
+        return None, dict(vals)
+
+    @api.model
+    def _my2_prepare_polish_vals(self, vals):
+        """Adapt the values of a communication of the Polish office.
+        :return: False when the office does not send it
+        """
+        config = self.env["partner.communication.config"].browse(vals.get("config_id"))
+        partner = self.env["res.partner"].browse(vals.get("partner_id"))
+        if not config._my2_has_polish_text():
+            _logger.info(
+                "Communication rule %s has no Polish text: nothing is created for"
+                " partner %s of the Polish office.",
+                config.id,
+                partner.id,
+            )
+            return False
+        # The calls are for the staff of the other office.
+        vals["need_call"] = False
+        if config._my2_waits_for_staff(partner):
+            vals["auto_send"] = False
+        return True
 
     def _compute_company(self):
         """A communication about the contact, such as a password reset, belongs
         to the Polish office when it is their only one, whoever creates it."""
         res = super()._compute_company()
+        if not self.env["res.company"].sudo()._my2_polish_companies():
+            return res
         for job in self:
-            if not job.company_id._my2_is_polish() and not job.partner_id.company_id:
-                records = job.sudo().get_objects() if job.object_ids else None
-                if (
-                    not records
-                    or "company_id" not in records._fields
-                    or (records._name == "res.partner")
-                ):
-                    job.company_id = job.partner_id._my2_polish_office() or (
-                        job.company_id
-                    )
+            # The company of the records or of the contact is already right.
+            if job.partner_id.company_id or job.company_id._my2_is_polish():
+                continue
+            polish, _other = self._my2_split_by_office(
+                {
+                    "partner_id": job.partner_id.id,
+                    "config_id": job.config_id.id,
+                    "object_ids": job.object_ids,
+                }
+            )
+            office = polish and job.partner_id._my2_polish_office()
+            if office:
+                job.company_id = office
         return res
 
     def _compute_content(self):

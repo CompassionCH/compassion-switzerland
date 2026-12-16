@@ -23,37 +23,39 @@ class ResPartner(models.Model):
 
     def _my2_polish_office(self):
         """The Polish company when it is the only office of the contact: the one
-        of their sponsorships, else of their invoices, else of their account."""
+        of all their sponsorships, invoices and bank donations, or of their
+        account when they have none."""
         self.ensure_one()
-        partner = self.sudo()
-        companies = (
+        contracts = (
             self.env["recurring.contract"]
             .sudo()
-            .search(
+            ._read_group(
                 [
                     ("state", "!=", "cancelled"),
                     "|",
-                    ("partner_id", "=", partner.id),
-                    ("correspondent_id", "=", partner.id),
-                ]
+                    ("partner_id", "=", self.id),
+                    ("correspondent_id", "=", self.id),
+                ],
+                ["company_id"],
             )
-            .company_id
         )
-        if not companies:
-            groups = (
-                self.env["account.move"]
-                .sudo()
-                ._read_group(
-                    [
-                        ("partner_id", "=", partner.id),
-                        ("move_type", "=", "out_invoice"),
-                        ("state", "=", "posted"),
-                    ],
-                    ["company_id"],
-                )
+        # A bank donation without invoice is a journal entry.
+        moves = (
+            self.env["account.move"]
+            .sudo()
+            ._read_group(
+                [
+                    ("partner_id", "=", self.id),
+                    ("move_type", "in", ("out_invoice", "entry")),
+                    ("state", "=", "posted"),
+                ],
+                ["company_id"],
             )
-            companies = companies.union(*(company for (company,) in groups))
-        companies = companies or partner.user_ids.company_id
+        )
+        companies = self.env["res.company"].union(
+            *(company for (company,) in contracts + moves)
+        )
+        companies = companies or self.sudo().user_ids.company_id
         if len(companies) == 1 and companies._my2_is_polish():
             return companies
         return companies.browse()

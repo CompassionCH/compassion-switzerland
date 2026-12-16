@@ -1,5 +1,7 @@
 from . import (
     correspondence,
+    crm_claim,
+    mail_template,
     partner_communication_config,
     partner_communication_job,
     portal_wizard_user,

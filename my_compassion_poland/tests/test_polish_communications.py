@@ -1,3 +1,7 @@
+from unittest.mock import patch
+
+from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 
 from .common import POLISH_URL, SWISS_URL, PolishOfficeCase
@@ -78,16 +82,84 @@ class TestPolishCommunications(PolishOfficeCase):
         )
         self.assertEqual(jobs.partner_id, swiss.partner_id)
 
-    def test_sponsor_of_both_offices_gets_the_rules_of_each(self):
-        """Their Swiss sponsorship keeps the Swiss communications."""
+    def _sponsor_of_both_offices(self):
         polish = self._signup(self.polish_company)
         swiss = self._signup(self.swiss_company)
-        swiss.partner_id = swiss.group_id.partner_id = polish.partner_id
+        swiss.group_id.partner_id = polish.partner_id
+        swiss.partner_id = polish.partner_id
+        return polish, swiss
+
+    def test_sponsor_of_both_offices_gets_the_rules_of_each(self):
+        polish, swiss = self._sponsor_of_both_offices()
         self.assertFalse(self._communicate(self.swiss_only, polish))
         self.assertTrue(self._communicate(self.swiss_only, swiss))
         self.assertTrue(
             self._communicate(self.swiss_donor_rule, polish, polish.partner_id)
         )
+
+    def test_one_communication_never_mixes_the_offices(self):
+        polish, swiss = self._sponsor_of_both_offices()
+        both = polish | swiss
+        job = self._communicate(self.swiss_only, polish, both)
+        self.assertEqual(job.get_objects(), swiss)
+        jobs = self._communicate(self.translated, polish, both)
+        self.assertEqual(len(jobs), 2)
+        for job in jobs:
+            self.assertEqual(job.get_objects().company_id, job.company_id)
+        # A pending communication takes the later ones of its office only.
+        self._communicate(self.translated, polish)
+        self.assertEqual(jobs[0].get_objects() | jobs[1].get_objects(), both)
+        self.assertEqual(len(jobs[0].get_objects() & jobs[1].get_objects()), 0)
+
+    def test_polish_sponsor_who_gives_to_the_swiss_office(self):
+        contract = self._signup(self.polish_company)
+        self._bank_donation(contract.partner_id, self.swiss_company)
+        self.assertTrue(
+            self._communicate(self.swiss_donor_rule, contract, contract.partner_id)
+        )
+
+    def _bank_donation(self, partner, company):
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", company.id)], limit=1
+        )
+        line = self.env["account.bank.statement.line"].create(
+            {
+                "journal_id": journal.id,
+                "date": fields.Date.today(),
+                "payment_ref": "donation",
+                "partner_id": partner.id,
+                "amount": 50,
+            }
+        )
+        self.assertEqual(line.move_id.state, "posted")
+
+    def test_donor_known_by_a_bank_transfer_only(self):
+        for company, expected in ((self.polish_company, 0), (self.swiss_company, 1)):
+            partner = self.env["res.partner"].create({"name": company.name})
+            self._bank_donation(partner, company)
+            job = self.env["partner.communication.job"].create(
+                {"config_id": self.swiss_donor_rule.id, "partner_id": partner.id}
+            )
+            self.assertEqual(len(job), expected)
+
+    def test_pending_communication_without_polish_text_is_not_sent(self):
+        """Created before the text was removed, or before this module."""
+        polish = self._communicate(self.translated, self._signup(self.polish_company))
+        swiss = self._communicate(
+            self.translated, self._signup(self.swiss_company, lang="en_US")
+        )
+        self.translated.email_template_id.update_field_translations(
+            "body_html", {"pl_PL": False}
+        )
+        with self.assertRaises(UserError):
+            polish.send()
+        with self.assertLogs(
+            "odoo.addons.my_compassion_poland.models.partner_communication_job",
+            "WARNING",
+        ):
+            (polish | swiss).send()
+        self.assertEqual(polish.state, "pending")
+        self.assertNotEqual(swiss.state, "pending")
 
     def test_staff_send_to_a_polish_sponsor_registered_in_english(self):
         contract = self._signup(self.polish_company, lang="en_US")
@@ -95,11 +167,87 @@ class TestPolishCommunications(PolishOfficeCase):
         self.assertEqual(job.state, "pending")
         self.assertFalse(job.auto_send)
 
-    def test_answer_to_the_sponsor_leaves_at_once(self):
-        """A password reset does not wait for staff, whatever the language."""
+    def test_automatic_sending_asked_by_the_caller(self):
+        """Letters and thank-yous ask for their sending, at creation or later:
+        only the emails of the account leave in another language."""
         contract = self._signup(self.polish_company, lang="en_US")
         job = self._communicate(self.translated, contract, auto_send=True)
+        self.assertFalse(job.auto_send)
+        job.write({"auto_send": True, "need_call": "before_sending"})
+        self.assertFalse(job.auto_send)
+        self.assertFalse(job.need_call)
+        reset = self.env.ref("partner_communication_switzerland.reset_password_email")
+        reset.email_template_id.update_field_translations(
+            "body_html", {"pl_PL": "<p>Hasło</p>"}
+        )
+        job = self._communicate(reset, contract, contract.partner_id, auto_send=True)
         self.assertTrue(job.auto_send)
+
+    def test_english_text_as_translation_stops_the_rule(self):
+        """What Odoo stores when someone empties the translation."""
+        template = self.translated.email_template_id
+        template.with_context(lang="pl_PL").body_html = template.with_context(
+            lang="en_US"
+        ).body_html
+        contract = self._signup(self.polish_company)
+        self.assertFalse(self._communicate(self.translated, contract))
+
+    def test_staff_write_their_own_text(self):
+        contract = self._signup(self.polish_company)
+        default = self.env.ref("partner_communication.default_communication")
+        job = self._communicate(
+            default, contract, contract.partner_id, body_html="<p>Dzień dobry</p>"
+        )
+        self.assertEqual(len(job), 1)
+        self.assertFalse(job.auto_send)
+
+    def test_printed_letter_has_the_polish_signature(self):
+        report = self.env.ref("report_compassion.report_partner_communication")
+        for company, expected in (
+            (self.polish_company, True),
+            (self.swiss_company, False),
+        ):
+            job = self._communicate(self.translated, self._signup(company))
+            html = report._render_qweb_html(report, job.ids)[0].decode()
+            self.assertEqual("Zespół Compassion Polska" in html, expected)
+
+    def test_account_created_by_staff_comes_with_the_polish_invitation(self):
+        contract = self._signup(self.polish_company)
+        self.env.user.email = "staff@example.com"
+        wizard = self.env["portal.wizard"].create(
+            {
+                "partner_ids": [(6, 0, contract.partner_id.ids)],
+                "invitation_config_id": self.swiss_donor_rule.id,
+            }
+        )
+        wizard.user_ids.action_grant_access()
+        wizard.user_ids.create_uid_communication()
+        invitation = wizard.user_ids.uid_communication_id
+        self.assertEqual(invitation.company_id, self.polish_company)
+        self.assertIn(f"{POLISH_URL}/web/signup?", invitation.body_html)
+
+    def test_holiday_reply_of_the_polish_office(self):
+        template = self.env.ref("crm_request.business_closed_email_template")
+        requests = self.env["crm.claim"].create(
+            [
+                {"name": company.name, "company_id": company.id, "language": "pl_PL"}
+                for company in (self.polish_company, self.swiss_company)
+            ]
+        )
+        answered = []
+        with patch.object(
+            self.registry["mail.template"],
+            "send_mail",
+            lambda _self, res_id, **_kw: answered.append(res_id),
+        ):
+            template.update_field_translations("body_html", {"pl_PL": False})
+            requests.send_holiday_answer()
+            self.assertEqual(answered, requests[1].ids)
+            template.update_field_translations(
+                "body_html", {"pl_PL": "<p>Biuro zamknięte</p>"}
+            )
+            requests[0].send_holiday_answer()
+            self.assertEqual(answered, [requests[1].id, requests[0].id])
 
     def test_communication_about_the_contact_comes_from_the_polish_office(self):
         """Created by staff or a job of the Swiss company."""

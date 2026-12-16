@@ -20,4 +20,19 @@
       </t>
     </p>
   </template>
+  <!-- The printed communications render the signature by themselves. -->
+  <template
+    id="partner_communication"
+    inherit_id="report_compassion.partner_communication"
+  >
+    <xpath expr="//t[@t-set='signature_letter']" position="after">
+      <t t-if="o.company_id._my2_is_polish()">
+        <t t-set="show_signature" t-value="False" />
+        <t
+          t-set="signature_letter"
+          t-value="user.with_context(my2_signature_company=o.company_id.id).signature_letter"
+        />
+      </t>
+    </xpath>
+  </template>
 </odoo>
