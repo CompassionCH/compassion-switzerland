@@ -17,7 +17,8 @@ class CrmClaim(models.Model):
                     values.update(
                         email_from=company.email_formatted, reply_to=company.email
                     )
-                template.with_context(lang="pl_PL").send_mail(
+                # The template is in the language of the request otherwise.
+                template.with_context(template_preview_lang="pl_PL").send_mail(
                     request.id, force_send=True, email_values=values
                 )
         return super(CrmClaim, self - polish).send_holiday_answer()

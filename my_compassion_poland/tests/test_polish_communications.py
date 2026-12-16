@@ -244,29 +244,38 @@ class TestPolishCommunications(PolishOfficeCase):
 
     def test_holiday_reply_of_the_polish_office(self):
         template = self.env.ref("crm_request.business_closed_email_template")
-        requests = self.env["crm.claim"].create(
+        template.body_html = "<p>Office closed</p>"
+        polish, swiss = self.env["crm.claim"].create(
             [
-                {"name": company.name, "company_id": company.id, "language": "pl_PL"}
+                {
+                    "name": company.name,
+                    "company_id": company.id,
+                    "language": "en_US",
+                    "email_from": "someone@example.com",
+                }
                 for company in (self.polish_company, self.swiss_company)
             ]
         )
-        answered = {}
 
-        def send_mail(template, res_id, email_values=None, **_kwargs):
-            answered[res_id] = (template.env.lang, email_values.get("reply_to"))
+        def replies(request):
+            return self.env["mail.mail"].search(
+                [("model", "=", "crm.claim"), ("res_id", "=", request.id)]
+            )
 
-        polish, swiss = requests
-        with patch.object(self.registry["mail.template"], "send_mail", send_mail):
+        with patch.object(self.registry["mail.mail"], "send"):
             template.update_field_translations("body_html", {"pl_PL": False})
-            requests.send_holiday_answer()
-            self.assertEqual(list(answered), swiss.ids)
+            (polish | swiss).send_holiday_answer()
+            self.assertFalse(replies(polish))
+            self.assertIn("Office closed", replies(swiss).body_html)
             template.update_field_translations(
                 "body_html", {"pl_PL": "<p>Biuro zamknięte</p>"}
             )
-            polish.language = "en_US"
-            requests.send_holiday_answer()
-        self.assertEqual(answered[polish.id], ("pl_PL", self.polish_company.email))
-        self.assertEqual(answered[swiss.id], ("pl_PL", None))
+            polish.send_holiday_answer()
+        reply = replies(polish)
+        self.assertIn("Biuro zamknięte", reply.body_html)
+        self.assertNotIn("Office closed", reply.body_html)
+        self.assertEqual(reply.reply_to, self.polish_company.email)
+        self.assertEqual(reply.email_from, self.polish_company.email_formatted)
 
     def test_communication_about_the_contact_comes_from_the_polish_office(self):
         """Created by staff or a job of the Swiss company."""
