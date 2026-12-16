@@ -1,0 +1,87 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* my_compassion_poland
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 10:52+0000\n"
+"PO-Revision-Date: 2026-12-16 10:52+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: pl_PL\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#. module: my_compassion_poland
+#: model:mail.template,body_html:my_compassion_poland.mail_portal_invitation
+msgid ""
+"<div>\n"
+"          <p>\n"
+"            <t t-out=\"object.partner_id.salutation\"/>\n"
+"          </p>\n"
+"          <p>Thank you for supporting a child with Compassion Polska!</p>\n"
+"          <p>Create your MyCompassion account to write to your child, follow their story and see your payments.</p>\n"
+"          <div style=\"margin:20px auto; text-align:center;\">\n"
+"            <a t-att-href=\"object.partner_id.with_company(object.company_id)._get_signup_url()\" style=\"padding:12px 18px; font-size:14px; line-height:18px; color:#FFFFFF; text-decoration:none; display:inline-block; background-color:#0054A6; border:1px solid #0054A6; border-radius:3px\">Create my account</a>\n"
+"          </div>\n"
+"          <p>If you did not expect this message, you can ignore it.</p>\n"
+"          <p>Kind regards,</p>\n"
+"          <p>\n"
+"            <b>The Compassion Polska team</b>\n"
+"            <br/>\n"
+"            <t t-out=\"object.company_id.phone or ''\"/>\n"
+"            <br/>\n"
+"            <t t-out=\"object.company_id.email or ''\"/>\n"
+"          </p>\n"
+"        </div>\n"
+"      "
+msgstr ""
+"<div>\n"
+"          <p>\n"
+"            <t t-out=\"object.partner_id.salutation\"/>\n"
+"          </p>\n"
+"          <p>Dziękujemy, że wspierasz dziecko razem z Compassion Polska!</p>\n"
+"          <p>Utwórz swoje konto w MyCompassion, aby pisać do Twojego dziecka, poznawać jego historię i przeglądać swoje wpłaty.</p>\n"
+"          <div style=\"margin:20px auto; text-align:center;\">\n"
+"            <a t-att-href=\"object.partner_id.with_company(object.company_id)._get_signup_url()\" style=\"padding:12px 18px; font-size:14px; line-height:18px; color:#FFFFFF; text-decoration:none; display:inline-block; background-color:#0054A6; border:1px solid #0054A6; border-radius:3px\">Utwórz konto</a>\n"
+"          </div>\n"
+"          <p>Jeśli nie spodziewasz się tej wiadomości, możesz ją zignorować.</p>\n"
+"          <p>Z serdecznymi pozdrowieniami</p>\n"
+"          <p>\n"
+"            <b>Zespół Compassion Polska</b>\n"
+"            <br/>\n"
+"            <t t-out=\"object.company_id.phone or ''\"/>\n"
+"            <br/>\n"
+"            <t t-out=\"object.company_id.email or ''\"/>\n"
+"          </p>\n"
+"        </div>\n"
+"      "
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_res_company
+msgid "Companies"
+msgstr "Firmy"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_res_partner
+msgid "Contact"
+msgstr "Kontakt"
+
+#. module: my_compassion_poland
+#: model:mail.template,subject:my_compassion_poland.mail_portal_invitation
+msgid "Create your MyCompassion account"
+msgstr "Utwórz konto w MyCompassion"
+
+#. module: my_compassion_poland
+#: model:mail.template,name:my_compassion_poland.mail_portal_invitation
+msgid "MyCompassion Poland: account invitation"
+msgstr "MyCompassion Polska: zaproszenie do utworzenia konta"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_recurring_contract
+msgid "Recurring contract"
+msgstr "Umowa cykliczna"
