@@ -10,7 +10,7 @@ class ResCompany(models.Model):
     def _my2_polish_website(self):
         """The MyCompassion website of a Polish company, else no website."""
         website = self.env["website"].sudo()
-        if not self._my2_is_polish():
+        if not self or not self._my2_is_polish():
             return website
         return website.search(
             [

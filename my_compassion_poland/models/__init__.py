@@ -1,3 +1,6 @@
-from . import recurring_contract
-from . import res_company
-from . import res_partner
+from . import (
+    portal_wizard_user,
+    recurring_contract,
+    res_company,
+    res_partner,
+)

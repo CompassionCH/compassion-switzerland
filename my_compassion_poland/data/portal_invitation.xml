@@ -24,11 +24,11 @@
         <p>Create your MyCompassion account to write to your child, follow their story and see your payments.</p>
         <div style="margin:20px auto; text-align:center;">
           <a
-            t-att-href="object.partner_id.with_company(object.company_id)._get_signup_url()"
+            t-att-href="object.partner_id.with_context(my2_invitation_company=object.company_id.id)._get_signup_url()"
             style="padding:12px 18px; font-size:14px; line-height:18px; color:#FFFFFF; text-decoration:none; display:inline-block; background-color:#0054A6; border:1px solid #0054A6; border-radius:3px"
           >Create my account</a>
         </div>
-        <p>If you did not expect this message, you can ignore it.</p>
+        <p>The button works for a few days. If it no longer works, write to us and we will send you a new one. If you did not expect this message, you can ignore it.</p>
         <p>Kind regards,</p>
         <p>
           <b>The Compassion Polska team</b>

@@ -33,6 +33,8 @@ own behaviour.
 - The account links sent to Polish sponsors (invitation, activation,
   password reset) lead to the MyCompassion website of the Polish
   company.
+- An account that staff create for a Polish sponsor belongs to the
+  Polish company, so that it shows the sponsorship.
 
 **Table of contents**
 
