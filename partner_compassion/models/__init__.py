@@ -20,4 +20,5 @@ from . import (
     product,
     res_users,
     res_partner_category,
+    utm_mixin,
 )

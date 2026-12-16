@@ -25,11 +25,12 @@ class MailTrackingEvent(models.Model):
             self._invalid_email(tracking_email)
             to_write = {"invalid_mail": partner.email, "email": False}
 
-            staff_ids = (
-                self.env["res.config.settings"]
+            param = (
+                self.env["ir.config_parameter"]
                 .sudo()
-                .get_param("invalid_mail_notify_ids")
+                .get_param("partner_communication_switzerland.invalid_mail_notify_ids")
             )
+            staff_ids = [int(i) for i in (param or "").split(",") if i]
             del to_write["email"]
             subject = _(
                 "Email invalid! An error occurred: " + metadata.get("error_type", "")

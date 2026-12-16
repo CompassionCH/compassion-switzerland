@@ -19,13 +19,13 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.pdf import PdfReader, PdfWriter
 
 _logger = logging.getLogger(__name__)
 
-try:
-    from pypdf import PdfReader, PdfWriter
-except ImportError:
-    _logger.warning("Please install pypdf to download the photos of biennials")
+
+# Characters of the transfer title in the ZBP QR code
+ZBP_TITLE_SIZE = 32
 
 
 class PartnerCommunication(models.Model):
@@ -56,6 +56,7 @@ class PartnerCommunication(models.Model):
                     country = child.field_office_id.country_id
             job.child_country_id = country
 
+    @api.depends("config_id")
     def _compute_is_biennial(self):
         biennial = self.env.ref("partner_communication_compassion.biennial")
         for job in self:
@@ -294,6 +295,19 @@ class PartnerCommunication(models.Model):
             attachments = sponsorships.get_bvr_gift_attachment(family, background)
         return attachments
 
+    @api.model
+    def _get_yearly_gift_products(self):
+        """
+        Products of the 3 gift slips attached to the yearly communications:
+        birthday, family and project (center) gifts, in that order.
+        """
+        gift_types = (
+            self.env.ref("sponsorship_compassion.gift_type_birthday")
+            + self.env.ref("sponsorship_compassion.gift_type_family")
+            + self.env.ref("sponsorship_compassion.gift_type_project")
+        )
+        return gift_types.mapped("product_id.product_variant_id")
+
     def get_all_gift_bvr(self):
         """
         attach all 3 gifts slip with background for sending by e-mail
@@ -303,11 +317,7 @@ class PartnerCommunication(models.Model):
         attachments = dict()
         background = self.send_mode and "physical" not in self.send_mode
         sponsorships = self.get_objects()
-        all_gifts = (
-            self.env["sponsorship.gift.type"]
-            .search([], limit=3, order="id asc")
-            .mapped("product_id.product_variant_id")
-        )
+        all_gifts = self._get_yearly_gift_products()
         gifts_to = sponsorships[0].gift_partner_id
         if sponsorships and gifts_to == self.partner_id:
             attachments = sponsorships.filtered(
@@ -336,12 +346,37 @@ class PartnerCommunication(models.Model):
     def get_reminder_bvr(self):
         """
         Attach sponsorship due payment slip with background for sending by
-        e-mail.
+        e-mail. Polish sponsors pay by a standing order set up in their bank:
+        they get its details instead of a Swiss slip. The standing order pays
+        the whole group under its reference, so its details count every
+        active or waiting contract of the group, not only the reminded ones.
         :return: dict {attachment_name: [report_name, pdf_data]}
         """
         self.ensure_one()
         sponsorships = self.get_objects()
+        pl_sponsorships = sponsorships.filtered(
+            lambda s: s.company_id.country_id.code == "PL"
+        )
+        group_contracts = self.env["recurring.contract"].search(
+            [
+                ("group_id", "in", pl_sponsorships.mapped("group_id").ids),
+                ("state", "in", ["active", "waiting"]),
+            ]
+        )
+        attachments = self._get_standing_order_pl_attachments(
+            pl_sponsorships | group_contracts
+        )
+        sponsorships -= pl_sponsorships
+        if sponsorships:
+            attachments.update(self._get_reminder_swiss_slip(sponsorships))
+        return attachments
 
+    def _get_reminder_swiss_slip(self, sponsorships):
+        """Swiss payment slip (or LSV / Direct Debit form) of a reminder.
+
+        :param sponsorships: recurring.contract not of the Polish company
+        :return: dict {attachment_name: [report_name, pdf_data]}
+        """
         payment_mode = sponsorships.with_context(lang="en_US").mapped(
             "payment_mode_id.name"
         )[0]
@@ -449,12 +484,7 @@ class PartnerCommunication(models.Model):
             if sponsorship.mapped(sponsorship.send_gifts_to) == self.partner_id:
                 pays_gift += sponsorship
         if pays_gift:
-            all_gifts = (
-                self.env["sponsorship.gift.type"]
-                .search([], limit=3, order="id asc")
-                .mapped("product_id.product_variant_id")
-            )
-            product_ids = all_gifts.ids
+            product_ids = self._get_yearly_gift_products().ids
             report_name = "report_compassion.2bvr_gift_sponsorship"
             data = {"doc_ids": pays_gift.ids, "product_ids": product_ids}
             pdf = self._get_pdf_from_data(
@@ -933,15 +963,18 @@ class PartnerCommunication(models.Model):
         """What the sponsor types in their bank for the sponsorships of one
         group.
 
-        The transfer title is the reference of the group, or failing that of
-        the sponsorships: it is what identifies the payment on the bank
-        statement.
+        The transfer title is "darowizna" (donation, asked by Compassion
+        Polska) and the reference of the group, or failing that of the
+        sponsorships: the reference identifies the payment on the bank
+        statement. The QR code is left out when the title is longer than the
+        ZBP standard allows: a cut title would lose a reference.
         """
         group = sponsorships.mapped("group_id")
         company = sponsorships.mapped("company_id")[:1]
         reference = group.ref if group.ref and group.ref.strip() != "/" else ""
         if not reference:
             reference = ", ".join(sponsorships.mapped("reference"))
+        title = f"darowizna, {reference}"
         bank = group.payment_mode_id.fixed_journal_id.bank_account_id
         if not bank:
             bank = (
@@ -974,11 +1007,13 @@ class PartnerCommunication(models.Model):
             "amount": amount,
             "currency": currency,
             "reference": reference,
+            "title": title,
             "children": sponsorships.mapped("child_id"),
-            "qr_code": base64.b64encode(
+            "qr_code": len(title) <= ZBP_TITLE_SIZE
+            and base64.b64encode(
                 self.env["ir.actions.report"].barcode(
                     "QR",
-                    self._get_zbp_qr_value(company, nrb, amount, reference),
+                    self._get_zbp_qr_value(company, nrb, amount, title),
                     width=300,
                     height=300,
                 )
@@ -1002,7 +1037,7 @@ class PartnerCommunication(models.Model):
             nrb,
             f"{grosze:06d}" if 0 < grosze <= 999999 else "000000",
             (company.partner_id.name or "")[:20].strip(),
-            title[:32].strip(),
+            title[:ZBP_TITLE_SIZE].strip(),
             "",
             "",
             "",

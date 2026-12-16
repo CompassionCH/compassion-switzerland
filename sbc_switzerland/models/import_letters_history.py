@@ -104,7 +104,9 @@ class ImportLettersHistory(models.Model):
                     "Checking number of letters in %s", letter.import_folder_path
                 )
                 with letter._get_connection() as sftp:
-                    letter.nber_letters = len(sftp.listdir(letter.import_folder_path))
+                    letter.nber_letters = len(
+                        self._list_pdfs(sftp, letter.import_folder_path)
+                    )
                     logger.info(
                         "Found %s letters in %s",
                         letter.nber_letters,
@@ -124,6 +126,15 @@ class ImportLettersHistory(models.Model):
         key = self.env.ref("sbc_switzerland.nas_ssh_key").value
         share = self.env.ref("sbc_switzerland.share_on_nas").value
         return SftpConnection(key).get_connection(share)
+
+    @staticmethod
+    def _list_pdfs(sftp, folder):
+        # Skip folders and hidden files, e.g. the QNAP thumbnail folder .@__thumb
+        return [
+            name
+            for name in sftp.listdir(folder)
+            if name.lower().endswith(".pdf") and not name.startswith(".")
+        ]
 
     def sftp_generator(self):
         """
@@ -146,21 +157,29 @@ class ImportLettersHistory(models.Model):
             return
         try:
             with self._get_connection() as sftp:
-                files = sftp.listdir(str(import_letter_path))
+                files = self._list_pdfs(sftp, str(import_letter_path))
                 for i, file in enumerate(files):
                     logger.info("Analyzing file %s/%s: %s", i + 1, len(files), file)
                     file = Path(file)
                     import_full_path = str(import_letter_path / file)
                     imported_full_path = str(imported_letter_path / file)
+                    # The scanner reuses numbers: never overwrite an old scan in Done
+                    if sftp.exists(imported_full_path):
+                        stamp = fields.Datetime.now().strftime("%Y%m%d%H%M%S")
+                        imported_full_path = str(
+                            imported_letter_path / f"{file.stem}_{stamp}{file.suffix}"
+                        )
 
                     pdf_data = sftp.open(import_full_path).read()
                     self._analyze_pdf(pdf_data, file)
 
                     try:
                         sftp.rename(import_full_path, imported_full_path)
-                    except FileNotFoundError:
+                    except OSError:
                         logger.warning(
-                            "Failed to move a file on NAS",
+                            "Failed to move %s to %s on NAS",
+                            import_full_path,
+                            imported_full_path,
                             exc_info=True,
                         )
                     yield i + 1, len(files), import_full_path

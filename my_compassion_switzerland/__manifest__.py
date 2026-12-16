@@ -17,6 +17,7 @@
     "website": "https://github.com/CompassionCH/compassion-switzerland",
     "depends": [
         "my_compassion",
+        "child_sync_wp",
         "theme_compassion_2025",
         "partner_compassion",
         "ebill_postfinance_recipient_subscription",
