@@ -37,9 +37,18 @@ class TestPolishLetters(PolishOfficeCase):
             }
         )
 
-    def _write(self, company, body, **vals):
+    def _write(self, company, body, spoken_languages=None, **vals):
         """A letter written on the website, until its dispatch."""
         project = self.env["compassion.project"].create({"fcp_id": "PL000001"})
+        if spoken_languages:
+            project.field_office_id = self.env["compassion.field.office"].create(
+                {
+                    "name": "Office",
+                    "field_office_id": "PL",
+                    "spoken_language_ids": [(6, 0, spoken_languages.ids)],
+                    "translated_language_ids": [(6, 0, self.english.ids)],
+                }
+            )
         child = self.env["compassion.child"].create(
             {
                 "name": "Lesem",
@@ -91,6 +100,23 @@ class TestPolishLetters(PolishOfficeCase):
                 )
                 self.assertEqual(letter.state, "Global Partner translation queue")
                 self.assertEqual(letter.translation_status, "to do")
+
+    def test_letter_in_polish_for_an_office_speaking_spanish(self):
+        """Such an office also takes English, the only way out of Polish."""
+        spanish = self.env.ref("advanced_translation.lang_compassion_spanish")
+        spanish.translatable = True
+        letter = self._write(
+            self.polish_company,
+            "Dziękuję za Twój list!",
+            spoken_languages=self.english | spanish,
+        )
+        # The languages of the office were read before the letter had its child.
+        letter.invalidate_recordset()
+        self.assertEqual(letter.beneficiary_language_ids[-1], spanish)
+        self.assertEqual(
+            self._queue(letter),
+            self.env.ref("my_compassion_poland.translation_polish_english"),
+        )
 
     def test_language_of_the_letter_wins(self):
         """Chosen by the sponsor, or recognised in the text."""
