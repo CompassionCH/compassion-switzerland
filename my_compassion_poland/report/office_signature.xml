@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Signature of the communications of the Polish office.
+    Context: company, the Polish res.company.
+-->
+<odoo>
+  <template id="office_team">The Compassion Polska team</template>
+  <template id="office_signature">
+    <p>
+      <b><t t-call="my_compassion_poland.office_team" /></b>
+      <br />
+      <t t-out="company.name" />
+      <t t-if="company.phone">
+        <br />
+        <t t-out="company.phone" />
+      </t>
+      <t t-if="company.email">
+        <br />
+        <a t-attf-href="mailto:{{company.email}}" t-out="company.email" />
+      </t>
+    </p>
+  </template>
+</odoo>

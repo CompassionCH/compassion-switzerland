@@ -35,6 +35,12 @@ own behaviour.
   company.
 - An account that staff create for a Polish sponsor belongs to the
   Polish company, so that it shows the sponsorship.
+- Only the communications that have a Polish text are created for the
+  sponsors and donors of the Polish office. Those registered in another
+  language than Polish get none automatically: staff send them.
+- The links to the letters of a Polish sponsorship lead to the Polish
+  website, and its communications have no gift slip, since the slips are
+  payable to the Swiss company.
 
 **Table of contents**
 
@@ -48,6 +54,11 @@ The links use the domain of the website of the Polish company flagged
 *MyCompassion Website*. Without such a website, they lead to the address
 in the system parameter ``web.external.url``, as for the other
 companies.
+
+To let the Polish office send a communication, translate the body of its
+email template into Polish (*Contacts > Partner Communication*). To stop
+it, remove that translation. Register the Polish sponsors in Polish: the
+others wait for staff.
 
 Bug Tracker
 ===========

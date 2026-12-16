@@ -8,3 +8,8 @@ the other companies of the database keep their own behaviour.
   lead to the MyCompassion website of the Polish company.
 - An account that staff create for a Polish sponsor belongs to the Polish company, so
   that it shows the sponsorship.
+- Only the communications that have a Polish text are created for the sponsors and
+  donors of the Polish office. Those registered in another language than Polish get
+  none automatically: staff send them.
+- The links to the letters of a Polish sponsorship lead to the Polish website, and its
+  communications have no gift slip, since the slips are payable to the Swiss company.

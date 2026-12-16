@@ -20,3 +20,40 @@ class ResPartner(models.Model):
             if website:
                 return website.get_base_url()
         return super().get_base_url()
+
+    def _my2_polish_office(self):
+        """The Polish company when it is the only office of the contact: the one
+        of their sponsorships, else of their invoices, else of their account."""
+        self.ensure_one()
+        partner = self.sudo()
+        companies = (
+            self.env["recurring.contract"]
+            .sudo()
+            .search(
+                [
+                    ("state", "!=", "cancelled"),
+                    "|",
+                    ("partner_id", "=", partner.id),
+                    ("correspondent_id", "=", partner.id),
+                ]
+            )
+            .company_id
+        )
+        if not companies:
+            groups = (
+                self.env["account.move"]
+                .sudo()
+                ._read_group(
+                    [
+                        ("partner_id", "=", partner.id),
+                        ("move_type", "=", "out_invoice"),
+                        ("state", "=", "posted"),
+                    ],
+                    ["company_id"],
+                )
+            )
+            companies = companies.union(*(company for (company,) in groups))
+        companies = companies or partner.user_ids.company_id
+        if len(companies) == 1 and companies._my2_is_polish():
+            return companies
+        return companies.browse()

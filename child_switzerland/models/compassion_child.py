@@ -33,7 +33,7 @@ class CompassionChild(models.Model):
 
         for child in self:
             lang = self.env.lang or "en_US"
-            description = getattr(child, lang_map.get(lang), False)
+            description = getattr(child, lang_map.get(lang, "description_en"), False)
             child.description_left = description
             child.description_right = ""
 

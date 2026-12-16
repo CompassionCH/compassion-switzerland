@@ -31,3 +31,13 @@ class RecurringContract(models.Model):
                 ),
             )._my2_send_portal_invitation()
         return super(RecurringContract, self - polish)._my2_send_portal_invitation()
+
+    def get_bvr_gift_attachment(self, products, background=False):
+        """The gift slips are payable to the Swiss company: none for a Polish
+        sponsorship, whose gifts are made on the website."""
+        swiss = self.filtered(lambda c: not c.company_id._my2_is_polish())
+        if not swiss:
+            return {}
+        return super(RecurringContract, swiss).get_bvr_gift_attachment(
+            products, background
+        )

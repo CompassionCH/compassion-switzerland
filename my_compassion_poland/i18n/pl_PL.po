@@ -90,3 +90,28 @@ msgstr "Konfiguracja użytkownika portalu"
 #: model:ir.model,name:my_compassion_poland.model_recurring_contract
 msgid "Recurring contract"
 msgstr "Umowa cykliczna"
+
+#. module: my_compassion_poland
+#: model_terms:ir.ui.view,arch_db:my_compassion_poland.office_team
+msgid "The Compassion Polska team"
+msgstr "Zespół Compassion Polska"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_correspondence
+msgid "Letter"
+msgstr "List"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_partner_communication_config
+msgid "Communication Configuration"
+msgstr "Konfiguracja komunikacji"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_partner_communication_job
+msgid "Communication Job"
+msgstr "Zadanie komunikacji"
+
+#. module: my_compassion_poland
+#: model:ir.model,name:my_compassion_poland.model_res_users
+msgid "User"
+msgstr "Użytkownik"
