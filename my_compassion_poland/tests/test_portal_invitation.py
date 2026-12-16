@@ -95,6 +95,17 @@ class TestPortalInvitation(DigitalSeamCase):
                 self._confirm(contract)
                 self.assertEqual(self._invitations(contract).send_mode, "digital")
 
+    def test_contact_assigned_to_the_swiss_company_before_the_confirmation(self):
+        contract = self._signup(self.polish_company)
+        contract.partner_id.company_id = self.swiss_company
+        self._confirm(contract)
+        invitation = self._invitations(contract)
+        self.assertEqual(len(invitation), 1)
+        self.assertEqual(invitation.reply_to, self.polish_company.email)
+        self.assertEqual(invitation.email_from, self.polish_company.email_formatted)
+        self.assertIn(f"{POLISH_URL}/web/signup?", invitation.body_html)
+        self.assertIn(self.polish_company.email, invitation.body_html)
+
     def test_swiss_sponsor_gets_no_polish_invitation(self):
         polish = self._signup(self.polish_company)
         swiss = self._signup(self.swiss_company)
