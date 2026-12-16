@@ -37,6 +37,19 @@ class TestEmployeeSigner(TransactionCase):
                 "staff_ids": [(6, 0, cls.employee_user.partner_id.ids)],
             }
         )
+        # Own template: the default one has no text on a new database
+        template = cls.env["mail.template"].create(
+            {
+                "name": "Signer test template",
+                "model_id": cls.env.ref(
+                    "partner_communication.model_partner_communication_job"
+                ).id,
+                "body_html": '<p>Hello</p><t t-out="object.user_id.signature"/>',
+            }
+        )
+        cls.config = cls.env.ref("partner_communication.default_communication").copy(
+            {"name": "Signer test communication", "email_template_id": template.id}
+        )
         cls.partner = cls.env["res.partner"].create(
             {"name": "Signer Test Partner", "email": "signer@example.com"}
         )
@@ -44,9 +57,7 @@ class TestEmployeeSigner(TransactionCase):
     def test_employee_signer_regenerates_text(self):
         job = self.env["partner.communication.job"].create(
             {
-                "config_id": self.env.ref(
-                    "partner_communication.default_communication"
-                ).id,
+                "config_id": self.config.id,
                 "partner_id": self.partner.id,
                 "object_ids": self.partner.id,
                 "user_id": self.external.id,
