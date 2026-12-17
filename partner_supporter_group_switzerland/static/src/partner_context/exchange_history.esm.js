@@ -352,8 +352,22 @@ export class ExchangeHistory extends Component {
     );
   }
 
-  /** Open a planned activity in the standard dialog (edit, mark as done). */
+  /** Open a planned activity in the standard dialog (edit, mark as done),
+   * or a scheduled phone call in its form. */
   openActivity(activity) {
+    if (activity.res_model === "crm.phonecall") {
+      return this.action.doAction(
+        {
+          type: "ir.actions.act_window",
+          name: activity.name,
+          res_model: "crm.phonecall",
+          views: [[false, "form"]],
+          target: "new",
+          res_id: activity.id,
+        },
+        { onClose: () => this.afterDialog() },
+      );
+    }
     return this.action.doAction(
       {
         type: "ir.actions.act_window",

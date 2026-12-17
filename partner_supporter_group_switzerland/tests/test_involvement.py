@@ -1,0 +1,403 @@
+#    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
+#    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from dateutil.relativedelta import relativedelta
+
+from odoo import Command, fields
+from odoo.tests import TransactionCase, new_test_user, tagged
+
+
+@tagged("post_install", "-at_install")
+class TestInvolvement(TransactionCase):
+    """Involvement and network context of the partner form (T3797)."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        partner_obj = cls.env["res.partner"]
+        cls.thomas = partner_obj.create({"firstname": "Thomas", "lastname": "Zingg"})
+        cls.church = partner_obj.create(
+            {"name": "Evangelical Church of Bochud", "partner_kind": "church"}
+        )
+        cls.member = partner_obj.create(
+            {
+                "firstname": "Julie",
+                "lastname": "Bonvin",
+                "church_id": cls.church.id,
+            }
+        )
+        cls.env["res.partner.relation"].create(
+            {
+                "left_partner_id": cls.thomas.id,
+                "right_partner_id": cls.church.id,
+                "type_id": cls.env.ref(
+                    "partner_supporter_group_switzerland.relation_type_board_member"
+                ).id,
+            }
+        )
+        cls.user = new_test_user(
+            cls.env, login="involvement_user", groups="base.group_user"
+        )
+
+    def _event(self, **vals):
+        now = fields.Datetime.now()
+        return self.env["crm.event.compassion"].create(
+            {
+                "name": "Christmas concert",
+                "type": "concert",
+                "start_date": now - relativedelta(days=10),
+                "end_date": now - relativedelta(days=10, hours=-2),
+                "hold_start_date": (now - relativedelta(days=20)).date(),
+                "user_id": self.env.uid,
+                **vals,
+            }
+        )
+
+    def test_person(self):
+        data = self.thomas.get_partner_context_data("involvement")
+        self.assertEqual(data["kind"], "person")
+        # Nothing done yet: no figure, no role, no activity
+        self.assertEqual(data["figures"], [])
+        self.assertFalse(data["advocate"]["id"])
+        self.assertFalse(data["translator"])
+        self.assertFalse(data["protection"])
+        self.assertEqual(data["activities"]["lines"], [])
+        self.assertFalse(data["zoom"])
+        self.assertFalse(data["origins"])
+        self.assertEqual(data["relationship"], {"count": 0})
+        # The board member relation is a strong one
+        network = data["network"]
+        self.assertFalse(network["church"])
+        self.assertEqual(len(network["strong"]), 1)
+        self.assertEqual(network["strong"][0]["other_id"], self.church.id)
+        self.assertEqual(network["weak"], [])
+        # People and members are for companies and churches
+        self.assertFalse(data["people"])
+        self.assertFalse(data["members"])
+
+    def test_church(self):
+        # An e-mail alias of the member is not counted as a member
+        self.env["res.partner"].create(
+            {
+                "name": "Julie Bonvin",
+                "type": "email_alias",
+                "email": "julie.bonvin@example.com",
+                "parent_id": self.member.id,
+                "church_id": self.church.id,
+            }
+        )
+        self.assertEqual(self.church.church_member_count, 1)
+        data = self.church.get_partner_context_data("involvement")
+        self.assertTrue(data["is_company"])
+        figures = {figure["key"]: figure for figure in data["figures"]}
+        self.assertEqual(figures["members"]["value"], "1")
+        self.assertEqual(figures["members"]["action"], "action_view_church_members")
+        # The board member is a person to know; the member is not giving
+        self.assertEqual(
+            [person["id"] for person in data["people"]["leaders"]], [self.thomas.id]
+        )
+        members = data["members"]
+        self.assertEqual(members["total"], 1)
+        self.assertEqual(members["sponsors"], 0)
+        self.assertEqual(members["others"], 1)
+        overview = self.church.get_partner_context_data("overview")
+        self.assertEqual(overview["involvement"]["church_members"], 1)
+        # An engaged member: an advocate who is not inactive
+        self.env["advocate.details"].create(
+            {"partner_id": self.member.id, "state": "active"}
+        )
+        data = self.church.get_partner_context_data("involvement")
+        self.assertEqual(
+            [person["id"] for person in data["people"]["engaged"]], [self.member.id]
+        )
+
+    def test_church_supporter_groups(self):
+        """A supporter group without members counts as one member. A group
+        with members does not count: its members do, and they give through
+        the group."""
+        partner_obj = self.env["res.partner"]
+        alone = partner_obj.create(
+            {
+                "name": "Family Rey",
+                "partner_kind": "supporter_group",
+                "church_id": self.church.id,
+            }
+        )
+        self.assertIn(alone, self.church._get_counted_church_members())
+        self.assertEqual(self.church.church_member_count, 2)
+        family = partner_obj.create(
+            {
+                "name": "Family Monnet",
+                "partner_kind": "supporter_group",
+                "church_id": self.church.id,
+            }
+        )
+        self.assertEqual(self.church.church_member_count, 3)
+        paul = partner_obj.create(
+            {
+                "firstname": "Paul",
+                "lastname": "Monnet",
+                "parent_id": family.id,
+                "type": "contact",
+                "church_id": self.church.id,
+            }
+        )
+        # The group gives way to its member
+        self.assertEqual(self.church.church_member_count, 3)
+        self.assertNotIn(family, self.church._get_counted_church_members())
+        self.assertIn(paul, self.church._get_counted_church_members())
+        # The sponsorship of the group makes its member a sponsor
+        group = self.env["recurring.contract.group"].create({"partner_id": family.id})
+        contract = self.env["recurring.contract"].create(
+            {"partner_id": family.id, "group_id": group.id, "type": "S"}
+        )
+        contract.write({"state": "active"})
+        members = self.church.get_partner_context_data("involvement")["members"]
+        self.assertEqual(members["total"], 3)
+        self.assertEqual(members["sponsors"], 1)
+        self.assertEqual(members["others"], 2)
+
+    def test_contact_lists_hide_aliases(self):
+        """The lists of contacts open with the "Main contacts" filter."""
+        for method in (
+            "action_view_church_members",
+            "action_view_members",
+            "action_open_company_group_members",
+        ):
+            action = getattr(self.church, method)()
+            self.assertEqual(
+                action["context"].get("search_default_main_contacts"), 1, method
+            )
+        self.assertEqual(
+            self.church.action_view_church_members()["context"]["default_church_id"],
+            self.church.id,
+        )
+        self.assertIn(
+            ("type", "=", "contact"), self.church.action_view_church_members()["domain"]
+        )
+
+    def test_events(self):
+        """Events at the partner's place, as staff, and the action that
+        lists them all."""
+        hosted = self._event(
+            partner_id=self.church.id, staff_ids=[Command.link(self.thomas.id)]
+        )
+        coming = self._event(
+            name="Compassion Sunday",
+            start_date=fields.Datetime.now() + relativedelta(days=30),
+            end_date=fields.Datetime.now() + relativedelta(days=30, hours=2),
+            staff_ids=[Command.link(self.thomas.id)],
+        )
+        lines = self.thomas.get_partner_context_data("involvement")["activities"][
+            "lines"
+        ]
+        keys = [line["key"] for line in lines]
+        # Coming ones first
+        self.assertEqual(
+            keys[:2],
+            [f"compassion-event-{coming.id}", f"compassion-event-{hosted.id}"],
+        )
+        self.assertTrue(lines[0]["upcoming"])
+        self.assertEqual(lines[0]["role_kind"], "staff")
+        church_lines = self.church.get_partner_context_data("involvement")[
+            "activities"
+        ]["lines"]
+        self.assertEqual(church_lines[0]["role_kind"], "host")
+        figures = {
+            figure["key"]: figure
+            for figure in self.church.get_partner_context_data("involvement")["figures"]
+        }
+        self.assertEqual(figures["hosted"]["value"], "1")
+        # The events action: staff and venue (open_events only had the venue)
+        for partner, event in ((self.thomas, coming), (self.church, hosted)):
+            action = partner.action_view_involvement_events()
+            found = self.env["crm.event.compassion"].search(action["domain"])
+            self.assertIn(event, found)
+        self.assertNotIn(
+            hosted,
+            self.env["crm.event.compassion"].search(
+                self.member.action_view_involvement_events()["domain"]
+            ),
+        )
+
+    def test_raised_as_ambassador(self):
+        """Paid lines with the partner as ambassador and no contract, its
+        own gifts included."""
+        income = self.env["account.account"].search(
+            [
+                ("account_type", "=", "income"),
+                ("company_ids", "in", self.env.company.id),
+            ],
+            limit=1,
+        )
+        invoice = self.env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                # Its own gift counts too
+                "partner_id": self.thomas.id,
+                "invoice_date": fields.Date.today(),
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "name": "Gift at the concert",
+                            "price_unit": 80.0,
+                            "quantity": 1,
+                            "account_id": income.id,
+                            "user_id": self.thomas.id,
+                        }
+                    )
+                ],
+            }
+        )
+        invoice.action_post()
+        # Not paid yet: not raised
+        keys = [
+            figure["key"]
+            for figure in self.thomas.get_partner_context_data("involvement")["figures"]
+        ]
+        self.assertNotIn("raised", keys)
+        self.env["account.payment.register"].with_context(
+            active_model="account.move", active_ids=invoice.ids
+        ).create({})._create_payments()
+        figures = {
+            figure["key"]: figure
+            for figure in self.thomas.get_partner_context_data("involvement")["figures"]
+        }
+        self.assertIn("80", figures["raised"]["value"])
+        lines = self.env["account.move.line"].search(
+            self.thomas.action_view_raised_as_ambassador()["domain"]
+        )
+        self.assertEqual(lines.move_id, invoice)
+        self.assertIn(
+            ("contract_id", "=", False), self.thomas._raised_as_ambassador_domain()
+        )
+
+    def test_child_protection(self):
+        """Advocates see whether their documents are there; the criminal
+        record is due 36 months after its date."""
+        self.assertFalse(self.thomas._involvement_protection())
+        self.env["advocate.details"].create(
+            {"partner_id": self.thomas.id, "state": "active"}
+        )
+        protection = self.thomas._involvement_protection()
+        self.assertFalse(protection["record"])
+        self.assertTrue(protection["record_due"])
+        self.assertFalse(protection["charter"])
+        today = fields.Date.today()
+        self.thomas.criminal_record_date = today - relativedelta(months=35)
+        self.assertFalse(self.thomas._involvement_protection()["record_due"])
+        self.thomas.criminal_record_date = today - relativedelta(months=37)
+        self.assertTrue(self.thomas._involvement_protection()["record_due"])
+        # The overview shows it only when something is due
+        overview = self.thomas.get_partner_context_data("overview")
+        self.assertTrue(overview["involvement"]["protection_due"])
+        # A user without the group sees the status, not the files
+        status = self.thomas.with_user(self.user)._involvement_protection()
+        self.assertTrue(status["record_due"])
+        self.assertFalse(status["can_manage"])
+        action = self.thomas.action_child_protection()
+        self.assertEqual(action["target"], "new")
+
+    def test_child_protection_persons_only(self):
+        """No child protection for a company, nor for a supporter group with
+        members: only a group without members signs for itself."""
+        advocate_obj = self.env["advocate.details"]
+        advocate_obj.create({"partner_id": self.church.id, "state": "active"})
+        self.assertFalse(self.church._involvement_protection())
+        group = self.env["res.partner"].create(
+            {"name": "Family Rey", "partner_kind": "supporter_group"}
+        )
+        advocate_obj.create({"partner_id": group.id, "state": "active"})
+        self.assertTrue(group._involvement_protection())
+        self.env["res.partner"].create(
+            {"firstname": "Anne", "lastname": "Rey", "parent_id": group.id}
+        )
+        self.assertFalse(group._involvement_protection())
+
+    def test_relationship(self):
+        """The open opportunity that changed last, with its next steps:
+        activities and scheduled calls."""
+        lead = self.env["crm.lead"].create(
+            {
+                "name": "Compassion Sunday 2027",
+                "type": "opportunity",
+                "partner_id": self.church.id,
+            }
+        )
+        lead.activity_schedule(
+            "mail.mail_activity_data_todo",
+            summary="Confirm the date with the pastor",
+            user_id=self.user.id,
+        )
+        data = self.church.get_partner_context_data("involvement")
+        relationship = data["relationship"]
+        self.assertEqual(relationship["count"], 1)
+        self.assertEqual(relationship["id"], lead.id)
+        self.assertEqual(
+            [step["name"] for step in relationship["next"]],
+            ["Confirm the date with the pastor"],
+        )
+        overview = self.church.get_partner_context_data("overview")
+        self.assertEqual(overview["involvement"]["opportunity"]["id"], lead.id)
+
+    def test_history_planned_activities(self):
+        """The history panel lists the activities of the partner's open
+        opportunities and the scheduled calls of the last 12 months."""
+        lead = self.env["crm.lead"].create(
+            {"name": "Visit", "type": "opportunity", "partner_id": self.church.id}
+        )
+        lead.activity_schedule(
+            "mail.mail_activity_data_todo",
+            date_deadline=fields.Date.today() + relativedelta(days=1),
+            summary="Prepare the presentation",
+            user_id=self.user.id,
+        )
+        now = fields.Datetime.now()
+        call_obj = self.env["crm.phonecall"]
+        call_obj.create(
+            {
+                "name": "Call the pastor",
+                "opportunity_id": lead.id,
+                "partner_id": self.thomas.id,
+                "date": now + relativedelta(days=3),
+                "state": "open",
+            }
+        )
+        call_obj.create(
+            {
+                "name": "Call the secretary",
+                "partner_id": self.church.id,
+                "date": now - relativedelta(days=2),
+                "state": "open",
+            }
+        )
+        # Older than 12 months, or held: left out
+        call_obj.create(
+            {
+                "name": "Forgotten call",
+                "partner_id": self.church.id,
+                "date": now - relativedelta(months=13),
+                "state": "open",
+            }
+        )
+        call_obj.create(
+            {
+                "name": "Call held",
+                "partner_id": self.church.id,
+                "date": now - relativedelta(days=1),
+                "state": "done",
+            }
+        )
+        activities = self.church.get_exchange_history()["activities"]
+        # The soonest first
+        self.assertEqual(
+            [activity["name"] for activity in activities],
+            ["Call the secretary", "Prepare the presentation", "Call the pastor"],
+        )
+        call = next(a for a in activities if a["name"] == "Call the secretary")
+        self.assertEqual(call["res_model"], "crm.phonecall")
+        self.assertEqual(call["state"], "overdue")
+        lead_activity = next(
+            a for a in activities if a["name"] == "Prepare the presentation"
+        )
+        self.assertEqual(lead_activity["record"], "Visit")

@@ -2,6 +2,7 @@
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import { PartnerInvolvement } from "./partner_involvement.esm";
 import { PartnerOverview } from "./partner_overview.esm";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
@@ -43,7 +44,7 @@ function cacheKey(record, contextName) {
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
   static props = { ...standardWidgetProps, contextName: String };
-  static components = { PartnerOverview };
+  static components = { PartnerInvolvement, PartnerOverview };
 
   setup() {
     this.orm = useService("orm");
@@ -77,6 +78,16 @@ export class PartnerContext extends Component {
   async load() {
     const key = this.key;
     const data = cacheOf(this.props.record).get(key) || (await this.fetch(key));
+    if (key === this.key) {
+      Object.assign(this.state, { key, resId: this.props.record.resId, data });
+    }
+  }
+
+  /** Read the data again, after a dialog opened from the context (the
+   * child protection documents...) changed the partner. */
+  async reload() {
+    const key = this.key;
+    const data = await this.fetch(key);
     if (key === this.key) {
       Object.assign(this.state, { key, resId: this.props.record.resId, data });
     }

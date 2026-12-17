@@ -301,14 +301,31 @@
                                     <t t-if="involvement.advocate.engagements"> · <t t-esc="involvement.advocate.engagements" /></t>
                                 </small>
                             </div>
-                            <div t-if="involvement.events" class="o_partner_overview_badge">
+                            <div
+                                t-if="involvement.events"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_involvement_events')"
+                            >
                                 <span class="o_partner_overview_badge_icon"><i class="fa fa-calendar" /></span>
                                 <b t-esc="involvement.events" />
                                 <small class="text-muted">
-                                    events<t t-if="involvement.next_event"> · next <t t-esc="involvement.next_event" /></t>
+                                    events<t t-if="involvement.next_event"> · <t t-esc="involvement.next_event" /></t>
                                 </small>
                             </div>
-                            <div t-if="involvement.crowdfundings" class="o_partner_overview_badge">
+                            <div
+                                t-if="involvement.brought"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_brought_sponsorships')"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-handshake-o" /></span>
+                                <b t-esc="involvement.brought" />
+                                <small class="text-muted">sponsorships brought</small>
+                            </div>
+                            <div
+                                t-if="involvement.crowdfundings"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => props.openContext('ctx_involvement')"
+                            >
                                 <span class="o_partner_overview_badge_icon"><i class="fa fa-flag" /></span>
                                 <b t-esc="involvement.crowdfundings" />
                                 <small class="text-muted">
@@ -334,15 +351,20 @@
                                 <small class="text-muted text-truncate" t-esc="involvement.church" />
                             </div>
                             <div
-                                t-if="involvement.opportunities"
+                                t-if="involvement.opportunity"
                                 class="o_partner_overview_badge cursor-pointer"
-                                t-on-click="() => this.openOpportunities()"
+                                t-on-click="() => this.open({ res_model: 'crm.lead', res_id: involvement.opportunity.id })"
                             >
-                                <span class="o_partner_overview_badge_icon"><i class="fa fa-handshake-o" /></span>
-                                <b t-esc="involvement.opportunities.count" />
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-comments-o" /></span>
+                                <b>Opportunity</b>
                                 <small class="text-muted">
-                                    opportunity(ies) · <t t-esc="involvement.opportunities.amount" />
+                                    <t t-esc="involvement.opportunity.stage" />
+                                    <t t-if="involvement.opportunity.user"> · <t t-esc="involvement.opportunity.user" /></t>
                                 </small>
+                            </div>
+                            <div t-if="involvement.translator" class="o_partner_overview_badge cursor-pointer" t-on-click="() => this.openPartnerAction('action_view_translated_letters')">
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-language" /></span>
+                                <b>Translator</b>
                             </div>
                         </div>
                         <div class="o_partner_overview_chips">
@@ -352,6 +374,13 @@
                                 t-on-click="() => this.open({ res_model: 'res.partner', res_id: involvement.group.id })"
                             >
                                 <i class="fa fa-home me-1" /><t t-esc="involvement.group.name" /> · <t t-esc="involvement.group.members" />
+                            </span>
+                            <span
+                                t-if="involvement.protection_due"
+                                class="o_partner_overview_chip o_partner_overview_chip_warn cursor-pointer"
+                                t-on-click="() => props.openContext('ctx_involvement')"
+                            >
+                                <i class="fa fa-shield me-1" />Criminal record due
                             </span>
                             <span t-if="involvement.relations" class="o_partner_overview_chip">
                                 <i class="fa fa-exchange me-1" /><t t-esc="involvement.relations" /> relation(s)

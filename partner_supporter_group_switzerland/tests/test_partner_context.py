@@ -302,16 +302,6 @@ class TestPartnerContext(TransactionCase):
         self.assertNotIn("Child3", entries[0]["detail"])
         self.assertEqual(len(entries[0]["action"]["domain"][0][2]), 5)
 
-    def test_involvement(self):
-        data = self.thomas.get_partner_context_data("involvement")
-        self.assertFalse(data["advocate"])
-        self.assertEqual(len(data["relations"]), 1)
-        relation = data["relations"][0]
-        self.assertEqual(relation["other"], self.church.display_name)
-        self.assertEqual(relation["influence"], "strong")
-        church_data = self.church.get_partner_context_data("involvement")
-        self.assertEqual(len(church_data["relations"]), 1)
-
     def test_followup_and_unknown_context(self):
         self.assertEqual(
             self.thomas.get_partner_context_data("followup")["requests"], []
@@ -405,5 +395,5 @@ class TestPartnerContext(TransactionCase):
         )
         self.assertEqual(
             self.church.action_view_church_members()["domain"],
-            [("church_id", "=", self.church.id)],
+            [("church_id", "=", self.church.id), ("type", "=", "contact")],
         )
