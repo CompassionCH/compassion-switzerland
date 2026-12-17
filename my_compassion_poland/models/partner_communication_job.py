@@ -2,6 +2,7 @@ import logging
 
 from odoo import _, api, models
 from odoo.exceptions import UserError
+from odoo.tools import html2plaintext
 
 _logger = logging.getLogger(__name__)
 
@@ -49,28 +50,53 @@ class PartnerCommunicationJob(models.Model):
         return super(PartnerCommunicationJob, self - polish).write(vals)
 
     def send(self):
-        refused = self.filtered(
-            lambda job: job.state == "pending"
-            and not job.config_id._my2_has_polish_text()
-            and job._my2_split_by_office(
-                {
-                    "partner_id": job.partner_id.id,
-                    "config_id": job.config_id.id,
-                    "object_ids": job.object_ids,
-                }
-            )[0]
-        )
+        refused, reason = self.browse(), False
+        for job in self.filtered(lambda job: job.state == "pending"):
+            job_reason = job._my2_polish_refusal()
+            if job_reason:
+                _logger.warning("Communication %s not sent: %s", job.id, job_reason)
+                refused, reason = refused | job, job_reason
         if refused and refused == self:
-            raise UserError(
-                _(
-                    "This communication has no Polish text, so it cannot be sent to a"
-                    " contact of the Polish office. Translate its template into"
-                    " Polish, or cancel it."
-                )
-            )
-        if refused:
-            _logger.warning("Not sent, without a Polish text: %s", refused.ids)
+            raise UserError(reason)
         return super(PartnerCommunicationJob, self - refused).send()
+
+    def _my2_polish_refusal(self):
+        """Why the Polish office does not send the communication, or False.
+
+        The text was stored when the communication was prepared: the one of a
+        template translated since then is still in the other language."""
+        self.ensure_one()
+        translated = self.config_id._my2_has_polish_text()
+        if translated and self.partner_id.lang != "pl_PL":
+            return False
+        for_polish_office = self._my2_split_by_office(
+            {
+                "partner_id": self.partner_id.id,
+                "config_id": self.config_id.id,
+                "object_ids": self.object_ids,
+            }
+        )[0]
+        if not for_polish_office:
+            return False
+        if not translated:
+            return _(
+                "This communication has no Polish text, so it cannot be sent to a"
+                " contact of the Polish office. Translate its template into"
+                " Polish, or cancel it."
+            )
+        if self.config_id._my2_is_free_text() or not self.email_template_id:
+            # Staff wrote it.
+            return False
+        language = self.env["langdetect"].detect_language(
+            html2plaintext(self.body_html or "")
+        )
+        if language and language.lang_id.code != "pl_PL":
+            return _(
+                "The text of this communication is not in Polish, so it cannot be"
+                " sent to a contact registered in Polish. Refresh its text, or"
+                " write it in Polish."
+            )
+        return False
 
     @api.model
     def _my2_split_by_office(self, vals):
