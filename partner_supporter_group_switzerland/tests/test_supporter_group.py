@@ -106,6 +106,19 @@ class TestSupporterGroup(TransactionCase):
         self.assertEqual(self.church.get_mailing_unit(), self.church)
         self.assertEqual((self.sandra | self.group).get_mailing_unit(), self.group)
 
+    def test_company_hierarchy(self):
+        denomination = self.partner_obj.create(
+            {"name": "Fédération des Églises de Bochud", "partner_kind": "association"}
+        )
+        self.church.company_group_id = denomination
+        self.assertEqual(denomination.company_group_member_count, 1)
+        action = denomination.action_open_company_group_members()
+        self.assertEqual(self.partner_obj.search(action["domain"]), self.church)
+        with self.assertRaises(ValidationError):
+            denomination.company_group_id = self.church
+        with self.assertRaises(ValidationError):
+            denomination.company_group_id = denomination
+
     def test_relation_types(self):
         work_type = self.env.ref(
             "partner_supporter_group_switzerland.relation_type_work_contact"

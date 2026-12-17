@@ -14,8 +14,10 @@
         "partner_compassion",  # compassion-switzerland
         "sponsorship_switzerland",  # compassion-switzerland, tags that warn
         "sponsorship_compassion",  # compassion-modules
+        "crm_request",  # compassion-modules, cleanup of the duplicates
         "partner_firstname",  # OCA/partner-contact
         "partner_multi_relation",  # OCA/partner-contact
+        "partner_company_group",  # OCA/partner-contact, hierarchy of companies
         "interaction_resume",  # compassion-modules
         "base_location",  # OCA/partner-contact
         "contacts",  # odoo
