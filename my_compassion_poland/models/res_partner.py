@@ -4,6 +4,14 @@ from odoo import api, models
 class ResPartner(models.Model):
     _inherit = "res.partner"
 
+    def write(self, vals):
+        """A contact registered in Polish later reads Polish, as one created in
+        Polish does."""
+        res = super().write(vals)
+        if vals.get("lang") == "pl_PL":
+            self.sudo()._my2_speak_polish()
+        return res
+
     def get_base_url(self):
         """The account links of a Polish sponsor lead to the Polish website.
 
@@ -67,11 +75,14 @@ class ResPartner(models.Model):
         A child's letter is translated into the spoken language that is the
         language of the sponsor. It is set when a contact is created: those who
         came before Polish was a letter language have none."""
-        polish = self.env.ref("advanced_translation.lang_compassion_polish")
         contracts = self.env["recurring.contract"].search(
             [("company_id", "in", self.env["res.company"]._my2_polish_companies().ids)]
         )
         sponsors = contracts.partner_id | contracts.correspondent_id
-        sponsors.filtered(
-            lambda p: p.lang == "pl_PL" and polish not in p.spoken_lang_ids
-        ).write({"spoken_lang_ids": [(4, polish.id)]})
+        sponsors.filtered(lambda p: p.lang == "pl_PL")._my2_speak_polish()
+
+    def _my2_speak_polish(self):
+        polish = self.env.ref("advanced_translation.lang_compassion_polish")
+        self.filtered(lambda p: polish not in p.spoken_lang_ids).write(
+            {"spoken_lang_ids": [(4, polish.id)]}
+        )

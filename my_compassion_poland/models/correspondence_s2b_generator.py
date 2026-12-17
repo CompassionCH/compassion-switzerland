@@ -1,24 +1,24 @@
-from odoo import api, models
+from odoo import models
 
 
 class CorrespondenceS2bGenerator(models.Model):
     _inherit = "correspondence.s2b.generator"
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        """A letter too short for the language detection is taken as written in
-        the language of the sponsor: taken as English, it would leave without a
-        translation."""
+    def generate_letters_job(self, preview_mode=False):
+        """A letter too short for the language detection is taken as written in the
+        language of the sponsor: taken as English, it would leave without a
+        translation. Decided on the final text, since the portal saves a draft
+        while the sponsor is writing."""
         polish = self.env.ref("advanced_translation.lang_compassion_polish")
-        for vals in vals_list:
-            sponsor = self.env["res.partner"].browse(vals.get("partner_id"))
+        for generator in self:
             if (
-                not vals.get("language_id")
-                and sponsor.lang == "pl_PL"
-                and sponsor._my2_polish_office()
+                generator.source == "mycompassion"
+                and not generator.my2_language_chosen
+                and generator.partner_id.lang == "pl_PL"
+                and generator.partner_id._my2_polish_office()
                 and not self.env["langdetect"]
                 .sudo()
-                .detect_language(vals.get("body") or "")
+                .detect_language(generator.body or "")
             ):
-                vals["language_id"] = polish.id
-        return super().create(vals_list)
+                generator.language_id = polish
+        return super().generate_letters_job(preview_mode=preview_mode)

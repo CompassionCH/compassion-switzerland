@@ -37,8 +37,11 @@ class TestPolishLetters(PolishOfficeCase):
             }
         )
 
-    def _write(self, company, body, spoken_languages=None, **vals):
-        """A letter written on the website, until its dispatch."""
+    def _write(self, company, body, spoken_languages=None, draft=None, **vals):
+        """A letter written on the portal, until its dispatch.
+
+        :param draft: the text of the saved draft, when it is not the final one
+        """
         project = self.env["compassion.project"].create({"fcp_id": "PL000001"})
         if spoken_languages:
             project.field_office_id = self.env["compassion.field.office"].create(
@@ -77,10 +80,12 @@ class TestPolishLetters(PolishOfficeCase):
                 "template_id": self.env["correspondence.template"]
                 .create({"name": "Plain", "type": "s2b"})
                 .id,
-                "body": body,
+                "body": draft or body,
+                "source": "mycompassion",
                 **vals,
             }
         )
+        generator.body = body
         generator.generate_letters_job()
         self.assertEqual(len(generator.letter_ids), 1)
         return generator.letter_ids
@@ -121,7 +126,10 @@ class TestPolishLetters(PolishOfficeCase):
     def test_language_of_the_letter_wins(self):
         """Chosen by the sponsor, or recognised in the text."""
         short = self._write(
-            self.polish_company, "Thank you!", language_id=self.english.id
+            self.polish_company,
+            "Thank you!",
+            language_id=self.english.id,
+            my2_language_chosen=True,
         )
         self.assertEqual(short.original_language_id, self.english)
         english = self._write(
@@ -130,6 +138,17 @@ class TestPolishLetters(PolishOfficeCase):
             " I pray for you and your family every day.",
         )
         self.assertEqual(english.original_language_id, self.english)
+
+    def test_language_of_the_final_text_wins_over_the_draft(self):
+        english = (
+            "Dear Lesem, thank you for your beautiful letter and for your drawing."
+            " I pray for you and your family every day."
+        )
+        letter = self._write(self.polish_company, "Kocham Cię!", draft=english)
+        self.assertEqual(letter.original_language_id, self.polish)
+        self.assertEqual(letter.translation_status, "to do")
+        letter = self._write(self.polish_company, english, draft="Kocham Cię!")
+        self.assertEqual(letter.original_language_id, self.english)
 
     def test_short_letter_of_the_swiss_office_is_unchanged(self):
         letter = self._write(self.swiss_company, "Dziękuję!")
@@ -150,6 +169,47 @@ class TestPolishLetters(PolishOfficeCase):
                 self._queue(self._letter(sponsor, B2S, language)),
                 self.env.ref(f"my_compassion_poland.translation_{name}_polish"),
             )
+
+    def test_contact_registered_in_polish_later_reads_polish(self):
+        sponsor = self.env["res.partner"].create({"name": "Jan", "lang": "en_US"})
+        self.assertNotIn(self.polish, sponsor.spoken_lang_ids)
+        sponsor.lang = "pl_PL"
+        self.assertIn(self.polish, sponsor.spoken_lang_ids)
+
+    def test_letter_of_a_child_is_translated_for_a_sponsor_who_has_english_too(self):
+        """English stays on the file of a contact created in English."""
+        text = (
+            "Dear sponsor, thank you for your letter. I am in good health and I"
+            " play football with my friends every day after school."
+        )
+        for company, waits in (
+            (self.polish_company, True),
+            (self.swiss_company, False),
+        ):
+            contract = self._signup(company)
+            contract.partner_id.spoken_lang_ids = self.english | self.polish
+            letter = self.env["correspondence"].create(
+                {
+                    "sponsorship_id": contract.id,
+                    "direction": B2S,
+                    "original_language_id": self.english.id,
+                    "original_text": text,
+                    "english_text": text,
+                }
+            )
+            letter.publish_b2s_letter()
+            self.assertEqual(letter.translation_status == "to do", waits)
+            self.assertEqual(letter.sponsor_needs_final_letter, waits)
+            if waits:
+                self.assertEqual(
+                    letter.translation_competence_id,
+                    self.env.ref("my_compassion_poland.translation_english_polish"),
+                )
+                letter.translated_text = (
+                    "Drogi Opiekunie, dziękuję za Twój list. Jestem zdrowy i po"
+                    " szkole codziennie gram w piłkę z kolegami."
+                )
+                self.assertTrue(letter._sponsor_can_read_letter())
 
     def test_earlier_polish_sponsors_get_polish(self):
         polish = self._signup(self.polish_company).partner_id
