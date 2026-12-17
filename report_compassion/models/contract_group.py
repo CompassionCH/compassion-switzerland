@@ -131,8 +131,12 @@ class ContractGroup(models.Model):
                 valid.child_id.preferred_name + f" ({valid.child_id.local_id})"
             )
         elif number_sponsorship and not valid.child_id and valid.display_name:
-            products = valid.mapped("contract_line_ids.product_id").with_context(
-                lang=locale
+            # The sponsorship balance line is an internal adjustment of the
+            # amount: it is paid but not named on the slip.
+            products = (
+                valid.mapped("contract_line_ids.product_id")
+                .filtered(lambda p: p.default_code != "SPN_BAL")
+                .with_context(lang=locale)
             )
             vals["subject"] = ", ".join(
                 product._get_payment_slip_label() for product in products

@@ -54,7 +54,7 @@ class TestPaymentSlipLabel(TransactionCase):
                 product = self._create_fund_product({"en_US": sentence})
                 self.assertEqual(product._get_payment_slip_label(), "Fund product name")
 
-    def test_fund_sponsorship_slip_prints_label(self):
+    def test_fund_sponsorship_slip_prints_label_without_balance(self):
         product = self._create_fund_product(
             {"en_US": "for the sponsorship fund", "fr_CH": "pour le fonds parrainage"}
         )
@@ -70,6 +70,13 @@ class TestPaymentSlipLabel(TransactionCase):
                 "advance_billing_months": 1,
             }
         )
+        balance = self.env["product.product"].create(
+            {
+                "name": "Sponsorship Balance",
+                "default_code": "SPN_BAL",
+                "type": "service",
+            }
+        )
         sponsorship = self.env["recurring.contract"].create(
             {
                 "type": "O",
@@ -78,7 +85,8 @@ class TestPaymentSlipLabel(TransactionCase):
                 "group_id": group.id,
                 "source_id": self.env["utm.source"].create({"name": "Slip test"}).id,
                 "contract_line_ids": [
-                    (0, 0, {"product_id": product.id, "amount": 50.0, "quantity": 1})
+                    (0, 0, {"product_id": product.id, "amount": 50.0, "quantity": 1}),
+                    (0, 0, {"product_id": balance.id, "amount": 2.0, "quantity": 1}),
                 ],
             }
         )
@@ -88,4 +96,6 @@ class TestPaymentSlipLabel(TransactionCase):
             date, date, sponsorship
         )
 
-        self.assertEqual(payment_slip.split("<br/>")[1], "Fonds parrainage")
+        amount_line, subject_line = payment_slip.split("<br/>")[:2]
+        self.assertIn("CHF 52", amount_line)
+        self.assertEqual(subject_line, "Fonds parrainage")
