@@ -6,6 +6,16 @@ from odoo.tools import html2plaintext
 
 _logger = logging.getLogger(__name__)
 
+# What staff of another office decide about a communication of the Polish one.
+STAFF_VALUES = {
+    "auto_send",
+    "config_id",
+    "need_call",
+    "object_ids",
+    "partner_id",
+    "send_mode",
+}
+
 
 class PartnerCommunicationJob(models.Model):
     """The Polish office sends only the communications that have a Polish text:
@@ -25,28 +35,51 @@ class PartnerCommunicationJob(models.Model):
                 other_vals.append(other)
             if polish and self._my2_prepare_polish_vals(polish):
                 polish_vals.append(polish)
-        # A pending communication only takes the objects of its own office.
-        same_job = self.env.context.get("same_job_search", [])
         jobs = self.browse()
-        for office_vals, operator in ((other_vals, "not in"), (polish_vals, "in")):
-            if office_vals:
-                author = self
-                if office_vals is polish_vals:
-                    author = self._my2_for_polish_office(polish_companies)
-                office = [("company_id", operator, polish_companies.ids)]
-                jobs |= super(
-                    PartnerCommunicationJob,
-                    author.with_context(same_job_search=same_job + office),
-                ).create(office_vals)
+        # A pending communication only takes the objects of its own office.
+        if other_vals:
+            author = self._my2_with_search("not in", polish_companies)
+            jobs |= super(PartnerCommunicationJob, author).create(other_vals)
+        if polish_vals:
+            author = self._my2_polish_author(polish_vals, polish_companies)
+            jobs |= super(PartnerCommunicationJob, author).create(polish_vals)
         return jobs.with_env(self.env)
 
-    def _my2_for_polish_office(self, polish_companies):
-        """The communication of a Polish contact belongs to the Polish office, also
-        when it is prepared by staff who work in the other office only."""
+    def _my2_with_search(self, operator, polish_companies):
+        search = self.env.context.get("same_job_search", [])
+        office = [("company_id", operator, polish_companies.ids)]
+        return self.with_context(same_job_search=search + office)
+
+    def _my2_polish_author(self, vals_list, polish_companies):
+        """Who creates the communications of the Polish office.
+
+        Staff who work in the other office only may write to a Polish contact, for
+        example in a batch: the communication still belongs to the Polish office,
+        which they cannot access. They get that right for a new communication about
+        records they can read, and nothing else: no other value, no option of the
+        caller, no change to a communication of the Polish office that waits."""
         if self.env.su or polish_companies <= self.env.companies:
-            return self
+            return self._my2_with_search("in", polish_companies)
+        for vals in vals_list:
+            # Without records, Odoo takes the id of the contact as theirs: right for
+            # a rule about the contact, any record for another one.
+            named = vals.get("object_ids") or self._my2_objects(vals)._name == (
+                "res.partner"
+            )
+            if vals.keys() - STAFF_VALUES or not named:
+                return self._my2_with_search("in", polish_companies)
         self.browse().check_access("create")
-        return self.sudo()
+        for vals in vals_list:
+            self.env["res.partner"].browse(vals.get("partner_id")).check_access("read")
+            self._my2_objects(vals).check_access("read")
+        context = {
+            key: value
+            for key, value in self.env.context.items()
+            if key in ("allowed_company_ids", "lang", "skip_interaction_fetch", "tz")
+        }
+        context["same_job_search"] = [("id", "=", False)]
+        # Replaced, not extended: the other keys of the caller would act in sudo.
+        return self.with_context(context).sudo()  # pylint: disable=context-overridden
 
     def web_save(self, vals, specification, next_id=None):
         """Staff who prepare a communication by hand are told why there is none."""
@@ -131,20 +164,13 @@ class PartnerCommunicationJob(models.Model):
         :return: (values for the Polish office or None, values for the others or
             None)
         """
-        config = self.env["partner.communication.config"].browse(vals.get("config_id"))
         partner = self.env["res.partner"].browse(vals.get("partner_id"))
-        object_ids = vals.get("object_ids") or []
-        if isinstance(object_ids, str):
-            object_ids = [
-                int(i) for i in object_ids.strip("[]").split(",") if i.strip()
-            ]
-        elif isinstance(object_ids, int):
-            object_ids = [object_ids]
+        objects = self._my2_objects(vals)
         polish_ids, other_ids = [], []
-        model = config.sudo().model_id.model
-        if model in self.env and model not in ("res.partner", "res.users"):
-            for record in self.env[model].sudo().browse(object_ids).exists():
-                owner = record.sponsorship_id if model == "correspondence" else record
+        if objects._name not in ("res.partner", "res.users"):
+            for record in objects.sudo():
+                is_letter = record._name == "correspondence"
+                owner = record.sponsorship_id if is_letter else record
                 if "company_id" in owner._fields and owner.company_id:
                     is_polish = owner.company_id._my2_is_polish()
                     (polish_ids if is_polish else other_ids).append(record.id)
@@ -153,6 +179,22 @@ class PartnerCommunicationJob(models.Model):
         if polish_ids or (not other_ids and partner and partner._my2_polish_office()):
             return dict(vals), None
         return None, dict(vals)
+
+    @api.model
+    def _my2_objects(self, vals):
+        """The records a communication is about, without those deleted since."""
+        config = self.env["partner.communication.config"].browse(vals.get("config_id"))
+        object_ids = vals.get("object_ids") or []
+        if isinstance(object_ids, str):
+            object_ids = [
+                int(i) for i in object_ids.strip("[]").split(",") if i.strip()
+            ]
+        elif isinstance(object_ids, int):
+            object_ids = [object_ids]
+        model = config.sudo().model_id.model
+        if model not in self.env:
+            return self.env["res.partner"]
+        return self.env[model].browse(object_ids).exists()
 
     @api.model
     def _my2_prepare_polish_vals(self, vals):

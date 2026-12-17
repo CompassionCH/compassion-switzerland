@@ -81,13 +81,8 @@ class TestPolishCommunications(PolishOfficeCase):
         )
         self.assertEqual(jobs.partner_id, swiss.partner_id)
 
-    def test_staff_of_the_swiss_office_write_to_both(self):
-        """The batch goes on, and each contact hears from their own office."""
-        rule = self._create_rule("Contact", "base.model_res_partner", "Kontakt")
-        polish = self._signup(self.polish_company).partner_id
-        swiss = self._signup(self.swiss_company, lang="en_US").partner_id
-        polish.email, swiss.email = "polish@example.com", "swiss@example.com"
-        staff = self.env["res.users"].create(
+    def _create_swiss_staff(self):
+        return self.env["res.users"].create(
             {
                 "name": "Swiss staff",
                 "login": "swiss-staff@example.com",
@@ -96,6 +91,61 @@ class TestPolishCommunications(PolishOfficeCase):
                 "groups_id": [(6, 0, self.env.ref("base.group_user").ids)],
             }
         )
+
+    def test_staff_of_the_swiss_office_get_no_other_right(self):
+        """They may start a new communication, and do nothing else for the Polish
+        office: the access rules stay for the rest."""
+        rule = self._create_rule("Contact", "base.model_res_partner", "Kontakt")
+        partner = self._signup(self.polish_company).partner_id
+        waiting = self.env["partner.communication.job"].create(
+            {"config_id": rule.id, "partner_id": partner.id, "auto_send": False}
+        )
+        self.env.flush_all()
+        waiting.body_html = "<p>Poprawione</p>"
+        attachment = self.env["ir.attachment"].create(
+            {
+                "name": "Contract",
+                "raw": b"secret",
+                "res_model": "res.company",
+                "res_id": self.polish_company.id,
+            }
+        )
+        jobs = self.env["partner.communication.job"].with_user(
+            self._create_swiss_staff()
+        )
+        vals = {"config_id": rule.id, "partner_id": partner.id, "auto_send": False}
+        for more in (
+            {"ir_attachment_tmp": [(6, 0, attachment.ids)]},
+            {"body_html": "<p>Cześć</p>"},
+            {"state": "done"},
+        ):
+            with self.assertRaises(AccessError):
+                jobs.create({**vals, **more})
+        self.assertEqual(attachment.res_model, "res.company")
+        # The options of the caller are left out, and what waits is not touched.
+        job = jobs.with_context(
+            default_state="done", default_email_vals={"email_to": "me@example.com"}
+        ).create(vals)
+        self.assertEqual(job.sudo().state, "pending")
+        self.assertNotEqual(job, waiting)
+        self.assertEqual(waiting.body_html, "<p>Poprawione</p>")
+        self.assertEqual(waiting.object_ids, str(partner.id))
+        # A sponsorship they cannot read gives them no communication either, nor
+        # does one they do not name.
+        contract = self._signup(self.polish_company)
+        vals = {"config_id": self.translated.id, "partner_id": contract.partner_id.id}
+        with self.assertRaises(AccessError):
+            jobs.create({**vals, "object_ids": contract.ids})
+        author = jobs._my2_polish_author([vals], self.polish_company)
+        self.assertFalse(author.env.su)
+
+    def test_staff_of_the_swiss_office_write_to_both(self):
+        """The batch goes on, and each contact hears from their own office."""
+        rule = self._create_rule("Contact", "base.model_res_partner", "Kontakt")
+        polish = self._signup(self.polish_company).partner_id
+        swiss = self._signup(self.swiss_company, lang="en_US").partner_id
+        polish.email, swiss.email = "polish@example.com", "swiss@example.com"
+        staff = self._create_swiss_staff()
         wizard_model = self.env["partner.communication.generate.wizard"]
         wizard = wizard_model.with_user(staff).with_company(self.swiss_company)
         wizard = wizard.create({"model_id": rule.id})
