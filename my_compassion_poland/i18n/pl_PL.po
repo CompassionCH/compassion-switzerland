@@ -126,3 +126,14 @@ msgstr ""
 "Ta wiadomość nie ma tekstu w języku polskim, więc nie można jej wysłać do "
 "kontaktu polskiego biura. Przetłumacz jej szablon na język polski albo ją "
 "anuluj."
+
+#. module: my_compassion_poland
+#. odoo-python
+#: code:addons/my_compassion_poland/models/partner_communication_job.py:0
+msgid ""
+"The text of this communication is not in Polish, so it cannot be sent to a "
+"contact registered in Polish. Refresh its text, or write it in Polish."
+msgstr ""
+"Treść tej wiadomości nie jest w języku polskim, więc nie można jej wysłać do "
+"kontaktu zarejestrowanego w języku polskim. Odśwież jej treść lub napisz ją "
+"po polsku."

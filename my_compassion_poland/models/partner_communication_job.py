@@ -37,6 +37,15 @@ class PartnerCommunicationJob(models.Model):
                 ).create(office_vals)
         return jobs.with_env(self.env)
 
+    def web_save(self, vals, specification, next_id=None):
+        """Staff who prepare a communication by hand are told why there is none."""
+        config = self.env["partner.communication.config"].browse(vals.get("config_id"))
+        if not self and config and not config._my2_has_polish_text():
+            polish, other = self._my2_split_by_office(vals)
+            if polish and not other:
+                raise UserError(self._my2_no_polish_text_message())
+        return super().web_save(vals, specification, next_id=next_id)
+
     def write(self, vals):
         if not {"auto_send", "need_call", "config_id"} & vals.keys():
             return super().write(vals)
@@ -79,11 +88,7 @@ class PartnerCommunicationJob(models.Model):
         if not for_polish_office:
             return False
         if not translated:
-            return _(
-                "This communication has no Polish text, so it cannot be sent to a"
-                " contact of the Polish office. Translate its template into"
-                " Polish, or cancel it."
-            )
+            return self._my2_no_polish_text_message()
         if self.config_id._my2_is_free_text() or not self.email_template_id:
             # Staff wrote it.
             return False
@@ -99,6 +104,14 @@ class PartnerCommunicationJob(models.Model):
         return False
 
     @api.model
+    def _my2_no_polish_text_message(self):
+        return _(
+            "This communication has no Polish text, so it cannot be sent to a"
+            " contact of the Polish office. Translate its template into"
+            " Polish, or cancel it."
+        )
+
+    @api.model
     def _my2_split_by_office(self, vals):
         """Split the values of a communication between the Polish office and the
         others: from the company of the records it is about, else from the ties of
@@ -111,7 +124,9 @@ class PartnerCommunicationJob(models.Model):
         partner = self.env["res.partner"].browse(vals.get("partner_id"))
         object_ids = vals.get("object_ids") or []
         if isinstance(object_ids, str):
-            object_ids = [int(i) for i in object_ids.split(",") if i.strip()]
+            object_ids = [
+                int(i) for i in object_ids.strip("[]").split(",") if i.strip()
+            ]
         elif isinstance(object_ids, int):
             object_ids = [object_ids]
         polish_ids, other_ids = [], []

@@ -5,3 +5,11 @@ Website*. Without such a website, they lead to the address in the system paramet
 To let the Polish office send a communication, translate the body of its email template
 into Polish (*Contacts > Partner Communication*). To stop it, put the English text back as the translation.
 Register the Polish sponsors in Polish: the others wait for staff.
+
+Keep the Polish text of three emails, since more than the message depends on them:
+*Reset Password* (without it, a sponsor who forgot their password cannot sign in again),
+*Beneficiary Planned Exit* and *Beneficiary Unplanned Exit* (the open invoices of a
+child who left are cleaned up once this email is sent or cancelled).
+
+A communication prepared before its template was translated keeps its first text: it is
+not sent to a contact registered in Polish until its text is refreshed.
