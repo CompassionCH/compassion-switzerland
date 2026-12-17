@@ -123,6 +123,29 @@ OVERVIEW_GIVING_KINDS = (
     ("funds", "sponsorship_compassion.product_category_fund"),
 )
 
+# Involvement and network context of the partner form (roadmap D8.2 item 4,
+# D8.5, T3797): key figures, role cards, one list of activities, then the
+# relationship (opportunities) and the network.
+#
+# Records read from each source of the activity list
+INVOLVEMENT_ACTIVITY_LIMIT = 30
+# People and origins shown before "more"
+INVOLVEMENT_PEOPLE_SHOWN = 6
+INVOLVEMENT_ORIGINS_SHOWN = 4
+# A criminal record is valid this long from its date
+CRIMINAL_RECORD_MONTHS = 36
+# A trip or an event as staff within this many months asks for the child
+# protection documents, as does being an advocate or a translator
+CHILD_PROTECTION_MONTHS = 36
+# Advocates in these states count as engaged
+ENGAGED_ADVOCATE_STATES = ("new", "active", "on_break")
+# Scheduled calls (crm.phonecall) shown with the planned activities of the
+# history panel: the open calls dated in the last months or in the future.
+# Older open calls were never closed and mean nothing any more.
+HISTORY_CALL_MONTHS = 12
+# Kinds of the activity list, in the order of its filters
+INVOLVEMENT_ACTIVITY_KINDS = ("event", "trip", "crowdfunding", "training")
+
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
@@ -220,6 +243,13 @@ class ResPartner(models.Model):
         for partner in self:
             partner.company_group_member_count = counts.get(partner, 0)
 
+    @api.model
+    def _contact_list_context(self, **defaults):
+        """Context of a list of contacts opened from the partner form: the
+        "Main contacts" filter of partner_compassion is on, so that the
+        e-mail aliases stay hidden until the user removes it."""
+        return {"search_default_main_contacts": 1, **defaults}
+
     def action_open_company_group_members(self):
         """The companies directly part of this one."""
         self.ensure_one()
@@ -229,10 +259,9 @@ class ResPartner(models.Model):
             "res_model": "res.partner",
             "view_mode": "list,form",
             "domain": [("company_group_id", "=", self.id), ("is_company", "=", True)],
-            "context": {
-                "default_company_group_id": self.id,
-                "default_is_company": True,
-            },
+            "context": self._contact_list_context(
+                default_company_group_id=self.id, default_is_company=True
+            ),
         }
 
     def _is_supporter_group_member(self):
@@ -273,12 +302,12 @@ class ResPartner(models.Model):
         name = self.firstname or self.name or ""
         return f"{label} {group_name}, {name}".strip()
 
-    @api.depends("partner_kind", "member_ids")
+    @api.depends("partner_kind")
     def _compute_is_church(self):
-        # is_church follows the kind, so that its usages don't change
+        # is_church follows the kind, so that its usages don't change. The
+        # member count has its own compute in sponsorship_compassion.
         for partner in self:
             partner.is_church = partner.partner_kind == "church"
-            partner.church_member_count = len(partner.member_ids)
 
     def get_mailing_unit(self):
         """The partner that receives the mailings sent once per supporter
@@ -459,20 +488,21 @@ class ResPartner(models.Model):
             "res_model": "res.partner",
             "view_mode": "list,form",
             "domain": [("parent_id", "=", self.id)],
-            "context": {"default_parent_id": self.id},
+            "context": self._contact_list_context(default_parent_id=self.id),
             "target": "current",
         }
 
     def action_view_church_members(self):
-        """Members of the church: the partners whose church it is."""
+        """Members of the church: the contacts whose church it is, as
+        church_member_count counts them (not the other addresses)."""
         self.ensure_one()
         return {
             "type": "ir.actions.act_window",
             "name": _("Church members"),
             "res_model": "res.partner",
             "view_mode": "list,form",
-            "domain": [("church_id", "=", self.id)],
-            "context": {"default_church_id": self.id},
+            "domain": [("church_id", "=", self.id), ("type", "=", "contact")],
+            "context": self._contact_list_context(default_church_id=self.id),
             "target": "current",
         }
 
@@ -657,55 +687,7 @@ class ResPartner(models.Model):
             ]
         }
 
-    # Involvement and network
-    def _context_involvement(self):
-        advocate = self.advocate_details_id
-        relations = self.relation_all_ids
-        registrations = (
-            self.env["event.registration"].search(
-                [("partner_id", "=", self.id)], order="id desc", limit=LIST_LIMIT
-            )
-            if "event.registration" in self.env
-            else []
-        )
-        influence_labels = dict(
-            self.env["res.partner.relation.all"]
-            ._fields["influence"]
-            ._description_selection(self.env)
-        )
-        return {
-            "advocate": {
-                "id": advocate.id,
-                "state": dict(
-                    advocate._fields["state"]._description_selection(self.env)
-                ).get(advocate.state, ""),
-                "engagements": ", ".join(advocate.engagement_ids.mapped("name")),
-            }
-            if advocate
-            else False,
-            "church": self.church_id.display_name or "",
-            "church_members": self.church_member_count if self.is_church else 0,
-            "relations": [
-                {
-                    "id": relation.id,
-                    "type": relation.type_selection_id.display_name or "",
-                    "other": relation.other_partner_id.display_name or "",
-                    "influence": relation.influence or "",
-                    "influence_label": influence_labels.get(relation.influence, ""),
-                }
-                for relation in relations
-            ],
-            "events": [
-                {
-                    "id": registration.id,
-                    "name": registration.event_id.name or "",
-                    "date": format_date(self.env, registration.event_begin_date)
-                    if registration.event_begin_date
-                    else "",
-                }
-                for registration in registrations
-            ],
-        }
+    # Involvement and network: see INVOLVEMENT AND NETWORK below
 
     ##########################################################################
     #                          EXCHANGE HISTORY                            #
@@ -984,18 +966,48 @@ class ResPartner(models.Model):
         return shorten(text, HISTORY_SUBJECT_LENGTH, placeholder="…") if text else ""
 
     def _history_activities(self):
-        """Planned activities, shown above the history."""
-        return [
-            {
-                "id": activity.id,
-                "name": activity.summary or activity.activity_type_id.name or "",
-                "icon": activity.icon or "fa-tasks",
-                "deadline": format_date(self.env, activity.date_deadline),
-                "state": activity.state,
-                "user": activity.user_id.name or "",
-            }
-            for activity in self.activity_ids
+        """Planned activities, shown above the history: those of the
+        partner, those of its open opportunities, and the scheduled phone
+        calls of both (crm_phonecall), the soonest first."""
+        entries = [
+            self._history_activity_entry(activity) for activity in self.activity_ids
         ]
+        leads = self._involvement_open_leads()
+        if leads:
+            entries += [
+                self._history_activity_entry(activity, activity.res_name)
+                for activity in leads.activity_ids
+            ]
+        for call in self._history_scheduled_calls():
+            entries.append(
+                {
+                    "key": f"call-{call.id}",
+                    "id": call.id,
+                    "res_model": "crm.phonecall",
+                    "name": call.name or _("Call"),
+                    "icon": "fa-phone",
+                    "deadline": format_date(self.env, call.date),
+                    "sort": fields.Datetime.to_string(call.date),
+                    "state": self._history_call_state(call),
+                    "user": call.user_id.name or "",
+                    "record": call.opportunity_id.name or "",
+                }
+            )
+        return sorted(entries, key=lambda entry: entry["sort"])
+
+    def _history_activity_entry(self, activity, record=""):
+        return {
+            "key": f"activity-{activity.id}",
+            "id": activity.id,
+            "res_model": "mail.activity",
+            "name": activity.summary or activity.activity_type_id.name or "",
+            "icon": activity.icon or "fa-tasks",
+            "deadline": format_date(self.env, activity.date_deadline),
+            "sort": fields.Date.to_string(activity.date_deadline),
+            "state": activity.state,
+            "user": activity.user_id.name or "",
+            "record": record or "",
+        }
 
     ##########################################################################
     #                                OVERVIEW                                #
@@ -1903,20 +1915,29 @@ class ResPartner(models.Model):
         }
 
     def _overview_involvement_card(self, sponsorships):
+        """Badges of the involvement context, shown only when not empty: no
+        Zoom (every new sponsor is invited), the opportunity that changed
+        last instead of a count and an amount (seldom filled), and the child
+        protection only when something is due."""
         advocate = self.advocate_details_id
         card = {
             "advocate": False,
             "events": 0,
             "next_event": "",
+            "brought": self.env["recurring.contract"]
+            .sudo()
+            .search_count(self._brought_sponsorship_domain()),
             "crowdfundings": 0,
             "crowdfunding_amount": "",
+            "translator": bool(self._involvement_translator_user()),
+            "protection_due": False,
             "church": self.church_id.display_name or "",
             "church_id": self.church_id.id,
             # A church: its members instead of its own church
             "church_members": self.church_member_count
             if self.partner_kind == "church"
             else False,
-            "opportunities": False,
+            "opportunity": False,
             "group": False,
             "relations": len(self.relation_all_ids),
         }
@@ -1928,19 +1949,10 @@ class ResPartner(models.Model):
                 ).get(advocate.state, ""),
                 "engagements": ", ".join(advocate.engagement_ids.mapped("name")),
             }
-        if "event.registration" in self.env:
-            registrations = self.env["event.registration"].search(
-                [("partner_id", "=", self.id), ("state", "!=", "cancel")]
-            )
-            card["events"] = len(registrations)
-            upcoming = registrations.filtered(
-                lambda r: r.event_id.date_begin
-                and r.event_id.date_begin >= fields.Datetime.now()
-            ).sorted(lambda r: r.event_id.date_begin)
-            if upcoming:
-                card["next_event"] = format_date(
-                    self.env, upcoming[0].event_id.date_begin
-                )
+        # Registered, as staff, or at its place (a church hosts events)
+        events = self._involvement_event_count()
+        card["events"] = events["count"]
+        card["next_event"] = events["detail"]
         crowdfundings = self._overview_crowdfundings()
         if crowdfundings:
             card["crowdfundings"] = len(crowdfundings)
@@ -1949,24 +1961,17 @@ class ResPartner(models.Model):
                 sum(project.amount_reached for project, _role in crowdfundings),
                 self.env.company.currency_id,
             )
-        if "crm.lead" in self.env and self.env["crm.lead"].has_access("read"):
-            leads = self.env["crm.lead"].search(
-                [
-                    ("partner_id", "=", self.id),
-                    ("type", "=", "opportunity"),
-                    ("probability", "<", 100),
-                ]
-            )
-            if leads:
-                card["opportunities"] = {
-                    "count": len(leads),
-                    "ids": leads.ids,
-                    "amount": format_amount(
-                        self.env,
-                        sum(leads.mapped("expected_revenue")),
-                        self.env.company.currency_id,
-                    ),
-                }
+        protection = self._involvement_protection()
+        card["protection_due"] = bool(protection and protection["record_due"])
+        leads = self._involvement_open_leads()
+        if leads:
+            lead = leads[0]
+            card["opportunity"] = {
+                "id": lead.id,
+                "stage": lead.stage_id.name or "",
+                "user": lead.user_id.name or "",
+                "count": len(leads),
+            }
         group = self.parent_id
         if group.partner_kind == "supporter_group":
             card["group"] = {
@@ -1975,3 +1980,1146 @@ class ResPartner(models.Model):
                 "members": len(group.child_ids.filtered(lambda p: p.type == "contact")),
             }
         return card
+
+    ##########################################################################
+    #                        INVOLVEMENT AND NETWORK                         #
+    ##########################################################################
+
+    def _context_involvement(self):
+        """Data of the involvement context. Each part is read on its own, so
+        that a part the user may not read doesn't hide the others."""
+        data = {
+            "kind": self.partner_kind,
+            "is_company": self.is_company,
+        }
+        for name, method in (
+            ("figures", self._involvement_figures),
+            ("advocate", self._involvement_advocate),
+            ("translator", self._involvement_translator),
+            ("protection", self._involvement_protection),
+            ("activities", self._involvement_activities),
+            ("zoom", self._involvement_zoom),
+            ("origins", self._involvement_origins),
+            ("relationship", self._involvement_relationship),
+            ("network", self._involvement_network),
+            ("people", self._involvement_people),
+            ("members", self._involvement_members),
+        ):
+            try:
+                data[name] = method()
+            except AccessError:
+                data[name] = {"no_access": True}
+        return data
+
+    ##########################################################################
+    #                             KEY FIGURES                                #
+    ##########################################################################
+
+    def _involvement_figures(self):
+        """Figures shown only when not 0, each opening its list (the method
+        of the partner given as "action"). A company shows first what
+        happened at its place, a person what it did."""
+        figures = []
+        year_ago = fields.Datetime.now() - relativedelta(years=1)
+        if self.is_company:
+            if self.partner_kind == "church" and self.church_member_count:
+                figures.append(
+                    self._involvement_figure(
+                        "members",
+                        _("Members"),
+                        self.church_member_count,
+                        "",
+                        "action_view_church_members",
+                    )
+                )
+            hosted = self._involvement_hosted_events()
+            if hosted:
+                recent = hosted.filtered(lambda e: e.start_date >= year_ago)
+                figures.append(
+                    self._involvement_figure(
+                        "hosted",
+                        _("Events hosted"),
+                        len(hosted),
+                        _("%s in the last 12 months", len(recent)),
+                        "action_view_involvement_events",
+                    )
+                )
+                won = sum(hosted.mapped("won_sponsorships"))
+                if won:
+                    figures.append(
+                        self._involvement_figure(
+                            "won",
+                            _("Sponsorships from its events"),
+                            won,
+                            _(
+                                "%s in the last 12 months",
+                                sum(recent.mapped("won_sponsorships")),
+                            ),
+                            "action_view_involvement_events",
+                        )
+                    )
+                income = sum(hosted.mapped("total_income"))
+                if income:
+                    figures.append(
+                        self._involvement_figure(
+                            "income",
+                            _("Raised at its events"),
+                            format_amount(
+                                self.env, income, self.env.company.currency_id
+                            ),
+                            _("income of the events"),
+                            "action_view_involvement_events",
+                        )
+                    )
+        figures += self._involvement_ambassador_figures(year_ago)
+        if not self.is_company:
+            events = self._involvement_event_count()
+            if events["count"]:
+                figures.append(
+                    self._involvement_figure(
+                        "events",
+                        _("Events"),
+                        events["count"],
+                        events["detail"],
+                        "action_view_involvement_events",
+                    )
+                )
+            figures += self._involvement_translator_figures()
+        return figures
+
+    def _involvement_translator_figures(self):
+        """Letters translated, for a user allowed to read the translators
+        (a group of sbc_translation)."""
+        translator = self._involvement_translator_user()
+        try:
+            if not translator or not translator.nb_translated_letters:
+                return []
+            return [
+                self._involvement_figure(
+                    "translated",
+                    _("Letters translated"),
+                    translator.nb_translated_letters,
+                    _("%s this year", translator.nb_translated_letters_this_year),
+                    "action_view_translated_letters",
+                )
+            ]
+        except AccessError:
+            return []
+
+    @staticmethod
+    def _involvement_figure(key, label, value, detail, action):
+        return {
+            "key": key,
+            "label": label,
+            "value": str(value),
+            "detail": detail,
+            "action": action,
+        }
+
+    def _involvement_ambassador_figures(self, year_ago):
+        """Sponsorships brought and money raised as ambassador."""
+        figures = []
+        contract_obj = self.env["recurring.contract"].sudo()
+        brought = contract_obj.search_count(self._brought_sponsorship_domain())
+        if brought:
+            figures.append(
+                self._involvement_figure(
+                    "brought",
+                    _("Sponsorships brought"),
+                    brought,
+                    _(
+                        "%s in the last 12 months",
+                        contract_obj.search_count(
+                            self._brought_sponsorship_domain()
+                            + [("create_date", ">=", year_ago)]
+                        ),
+                    ),
+                    "action_view_brought_sponsorships",
+                )
+            )
+        try:
+            raised = self._involvement_raised(year_ago)
+        except AccessError:
+            raised = False
+        if raised:
+            figures.append(raised)
+        return figures
+
+    def _involvement_raised(self, year_ago):
+        line_obj = self.env["account.move.line"]
+        domain = self._raised_as_ambassador_domain()
+        currency = self.env.company.currency_id
+        total = -(line_obj._read_group(domain, aggregates=["balance:sum"])[0][0] or 0)
+        if not total:
+            return False
+        recent = -(
+            line_obj._read_group(
+                domain + [("date", ">=", year_ago.date())],
+                aggregates=["balance:sum"],
+            )[0][0]
+            or 0
+        )
+        return self._involvement_figure(
+            "raised",
+            _("Raised as ambassador"),
+            format_amount(self.env, total, currency),
+            _("%s in the last 12 months", format_amount(self.env, recent, currency)),
+            "action_view_raised_as_ambassador",
+        )
+
+    def _brought_sponsorship_domain(self):
+        """Sponsorships whose ambassador is the partner: the partner who
+        brought them (crm_compassion)."""
+        return [
+            ("ambassador_id", "=", self.id),
+            ("state", "!=", "cancelled"),
+            ("type", "in", SPONSORSHIP_TYPES),
+        ]
+
+    def _raised_as_ambassador_domain(self):
+        """Money received with the partner as ambassador, not related to a
+        contract: the gifts made at its events, crowdfundings and
+        collections. Its own gifts count too. The sponsorships it brought
+        are counted as sponsorships, not as money.
+
+        A line counts when its invoice is paid (or reversed by a credit note,
+        which then cancels it out), or when it was booked directly from a
+        bank statement line, as for the barometer of the events
+        (website_event_compassion, _received_donation_domain)."""
+        return [
+            ("user_id", "=", self.id),
+            ("contract_id", "=", False),
+            ("parent_state", "=", "posted"),
+            ("account_id.account_type", "in", ("income", "income_other")),
+            "|",
+            ("payment_state", "in", ("paid", "reversed")),
+            ("move_id.statement_line_id", "!=", False),
+        ]
+
+    def _involvement_event_count(self):
+        """Events of a person: registrations, as staff or as venue."""
+        now = fields.Datetime.now()
+        count = 0
+        next_dates = []
+        if "event.registration" in self.env:
+            registrations = self.env["event.registration"].search(
+                [("partner_id", "=", self.id), ("state", "!=", "cancel")]
+            )
+            count += len(registrations)
+            next_dates += [
+                r.event_id.date_begin
+                for r in registrations
+                if r.event_id.date_begin and r.event_id.date_begin >= now
+            ]
+        events = self._involvement_compassion_events()
+        count += len(events)
+        next_dates += [e.start_date for e in events if e.start_date >= now]
+        staff = len(events.filtered(lambda e: self in e.staff_ids))
+        details = []
+        if staff:
+            details.append(_("%s as staff", staff))
+        if next_dates:
+            details.append(_("next %s", format_date(self.env, min(next_dates))))
+        return {"count": count, "detail": " · ".join(details)}
+
+    def _involvement_compassion_events(self):
+        """Compassion events where the partner works (staff) or that take
+        place at its place (venue)."""
+        return self.env["crm.event.compassion"].search(
+            ["|", ("staff_ids", "=", self.id), ("partner_id", "=", self.id)],
+            order="start_date desc, id desc",
+        )
+
+    def _involvement_hosted_events(self):
+        return self.env["crm.event.compassion"].search(
+            [("partner_id", "=", self.id)], order="start_date desc, id desc"
+        )
+
+    ##########################################################################
+    #                               ROLES                                    #
+    ##########################################################################
+
+    def _involvement_advocate(self):
+        advocate = self.advocate_details_id
+        if not advocate:
+            return {
+                "id": False,
+                "interested": self.interested_for_volunteering,
+            }
+        states = dict(advocate._fields["state"]._description_selection(self.env))
+        sizes = dict(advocate._fields["t_shirt_size"]._description_selection(self.env))
+        shirt_types = dict(
+            advocate._fields["t_shirt_type"]._description_selection(self.env)
+        )
+        formations = advocate.formation_ids.sorted("start", reverse=True)
+        return {
+            "id": advocate.id,
+            "state": advocate.state,
+            "state_label": states.get(advocate.state, ""),
+            "since": format_date(self.env, advocate.active_since)
+            if advocate.active_since
+            else "",
+            "break_end": format_date(self.env, advocate.break_end)
+            if advocate.state == "on_break" and advocate.break_end
+            else "",
+            "trainings": len(formations),
+            "last_training": format_date(self.env, formations[0].start)
+            if formations
+            else "",
+            "last_event": format_date(self.env, advocate.last_event)
+            if advocate.last_event
+            else "",
+            "t_shirt": " ".join(
+                label
+                for label in (
+                    sizes.get(advocate.t_shirt_size, ""),
+                    shirt_types.get(advocate.t_shirt_type, ""),
+                )
+                if label
+            ),
+            "has_car": advocate.has_car or "",
+            "engagements": advocate.engagement_ids.mapped("name"),
+            "quote": (advocate.quote or "").strip(),
+        }
+
+    def _involvement_translator_user(self):
+        """Translator of the translation platform (sbc_translation, not a
+        dependency)."""
+        if "translation_user_id" not in self._fields:
+            return False
+        return self.translation_user_id
+
+    def _involvement_translator(self):
+        translator = self._involvement_translator_user()
+        if not translator:
+            return False
+        return {
+            "id": translator.id,
+            "active": translator.active,
+            "since": format_date(self.env, translator.translator_since)
+            if translator.translator_since
+            else "",
+            "this_year": translator.nb_translated_letters_this_year,
+            "last_year": translator.nb_translated_letters_last_year,
+            "skills": [
+                {
+                    "name": skill.competence_id.name or "",
+                    "verified": skill.verified,
+                }
+                for skill in translator.translation_skills.sorted(
+                    lambda s: (not s.verified, s.competence_id.name or "")
+                )
+            ],
+        }
+
+    def _involvement_protection(self):
+        """Child protection documents (child_protection), for the partners
+        who meet children or their letters: advocates, translators, trip
+        participants and event staff.
+
+        Everyone sees whether a document is there and when the criminal
+        record is due: its date is not restricted on the field. The files are
+        shown and changed in a dialog, the criminal record only for the group
+        Manage Criminal Records (restricted on the field)."""
+        if not self._involvement_needs_protection():
+            return False
+        today = fields.Date.context_today(self)
+        record_date = self.criminal_record_date
+        valid_until = (
+            record_date + relativedelta(months=CRIMINAL_RECORD_MONTHS)
+            if record_date
+            else False
+        )
+        charter = self.date_agreed_child_protection_charter
+        return {
+            "charter": format_date(self.env, charter) if charter else "",
+            "record": bool(record_date),
+            "record_valid_until": format_date(self.env, valid_until)
+            if valid_until
+            else "",
+            "record_due": not valid_until or valid_until < today,
+            "code_of_conduct": bool(
+                self.with_context(bin_size=True).code_of_conduct_file
+            ),
+            "can_manage": self.env.user.has_group(
+                "child_protection.group_criminal_record"
+            ),
+        }
+
+    def _involvement_needs_protection(self):
+        # Documents of a person: not of a company, nor of a supporter group
+        # whose members are there to sign them
+        if self.is_company:
+            return False
+        if self.partner_kind == "supporter_group" and self.child_ids.filtered(
+            lambda p: p.type == "contact"
+        ):
+            return False
+        advocate = self.advocate_details_id
+        if advocate and advocate.state != "inactive":
+            return True
+        # Whether the partner translates is not a secret: as superuser, the
+        # translators are restricted to a group of sbc_translation
+        translator = self._involvement_translator_user()
+        if translator and translator.sudo().active:
+            return True
+        since = fields.Datetime.now() - relativedelta(months=CHILD_PROTECTION_MONTHS)
+        if self.env["crm.event.compassion"].search_count(
+            [("staff_ids", "=", self.id), ("end_date", ">=", since)], limit=1
+        ):
+            return True
+        if "event.registration" not in self.env:
+            return False
+        registration_obj = self.env["event.registration"]
+        return bool(
+            "trip_type_id" in registration_obj._fields
+            and registration_obj.search_count(
+                [
+                    ("partner_id", "=", self.id),
+                    ("state", "!=", "cancel"),
+                    ("trip_type_id", "!=", False),
+                    ("event_id.date_end", ">=", since),
+                ],
+                limit=1,
+            )
+        )
+
+    ##########################################################################
+    #                             ACTIVITIES                                 #
+    ##########################################################################
+
+    def _involvement_activities(self):
+        """One list of what the partner took part in: events (registered, as
+        staff or at its place), trips and Muskathlons, crowdfundings and
+        trainings. Coming ones first, the soonest first, then the past ones,
+        the most recent first. The list filters by kind on the client."""
+        now = fields.Datetime.now()
+        lines = []
+        lines += self._involvement_registration_lines(now)
+        lines += self._involvement_event_lines(now)
+        lines += self._involvement_crowdfunding_lines()
+        lines += self._involvement_training_lines(now)
+        upcoming = sorted(
+            (line for line in lines if line["upcoming"]), key=lambda li: li["sort"]
+        )
+        past = sorted(
+            (line for line in lines if not line["upcoming"]),
+            key=lambda li: li["sort"],
+            reverse=True,
+        )
+        lines = upcoming + past
+        labels = {
+            "event": _("Events"),
+            "trip": _("Trips & Muskathlon"),
+            "crowdfunding": _("Crowdfunding"),
+            "training": _("Trainings"),
+        }
+        return {
+            "lines": lines,
+            "kinds": [
+                {
+                    "key": kind,
+                    "label": labels[kind],
+                    "count": len([li for li in lines if li["kind"] == kind]),
+                }
+                for kind in INVOLVEMENT_ACTIVITY_KINDS
+                if any(li["kind"] == kind for li in lines)
+            ],
+        }
+
+    @staticmethod
+    def _involvement_line(key, kind, icon, date, name, role, role_kind, action):
+        return {
+            "key": key,
+            "kind": kind,
+            "icon": icon,
+            "date": date,
+            "sort": "",
+            "upcoming": False,
+            "name": name,
+            "role": role,
+            "role_kind": role_kind,
+            "result": "",
+            "detail": "",
+            "progress": False,
+            "status": "",
+            "status_level": "",
+            "action": action,
+        }
+
+    def _involvement_status(self, line, upcoming, label=""):
+        line["upcoming"] = upcoming
+        line["status"] = label or (_("Coming") if upcoming else _("Done"))
+        line["status_level"] = "info" if upcoming else "muted"
+        return line
+
+    def _involvement_registration_lines(self, now):
+        if "event.registration" not in self.env:
+            return []
+        registrations = self.env["event.registration"].search(
+            [("partner_id", "=", self.id), ("state", "!=", "cancel")],
+            order="event_begin_date desc, id desc",
+            limit=INVOLVEMENT_ACTIVITY_LIMIT,
+        )
+        fields_ = registrations._fields
+        currency = self.env.company.currency_id
+        lines = []
+        for registration in registrations:
+            event = registration.event_id
+            trip = "trip_type_id" in fields_ and registration.trip_type_id
+            muskathlon = "is_muskathlon" in fields_ and registration.is_muskathlon
+            name = event.name or ""
+            if muskathlon and registration.sport_discipline_id:
+                name = f"{name} · {registration.sport_discipline_id.display_name}"
+            line = self._involvement_line(
+                f"registration-{registration.id}",
+                "trip" if trip or muskathlon else "event",
+                "fa-plane" if trip else "fa-trophy" if muskathlon else "fa-calendar",
+                format_date(self.env, event.date_begin) if event.date_begin else "",
+                name,
+                _("Runner") if muskathlon else _("Participant"),
+                "participant",
+                {"res_model": "event.registration", "res_id": registration.id},
+            )
+            line["sort"] = fields.Datetime.to_string(event.date_begin) or ""
+            results = []
+            if (
+                "fundraising" in fields_
+                and registration.fundraising
+                and registration.amount_objective
+            ):
+                raised = registration.amount_raised
+                objective = registration.amount_objective
+                line["progress"] = min(100, round(100 * raised / objective))
+                results.append(
+                    f"{format_amount(self.env, raised, currency)}"
+                    f" / {format_amount(self.env, objective, currency)}"
+                )
+            if (
+                "incomplete_task_count" in fields_
+                and registration.incomplete_task_count
+            ):
+                results.append(_("%s tasks to do", registration.incomplete_task_count))
+            line["result"] = " · ".join(results)
+            stage = (
+                registration.stage_id.name
+                if "stage_id" in fields_ and registration.stage_id
+                else ""
+            )
+            upcoming = bool(event.date_end and event.date_end >= now)
+            lines.append(self._involvement_status(line, upcoming, stage))
+        return lines
+
+    def _involvement_event_lines(self, now):
+        """Compassion events as staff or at the partner's place (venue)."""
+        events = self.env["crm.event.compassion"].search(
+            ["|", ("staff_ids", "=", self.id), ("partner_id", "=", self.id)],
+            order="start_date desc, id desc",
+            limit=INVOLVEMENT_ACTIVITY_LIMIT,
+        )
+        types = dict(
+            self.env["crm.event.compassion"]
+            ._fields["type"]
+            ._description_selection(self.env)
+        )
+        currency = self.env.company.currency_id
+        lines = []
+        for event in events:
+            host = event.partner_id == self
+            name = event.name or ""
+            if not host and event.partner_id:
+                name = f"{name} · {event.partner_id.name}"
+            line = self._involvement_line(
+                f"compassion-event-{event.id}",
+                "event",
+                "fa-calendar",
+                format_date(self.env, event.start_date),
+                name,
+                _("Host") if host else _("Staff"),
+                "host" if host else "staff",
+                {"res_model": "crm.event.compassion", "res_id": event.id},
+            )
+            line["sort"] = fields.Datetime.to_string(event.start_date)
+            upcoming = event.end_date >= now
+            results = []
+            if upcoming and event.planned_sponsorships:
+                results.append(_("%s sponsorships planned", event.planned_sponsorships))
+            elif event.won_sponsorships:
+                results.append(_("%s sponsorships", event.won_sponsorships))
+            if host and event.total_income:
+                results.append(format_amount(self.env, event.total_income, currency))
+            line["result"] = " · ".join(results)
+            # The type, and for its host who worked at the event
+            details = [types.get(event.type, "")]
+            if host:
+                details.append(", ".join(event.staff_ids[:3].mapped("name")))
+            line["detail"] = " · ".join(d for d in details if d)
+            lines.append(self._involvement_status(line, upcoming))
+        return lines
+
+    def _involvement_crowdfunding_lines(self):
+        projects = self._overview_crowdfundings()
+        if not projects:
+            return []
+        states = dict(
+            self.env["crowdfunding.project"]
+            ._fields["state"]
+            ._description_selection(self.env)
+        )
+        currency = self.env.company.currency_id
+        lines = []
+        for project, role in projects[:INVOLVEMENT_ACTIVITY_LIMIT]:
+            owner = project.project_owner_id == self
+            line = self._involvement_line(
+                f"crowdfunding-{project.id}",
+                "crowdfunding",
+                "fa-flag",
+                _("until %s", format_date(self.env, project.deadline))
+                if project.deadline
+                else "",
+                project.name or "",
+                role.capitalize(),
+                "owner" if owner else "participant",
+                {"res_model": "crowdfunding.project", "res_id": project.id},
+            )
+            line["sort"] = fields.Date.to_string(project.deadline) or ""
+            results = [format_amount(self.env, project.amount_reached, currency)]
+            if project.number_sponsorships_reached:
+                results.append(
+                    _("%s sponsorships", project.number_sponsorships_reached)
+                )
+            line["result"] = " · ".join(results)
+            if project.number_sponsorships_goal:
+                line["progress"] = min(
+                    100,
+                    round(
+                        100
+                        * project.number_sponsorships_reached
+                        / project.number_sponsorships_goal
+                    ),
+                )
+            elif project.product_number_goal:
+                line["progress"] = min(
+                    100,
+                    round(
+                        100
+                        * project.product_number_reached
+                        / project.product_number_goal
+                    ),
+                )
+            upcoming = project.state == "active"
+            lines.append(
+                self._involvement_status(line, upcoming, states.get(project.state, ""))
+            )
+        return lines
+
+    def _involvement_training_lines(self, now):
+        """Trainings of an advocate (partner_compassion)."""
+        advocate = self.advocate_details_id
+        if not advocate:
+            return []
+        lines = []
+        for training in advocate.formation_ids.sorted("start", reverse=True)[
+            :INVOLVEMENT_ACTIVITY_LIMIT
+        ]:
+            line = self._involvement_line(
+                f"training-{training.id}",
+                "training",
+                "fa-graduation-cap",
+                format_date(self.env, training.start),
+                training.name or "",
+                _("Attendee"),
+                "participant",
+                {"res_model": "calendar.event", "res_id": training.id},
+            )
+            line["sort"] = fields.Datetime.to_string(training.start)
+            lines.append(self._involvement_status(line, training.start >= now))
+        return lines
+
+    def _involvement_zoom(self):
+        """The last Zoom session attended (partner_communication_switzerland,
+        not a dependency). Every new sponsor is invited: only an attended
+        session says something."""
+        if "res.partner.zoom.attendee" not in self.env:
+            return False
+        attendee = self.env["res.partner.zoom.attendee"].search(
+            [("partner_id", "=", self.id), ("state", "=", "attended")],
+            order="id desc",
+            limit=1,
+        )
+        if not attendee:
+            return False
+        return {
+            "id": attendee.id,
+            "date": format_date(self.env, attendee.zoom_session_id.date_start),
+        }
+
+    def _involvement_origins(self):
+        """Sponsorships brought, by origin: the raw data of the soft giving
+        (roadmap D4.5), without deciding the credit."""
+        groups = (
+            self.env["recurring.contract"]
+            .sudo()
+            ._read_group(
+                self._brought_sponsorship_domain(),
+                groupby=["origin_id"],
+                aggregates=["__count"],
+                order="__count desc",
+            )
+        )
+        total = sum(count for _origin, count in groups)
+        if not total:
+            return False
+        origins = [
+            {"name": origin.display_name or _("No origin"), "count": count}
+            for origin, count in groups[:INVOLVEMENT_ORIGINS_SHOWN]
+        ]
+        other = sum(count for _origin, count in groups[INVOLVEMENT_ORIGINS_SHOWN:])
+        if other:
+            origins.append({"name": _("Other"), "count": other})
+        for origin in origins:
+            origin["share"] = round(100 * origin["count"] / total)
+        return {"total": total, "origins": origins}
+
+    ##########################################################################
+    #                    RELATIONSHIP (OPPORTUNITIES)                        #
+    ##########################################################################
+    # The opportunities are the pipeline of the church relationship managers
+    # (stages such as "Call 2027", "Meetings held 2026"), seldom an expected
+    # amount: they live in this context, not in the donations one.
+
+    def _involvement_open_leads(self):
+        """Open opportunities of the partner and of its contacts, the last
+        changed first. False if the user may not read them.
+
+        Open means not archived (lost): the probability and the won stages
+        say nothing here. Many opportunities stay at 100 % in a stage that is
+        not won ("Scheduled Events"), and a won stage serves as a working
+        column ("Youth Groups CH-D")."""
+        lead_obj = self.env["crm.lead"]
+        if not lead_obj.has_access("read"):
+            return False
+        return lead_obj.search(
+            [("partner_id", "child_of", self.id), ("type", "=", "opportunity")],
+            order="write_date desc, id desc",
+        )
+
+    def _involvement_relationship(self):
+        leads = self._involvement_open_leads()
+        if leads is False:
+            return {"no_access": True}
+        if not leads:
+            return {"count": 0}
+        lead = leads[0]
+        steps = self._involvement_next_steps(lead)
+        events = (
+            lead.event_ids.sorted("start_date", reverse=True)
+            if "event_ids" in lead._fields
+            else []
+        )
+        now = fields.Datetime.now()
+        return {
+            "count": len(leads),
+            "id": lead.id,
+            "name": lead.name or "",
+            "stage": lead.stage_id.name or "",
+            "user": lead.user_id.name or "",
+            "team": lead.team_id.name or "",
+            "since": format_date(self.env, lead.create_date),
+            "next": steps[:2],
+            "events": [
+                {
+                    "id": event.id,
+                    "name": event.name or "",
+                    "date": format_date(self.env, event.start_date),
+                    "result": _("%s planned", event.planned_sponsorships)
+                    if event.end_date >= now
+                    else _("%s won", event.won_sponsorships),
+                }
+                for event in events[:3]
+            ],
+        }
+
+    def _involvement_next_steps(self, lead):
+        """Planned activities and scheduled calls of an opportunity, the
+        soonest first."""
+        steps = [
+            {
+                "key": f"activity-{activity.id}",
+                "name": activity.summary or activity.activity_type_id.name or "",
+                "type": activity.activity_type_id.name or "",
+                "date": format_date(self.env, activity.date_deadline),
+                "sort": fields.Date.to_string(activity.date_deadline),
+                "state": activity.state,
+            }
+            for activity in lead.activity_ids
+        ]
+        for call in self._history_scheduled_calls(lead):
+            steps.append(
+                {
+                    "key": f"call-{call.id}",
+                    "name": call.name or "",
+                    "type": _("Call"),
+                    "date": format_date(self.env, call.date),
+                    "sort": fields.Datetime.to_string(call.date),
+                    "state": self._history_call_state(call),
+                }
+            )
+        return sorted(steps, key=lambda step: step["sort"])
+
+    ##########################################################################
+    #                               NETWORK                                  #
+    ##########################################################################
+
+    def _involvement_network(self):
+        """The church of a person, and the relations grouped by influence."""
+        church = self.church_id
+        relations = {"strong": [], "weak": []}
+        for relation in self.relation_all_ids:
+            relations["strong" if relation.influence == "strong" else "weak"].append(
+                {
+                    "id": relation.id,
+                    "type": relation.type_selection_id.display_name or "",
+                    "other_id": relation.other_partner_id.id,
+                    "other": relation.other_partner_id.display_name or "",
+                    "since": format_date(self.env, relation.date_start)
+                    if relation.date_start
+                    else "",
+                }
+            )
+        return {
+            "church": {
+                "id": church.id,
+                "name": church.display_name,
+                "members": church.church_member_count,
+            }
+            if church
+            else False,
+            "strong": relations["strong"],
+            "weak": relations["weak"],
+        }
+
+    def _involvement_people(self):
+        """People to know at a company: the persons with a strong relation
+        (pastor, director, board member), then for a church its engaged
+        members (advocates not inactive)."""
+        if not self.is_company:
+            return False
+        leaders = [
+            {
+                "id": relation.other_partner_id.id,
+                "name": relation.other_partner_id.name or "",
+                "role": relation.type_selection_id.display_name or "",
+                "since": format_date(self.env, relation.date_start)
+                if relation.date_start
+                else "",
+            }
+            for relation in self.relation_all_ids
+            if relation.influence == "strong"
+        ]
+        engaged = []
+        if self.partner_kind == "church":
+            states = dict(
+                self.env["advocate.details"]
+                ._fields["state"]
+                ._description_selection(self.env)
+            )
+            advocates = (
+                self._get_counted_church_members()
+                .mapped("advocate_details_id")
+                .filtered(lambda a: a.state in ENGAGED_ADVOCATE_STATES)
+            )
+            # The church engagements first, then the active ones
+            church_first = advocates.sorted(
+                lambda a: (
+                    not (a.engaged_church_advocate or a.engaged_church_presentation),
+                    a.state != "active",
+                    a.partner_id.name or "",
+                )
+            )
+            engaged = [
+                {
+                    "id": advocate.partner_id.id,
+                    "name": advocate.partner_id.name or "",
+                    "role": " · ".join(
+                        part
+                        for part in (
+                            ", ".join(advocate.engagement_ids[:2].mapped("name")),
+                            states.get(advocate.state, ""),
+                        )
+                        if part
+                    ),
+                }
+                for advocate in church_first
+            ]
+        return {
+            "leaders": leaders[:INVOLVEMENT_PEOPLE_SHOWN],
+            "more_leaders": max(len(leaders) - INVOLVEMENT_PEOPLE_SHOWN, 0),
+            "engaged": engaged[:INVOLVEMENT_PEOPLE_SHOWN],
+            "more_engaged": max(len(engaged) - INVOLVEMENT_PEOPLE_SHOWN, 0),
+        }
+
+    @api.depends(
+        "member_ids.partner_kind", "member_ids.child_ids", "member_ids.child_ids.type"
+    )
+    def _compute_church_member_count(self):
+        return super()._compute_church_member_count()
+
+    def _get_counted_church_members(self):
+        """A supporter group with members does not count: its members count,
+        each one with the church set on itself. A group without members
+        counts as one."""
+        return (
+            super()
+            ._get_counted_church_members()
+            .filtered(
+                lambda p: p.partner_kind != "supporter_group"
+                or not p.child_ids.filtered(lambda c: c.type == "contact")
+            )
+        )
+
+    def _involvement_members(self):
+        """Members of a church by what they give: sponsors (an active
+        sponsorship, as payer or correspondent), donors of the last 12 months
+        without sponsorship, and the others. A member of a supporter group
+        gives through the group: its sponsorships and gifts are the group's."""
+        members = self._get_counted_church_members()
+        if self.partner_kind != "church" or not members:
+            return False
+
+        def giver(member):
+            parent = member.parent_id
+            return parent if parent.partner_kind == "supporter_group" else member
+
+        givers = {member: member | giver(member) for member in members}
+        partners = self.browse().union(*givers.values())
+        contracts = (
+            self.env["recurring.contract"]
+            .sudo()
+            .search(
+                [
+                    "|",
+                    ("partner_id", "in", partners.ids),
+                    ("correspondent_id", "in", partners.ids),
+                    ("state", "in", ACTIVE_SPONSORSHIP_STATES),
+                    ("type", "in", SPONSORSHIP_TYPES),
+                ]
+            )
+        )
+        paying = contracts.mapped("partner_id") | contracts.mapped("correspondent_id")
+        sponsors = members.filtered(lambda m: givers[m] & paying)
+        donors = self.browse()
+        try:
+            others = members - sponsors
+            other_givers = self.browse().union(*[givers[m] for m in others])
+            groups = self.env["account.move.line"]._read_group(
+                [
+                    ("partner_id", "in", other_givers.ids),
+                    ("account_id.account_type", "=", "income"),
+                    ("parent_state", "=", "posted"),
+                    (
+                        "date",
+                        ">=",
+                        fields.Date.context_today(self) - relativedelta(years=1),
+                    ),
+                ],
+                groupby=["partner_id"],
+            )
+            giving = self.browse([partner.id for (partner,) in groups])
+            donors = others.filtered(lambda m: givers[m] & giving)
+        except AccessError:
+            donors = False
+        return {
+            "total": len(members),
+            "sponsors": len(sponsors),
+            "donors": len(donors) if donors is not False else False,
+            "others": len(members) - len(sponsors) - len(donors or []),
+            "children": len(contracts.filtered("child_id").mapped("child_id")),
+        }
+
+    ##########################################################################
+    #                               ACTIONS                                  #
+    ##########################################################################
+
+    def action_view_involvement_events(self):
+        """Compassion events of the partner: at its place (venue), as staff,
+        or registered through their website event. Replaces open_events of
+        crm_compassion, which only lists the events at its place."""
+        self.ensure_one()
+        domain = [
+            "|",
+            ("partner_id", "child_of", self.id),
+            ("staff_ids", "=", self.id),
+        ]
+        if "event.registration" in self.env:
+            registered = (
+                self.env["event.registration"]
+                .search([("partner_id", "=", self.id), ("state", "!=", "cancel")])
+                .mapped("event_id.compassion_event_id")
+            )
+            if registered:
+                domain = ["|", ("id", "in", registered.ids), *domain]
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Events of %s", self.name),
+            "res_model": "crm.event.compassion",
+            "view_mode": "list,form",
+            "domain": domain,
+            "target": "current",
+        }
+
+    def action_view_brought_sponsorships(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Sponsorships brought by %s", self.name),
+            "res_model": "recurring.contract",
+            "view_mode": "list,form",
+            "domain": self._brought_sponsorship_domain(),
+            "context": {"group_by": "origin_id"},
+            "target": "current",
+        }
+
+    def action_view_raised_as_ambassador(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Raised as ambassador by %s", self.name),
+            "res_model": "account.move.line",
+            "view_mode": "list,form",
+            "views": [
+                (self.env.ref("account.view_move_line_tree").id, "list"),
+                (False, "form"),
+            ],
+            "domain": self._raised_as_ambassador_domain(),
+            "target": "current",
+        }
+
+    def action_view_translated_letters(self):
+        self.ensure_one()
+        translator = self._involvement_translator_user()
+        if not translator:
+            return False
+        return translator.open_translated_letters()
+
+    def action_view_opportunities(self):
+        """Open opportunities of the partner and of its contacts."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Opportunities of %s", self.name),
+            "res_model": "crm.lead",
+            "view_mode": "list,kanban,form",
+            "domain": [
+                ("partner_id", "child_of", self.id),
+                ("type", "=", "opportunity"),
+            ],
+            "context": {
+                "default_partner_id": self.id,
+                "default_type": "opportunity",
+            },
+            "target": "current",
+        }
+
+    def action_new_opportunity(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("New opportunity"),
+            "res_model": "crm.lead",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "context": {
+                "default_partner_id": self.id,
+                "default_type": "opportunity",
+            },
+            "target": "current",
+        }
+
+    def action_new_advocate(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("New advocate"),
+            "res_model": "advocate.details",
+            "view_mode": "form",
+            "views": [(False, "form")],
+            "context": {"default_partner_id": self.id},
+            "target": "current",
+        }
+
+    def action_child_protection(self):
+        """The child protection documents in a dialog. The criminal record is
+        restricted to its group on the field and in the view."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Child protection"),
+            "res_model": "res.partner",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "partner_supporter_group_switzerland."
+                        "view_partner_child_protection_form"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
+    def action_set_church(self):
+        """The church of a person, in a dialog opened from the network card."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Church"),
+            "res_model": "res.partner",
+            "res_id": self.id,
+            "view_mode": "form",
+            "views": [
+                (
+                    self.env.ref(
+                        "partner_supporter_group_switzerland.view_partner_church_form"
+                    ).id,
+                    "form",
+                )
+            ],
+            "target": "new",
+        }
+
+    ##########################################################################
+    #                    HISTORY: PLANNED ACTIVITIES                         #
+    ##########################################################################
+
+    def _history_scheduled_calls(self, leads=None):
+        """Open phone calls (crm_phonecall) of the partner, or of the given
+        opportunities only, dated in the last months or later."""
+        call_obj = self.env["crm.phonecall"]
+        if not call_obj.has_access("read"):
+            return call_obj
+        since = fields.Datetime.now() - relativedelta(months=HISTORY_CALL_MONTHS)
+        if leads is None:
+            leads = self._involvement_open_leads() or self.env["crm.lead"]
+            target = [
+                "|",
+                ("partner_id", "in", (self | self._get_email_aliases()).ids),
+                ("opportunity_id", "in", leads.ids),
+            ]
+        else:
+            target = [("opportunity_id", "in", leads.ids)]
+        return call_obj.search(
+            [("state", "=", "open"), ("date", ">=", since), *target],
+            order="date, id",
+        )
+
+    def _history_call_state(self, call):
+        """State of a call as the one of an activity: overdue, today or
+        planned."""
+        day = fields.Datetime.context_timestamp(self, call.date).date()
+        today = fields.Date.context_today(self)
+        if day < today:
+            return "overdue"
+        return "today" if day == today else "planned"

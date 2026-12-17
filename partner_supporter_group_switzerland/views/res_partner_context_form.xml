@@ -26,7 +26,8 @@
                     <!-- The contexts read again their summary after a save -->
                     <field name="write_date" invisible="1" />
                     <!-- Smart buttons: the usual form, and the buttons of the
-                         usual form still useful next to the contexts -->
+                         usual form still useful next to the contexts. The
+                         church members are in the involvement context. -->
                     <div class="oe_button_box" name="button_box">
                         <button
                             name="action_open_full_form"
@@ -49,19 +50,6 @@
                                 name="communication_count"
                                 widget="statinfo"
                                 string="Communications"
-                            />
-                        </button>
-                        <button
-                            name="action_view_church_members"
-                            type="object"
-                            class="oe_stat_button"
-                            icon="fa-users"
-                            invisible="partner_kind != 'church'"
-                        >
-                            <field
-                                name="church_member_count"
-                                widget="statinfo"
-                                string="Church members"
                             />
                         </button>
                         <button
@@ -324,15 +312,7 @@
                             <field name="comment" placeholder="Internal notes..." />
                         </page>
                         <page name="ctx_involvement" string="Involvement &amp; network">
-                            <group>
-                                <group>
-                                    <field
-                                        name="church_id"
-                                        invisible="is_company"
-                                        options="{'no_quick_create': True}"
-                                    />
-                                </group>
-                            </group>
+                            <!-- The network card changes the church in a dialog -->
                             <widget name="partner_context" options="{'context_name': 'involvement'}" />
                         </page>
                     </notebook>
@@ -495,6 +475,63 @@
                     <!-- Need to add lang to save default value from parented record -->
                     <field name="lang" invisible="1" />
                 </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Child protection documents, opened from the involvement context.
+         The criminal record is restricted to its group, on the field and
+         here; the others see only whether it is there and when it is due. -->
+    <record id="view_partner_child_protection_form" model="ir.ui.view">
+        <field name="name">res.partner.form.child.protection</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Child protection">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="date_agreed_child_protection_charter" />
+                            <field name="code_of_conduct_filename" invisible="1" />
+                            <field
+                                name="code_of_conduct_file"
+                                filename="code_of_conduct_filename"
+                            />
+                        </group>
+                        <group groups="child_protection.group_criminal_record">
+                            <field name="criminal_record_name" invisible="1" />
+                            <field
+                                name="criminal_record"
+                                filename="criminal_record_name"
+                            />
+                            <field name="criminal_record_date" />
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Save" special="save" class="btn-primary" />
+                    <button string="Discard" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- The church of a person, opened from the network card -->
+    <record id="view_partner_church_form" model="ir.ui.view">
+        <field name="name">res.partner.form.church</field>
+        <field name="model">res.partner</field>
+        <field name="priority">100</field>
+        <field name="arch" type="xml">
+            <form string="Church">
+                <sheet>
+                    <group>
+                        <field name="church_id" options="{'no_quick_create': True}" />
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Save" special="save" class="btn-primary" />
+                    <button string="Discard" special="cancel" class="btn-secondary" />
+                </footer>
             </form>
         </field>
     </record>

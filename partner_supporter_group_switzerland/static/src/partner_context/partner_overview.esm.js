@@ -78,10 +78,13 @@ export class PartnerOverview extends Component {
       !card.no_access &&
       !card.advocate &&
       !card.events &&
+      !card.brought &&
       !card.crowdfundings &&
+      !card.translator &&
+      !card.protection_due &&
       !card.church &&
       !card.church_members &&
-      !card.opportunities &&
+      !card.opportunity &&
       !card.group &&
       !card.relations
     );
@@ -134,14 +137,6 @@ export class PartnerOverview extends Component {
       given: "action_view_partner_donations",
     }[name];
     return this.openPartnerAction(method);
-  }
-
-  openOpportunities() {
-    return this.open({
-      res_model: "crm.lead",
-      domain: [["id", "in", this.involvement.opportunities.ids]],
-      name: _t("Opportunities"),
-    });
   }
 
   portraitUrl(tile) {

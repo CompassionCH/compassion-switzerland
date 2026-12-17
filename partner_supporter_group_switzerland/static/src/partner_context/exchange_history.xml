@@ -48,7 +48,7 @@
                     <div
                         t-foreach="state.activities"
                         t-as="activity"
-                        t-key="activity.id"
+                        t-key="activity.key"
                         class="o_exchange_history_activity"
                         role="button"
                         t-on-click="() => this.openActivity(activity)"
@@ -63,6 +63,7 @@
                             <div class="text-muted">
                                 <t t-esc="activity.deadline" />
                                 <t t-if="activity.user"> · <t t-esc="activity.user" /></t>
+                                <t t-if="activity.record"> · <t t-esc="activity.record" /></t>
                             </div>
                         </div>
                     </div>

@@ -394,13 +394,14 @@ Not part of the current scope.
   1. Sponsorship: children, letters, gifts, survival sponsorships, birthdays
      and anniversaries.
   2. Donations and major donors: donations by year and fund, invoices,
-     payment method and mandate, tax receipt, opportunities, meetings, giving
-     potential, later soft giving. Shown to everyone.
+     payment method and mandate, tax receipt, giving potential, later soft
+     giving. Shown to everyone. The opportunities moved to the involvement
+     context (T3797).
   3. Preferences and follow-up: communication preferences, opt-outs, e-mail
      quality, mailings and segment, surveys, open requests and tasks.
   4. Involvement and network: advocate, events, crowdfunding, church,
-     relations, members of the supporter group. Main context for churches and
-     organisations.
+     relations, opportunities, members of the supporter group. Main context
+     for churches and organisations.
 - **D8.3 History visible in every context (decided 14.12.2026).** Everyone
   needs the recent exchanges, whatever the reason for opening the partner. The
   interaction resume becomes a permanent panel at the right, in place of the
@@ -449,8 +450,8 @@ Not part of the current scope.
     breadcrumbs or the browser history to come back. No side panel.
   - A "Full form" button in the header opens the current partner form, which
     the staff is used to.
-- **D8.5 Content of each context.** Open for the sponsorship, donations,
-  follow-up and involvement contexts. The overview is decided and
+- **D8.5 Content of each context.** Open for the sponsorship, donations
+  and follow-up contexts; the involvement context is decided in D8.8. The overview is decided and
   implemented (T3788, 15.12.2026), after HTML mockups:
   - It answers "who is this partner for us, and is there anything to
     know now?". Three parts: a "Good to know" box, the key figures, then
@@ -537,10 +538,14 @@ Not part of the current scope.
     new fields. Preferences are regular fields.
   - Smart buttons: Full form, Communications and Interaction Resume, taken
     from the usual form. The last two may go once the contexts show the same
-    information. A church also has "Church members", which lists the
-    partners whose church it is.
+    information. "Church members", which lists the partners whose church
+    it is, moved to the involvement context (D8.8).
   - The exchange history panel in place of the chatter (D8.3).
   - Still to do: greyed empty contexts.
+  - Still to do: in the Preferences context, a way to change the address
+    type (field type: contact, invoice, delivery, other address, e-mail
+    alias) of a contact listed at its top, without opening the contact or
+    the full form.
 - **D8.7 Tags (header implemented 14.12.2026, cleanup open).** On the
   anonymised copy, an active partner has 5 tags on median, 14 at the 90th
   percentile and up to 35. 95 % of the links come from the smart tags of
@@ -563,3 +568,57 @@ Not part of the current scope.
       no_sending): keep, or move to a field if a process depends on them.
     - Optional: group the remaining tags set by hand under a few parents
       (parent_id is unused).
+- **D8.8 Involvement and network (T3797, decided and implemented
+  17.12.2026, after HTML mockups).** It answers "how does this partner help
+  us beyond paying, and who is it connected to?". Each part shows only when
+  it has something; otherwise it shrinks to one dashed line.
+  - Key figures, each opening its list. Person: sponsorships brought (as
+    ambassador, recurring.contract ambassador_id, now indexed), raised as
+    ambassador, events (registered, as staff or as venue), letters translated.
+    Company: church members, events hosted, sponsorships won and income of
+    those events, then the person's figures when not 0.
+  - Raised as ambassador: the paid income lines whose ambassador
+    (account.move.line user_id) is the partner and that are not related to a
+    contract, its own gifts included. The sponsorships brought are counted
+    as sponsorships, not as money. Shown, not credited: soft giving stays
+    open (D4.5).
+  - Relationship: the opportunities are the pipeline of the church
+    relationship managers (73 % of the open ones are on churches, an expected
+    amount is almost never filled), so they live here, not in the donations
+    context. The card shows the open opportunity changed last, with its
+    stage, owner, next steps and linked events; a church or an organisation
+    without one gets "+ Opportunity". The overview shows it instead of a
+    count and an amount. Open means not archived (lost): the probability
+    and the won stages are not used that way (on partner_cleanup, 397
+    opportunities stay at 100 % in a stage that is not won, and the won
+    stage "Youth Groups CH-D" is a working column).
+  - History panel: the planned activities also list the activities of the
+    open opportunities of the partner and the open phone calls
+    (crm_phonecall) of the partner and of those opportunities, dated in the
+    last 12 months or later (most older open calls were never closed).
+  - Role cards: advocate (state, since, trainings, last event, T-shirt and
+    car, engagements, quote), translator (letters this year and last year,
+    skills, verified first), child protection.
+  - Child protection: for advocates not inactive, active translators, trip
+    participants and event staff of the last 36 months. Persons only: not
+    for a company, nor for a supporter group with members (they sign for
+    themselves); a group without members does. A criminal record
+    is due 36 months after its date. Everyone sees the status (charter,
+    criminal record valid until or due, code of conduct); the criminal
+    record file is shown and changed only by the group Manage Criminal
+    Records, in a dialog. The overview shows "Criminal record due", not in
+    "Good to know".
+  - Activities: one list with filters by kind (events, trips and
+    Muskathlon, crowdfunding, trainings), coming ones first. Zoom sessions
+    are not part of it: every new sponsor is invited, so only one line says
+    when the partner last attended one.
+  - Brought, by origin: the sponsorships brought grouped by origin.
+  - Network: the church, then the relations grouped by influence (is part
+    of, has a relation with).
+  - Church: the people to know (strong relations such as pastor and board
+    members, then the members who are advocates), and the members split by
+    sponsors, donors of the last 12 months and not giving. The "Church
+    members" smart button moved there.
+  - The Events button of crm_compassion (open_events) only listed the events
+    at the partner's place: the context lists the events at its place, as
+    staff and registered.

@@ -1,0 +1,392 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <!-- Involvement and network (T3797): key figures, roles, activities,
+         relationship, network. A part with nothing to show is left out or
+         shrinks to one dashed line. -->
+    <t t-name="partner_supporter_group_switzerland.PartnerInvolvement">
+        <div class="o_partner_involvement o_partner_overview">
+
+            <!-- Key figures: shown only when not 0, each opens its list -->
+            <div t-if="figures.length" class="o_partner_overview_figures o_partner_involvement_figures">
+                <div
+                    t-foreach="figures"
+                    t-as="figure"
+                    t-key="figure.key"
+                    class="o_partner_overview_figure"
+                    role="button"
+                    t-on-click="() => this.openPartnerAction(figure.action)"
+                >
+                    <small t-esc="figure.label" />
+                    <strong t-esc="figure.value" />
+                    <small t-if="figure.detail" class="text-muted" t-esc="figure.detail" />
+                </div>
+            </div>
+
+            <!-- Relationship: the opportunity that changed last -->
+            <t t-set="relationship" t-value="part('relationship')" />
+            <div t-if="relationship and relationship.count" class="o_partner_overview_card o_partner_involvement_relationship">
+                <h5>
+                    <span>Relationship</span>
+                    <span class="o_partner_involvement_links">
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_opportunities')">
+                            <t t-if="relationship.count > 1">All <t t-esc="relationship.count" /> opportunities</t>
+                            <t t-else="">Opportunities</t> →
+                        </a>
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_new_opportunity')">+ New</a>
+                    </span>
+                </h5>
+                <!-- The opportunity that changed last -->
+                <div class="o_partner_involvement_lead_title">
+                    <a
+                        href="#"
+                        class="o_partner_involvement_lead"
+                        t-on-click.prevent="() => this.open({ res_model: 'crm.lead', res_id: relationship.id })"
+                        t-esc="relationship.name"
+                    />
+                    <span t-if="relationship.stage" class="o_partner_overview_chip" t-esc="relationship.stage" />
+                    <span t-if="relationship.team" class="o_partner_overview_chip o_partner_involvement_chip_grey" t-esc="relationship.team" />
+                </div>
+                <div class="o_partner_involvement_lead_meta text-muted">
+                    <t t-if="relationship.user"><i class="fa fa-user me-1" /><t t-esc="relationship.user" /> · </t>
+                    since <t t-esc="relationship.since" />
+                </div>
+                <div class="o_partner_involvement_lead_parts">
+                    <div>
+                        <div class="o_partner_involvement_subtitle">Next steps</div>
+                        <div t-if="!relationship.next.length" class="text-muted">Nothing planned</div>
+                        <div t-foreach="relationship.next" t-as="step" t-key="step.key" class="o_partner_involvement_lead_row">
+                            <span t-attf-class="o_partner_involvement_step_{{ step.state }}" t-esc="step.date" />
+                            <span class="text-truncate"><b t-esc="step.type" /><t t-if="step.name and step.name != step.type"> · <t t-esc="step.name" /></t></span>
+                        </div>
+                    </div>
+                    <div t-if="relationship.events.length">
+                        <div class="o_partner_involvement_subtitle">Linked events</div>
+                        <div
+                            t-foreach="relationship.events"
+                            t-as="event"
+                            t-key="event.id"
+                            class="o_partner_involvement_lead_row cursor-pointer"
+                            t-on-click="() => this.open({ res_model: 'crm.event.compassion', res_id: event.id })"
+                        >
+                            <span class="text-muted" t-esc="event.date" />
+                            <span class="text-truncate" t-esc="event.name" />
+                            <span class="text-muted text-nowrap" t-esc="event.result" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div
+                t-elif="relationship and data.is_company"
+                class="o_partner_overview_card o_partner_overview_empty"
+            >
+                <i class="fa fa-handshake-o" />
+                <span>
+                    <b>Relationship</b> · no open opportunity ·
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_new_opportunity')">+ Opportunity</a>
+                </span>
+            </div>
+
+            <!-- Roles: advocate, translator, child protection -->
+            <t t-set="advocate" t-value="part('advocate')" />
+            <t t-set="translator" t-value="part('translator')" />
+            <t t-set="protection" t-value="part('protection')" />
+            <div t-if="(advocate and advocate.id) or translator or protection" class="o_partner_overview_cards o_partner_involvement_roles">
+                <div t-if="advocate and advocate.id" class="o_partner_overview_card">
+                    <h5>
+                        <span>Advocate</span>
+                        <span t-attf-class="o_partner_involvement_state o_partner_involvement_state_{{ advocate.state }}" t-esc="advocate.state_label" />
+                    </h5>
+                    <div t-if="advocate.since" class="o_partner_involvement_line"><span>Since</span><span t-esc="advocate.since" /></div>
+                    <div t-if="advocate.break_end" class="o_partner_involvement_line"><span>On break until</span><span t-esc="advocate.break_end" /></div>
+                    <div t-if="advocate.trainings" class="o_partner_involvement_line">
+                        <span>Trainings</span><span><t t-esc="advocate.trainings" /> · last <t t-esc="advocate.last_training" /></span>
+                    </div>
+                    <div t-if="advocate.last_event" class="o_partner_involvement_line"><span>Last event</span><span t-esc="advocate.last_event" /></div>
+                    <div t-if="advocate.t_shirt or advocate.has_car" class="o_partner_involvement_line">
+                        <span>T-shirt · car</span>
+                        <span>
+                            <t t-esc="advocate.t_shirt or '–'" /> ·
+                            <t t-if="advocate.has_car === 'yes'">has a car</t>
+                            <t t-elif="advocate.has_car === 'no'">no car</t>
+                            <t t-else="">–</t>
+                        </span>
+                    </div>
+                    <div t-if="advocate.engagements.length" class="o_partner_overview_chips">
+                        <span t-foreach="advocate.engagements" t-as="engagement" t-key="engagement_index" class="o_partner_overview_chip" t-esc="engagement" />
+                    </div>
+                    <p t-if="advocate.quote" class="o_partner_involvement_quote" t-esc="advocate.quote" />
+                    <a href="#" t-on-click.prevent="() => this.open({ res_model: 'advocate.details', res_id: advocate.id })">Open advocate</a>
+                </div>
+                <div t-if="translator" class="o_partner_overview_card">
+                    <h5>
+                        <span>Translator</span>
+                        <span
+                            t-attf-class="o_partner_involvement_state o_partner_involvement_state_{{ translator.active ? 'active' : 'inactive' }}"
+                        >
+                            <t t-if="translator.active">Active</t><t t-else="">Inactive</t>
+                        </span>
+                    </h5>
+                    <div t-if="translator.since" class="o_partner_involvement_line"><span>Since</span><span t-esc="translator.since" /></div>
+                    <div class="o_partner_involvement_line">
+                        <span>Letters</span>
+                        <span><t t-esc="translator.this_year" /> this year · <t t-esc="translator.last_year" /> last year</span>
+                    </div>
+                    <div t-if="translator.skills.length" class="o_partner_overview_chips">
+                        <span
+                            t-foreach="translator.skills"
+                            t-as="skill"
+                            t-key="skill_index"
+                            t-attf-class="o_partner_overview_chip {{ skill.verified ? 'o_partner_overview_chip_ok' : 'o_partner_involvement_chip_grey' }}"
+                        >
+                            <t t-if="skill.verified">✓ </t><t t-esc="skill.name" />
+                        </span>
+                    </div>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_translated_letters')">Translated letters</a>
+                </div>
+                <div t-if="protection" class="o_partner_overview_card">
+                    <h5>
+                        <span>Child protection</span>
+                        <span t-if="protection.record_due" class="o_partner_involvement_state o_partner_involvement_state_on_break">Due</span>
+                    </h5>
+                    <div class="o_partner_involvement_line">
+                        <span>Charter agreed</span>
+                        <span t-if="protection.charter" class="text-success">✓ <t t-esc="protection.charter" /></span>
+                        <span t-else="" class="o_partner_involvement_due">missing</span>
+                    </div>
+                    <div class="o_partner_involvement_line">
+                        <span>Criminal record</span>
+                        <span t-if="!protection.record" class="o_partner_involvement_due">missing</span>
+                        <span t-elif="protection.record_due" class="o_partner_involvement_due">due since <t t-esc="protection.record_valid_until" /></span>
+                        <span t-else="" class="text-success">valid until <t t-esc="protection.record_valid_until" /></span>
+                    </div>
+                    <div class="o_partner_involvement_line">
+                        <span>Code of conduct</span>
+                        <span t-if="protection.code_of_conduct" class="text-success">✓ filled</span>
+                        <span t-else="" class="o_partner_involvement_due">missing</span>
+                    </div>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_child_protection')">
+                        <t t-if="protection.can_manage">Documents</t><t t-else="">Charter and code of conduct</t>
+                    </a>
+                </div>
+            </div>
+            <div t-elif="advocate and !data.is_company" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-bullhorn" />
+                <span>
+                    <b>No advocate</b>
+                    <t t-if="advocate.interested"> · <span class="o_partner_overview_chip o_partner_overview_chip_warn">Interested in volunteering</span></t>
+                    · <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_new_advocate')">Create advocate</a>
+                </span>
+            </div>
+
+            <!-- Activities: one list, filtered by kind -->
+            <div t-if="activities.lines.length" class="o_partner_overview_card">
+                <h5>
+                    <span>Activities</span>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_involvement_events')">Events →</a>
+                </h5>
+                <div t-if="activities.kinds.length > 1" class="o_partner_involvement_filters">
+                    <button
+                        type="button"
+                        t-att-class="{ 'o_partner_involvement_filter': 1, active: state.filter === 'all' }"
+                        t-on-click="() => this.setFilter('all')"
+                    >All <t t-esc="activities.lines.length" /></button>
+                    <button
+                        t-foreach="activities.kinds"
+                        t-as="kind"
+                        t-key="kind.key"
+                        type="button"
+                        t-att-class="{ 'o_partner_involvement_filter': 1, active: state.filter === kind.key }"
+                        t-on-click="() => this.setFilter(kind.key)"
+                    ><t t-esc="kind.label" /> <t t-esc="kind.count" /></button>
+                </div>
+                <table class="table table-sm table-hover o_partner_context_table o_partner_involvement_activities">
+                    <thead>
+                        <tr><th>Date</th><th>Activity</th><th>Role</th><th>Result</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            t-foreach="shownLines"
+                            t-as="line"
+                            t-key="line.key"
+                            t-att-class="{ 'cursor-pointer': 1, o_partner_involvement_upcoming: line.upcoming }"
+                            t-on-click="() => this.open(line.action)"
+                        >
+                            <td class="text-nowrap" t-esc="line.date" />
+                            <td>
+                                <i t-attf-class="fa {{ line.icon }} me-2 o_partner_involvement_kind_{{ line.kind }}" />
+                                <t t-esc="line.name" />
+                                <small t-if="line.detail" class="d-block text-muted" t-esc="line.detail" />
+                            </td>
+                            <td><span t-attf-class="o_partner_involvement_role o_partner_involvement_role_{{ line.role_kind }}" t-esc="line.role" /></td>
+                            <td>
+                                <span t-if="line.progress !== false" class="o_partner_involvement_progress">
+                                    <span t-att-style="'width:' + line.progress + '%'" />
+                                </span>
+                                <t t-esc="line.result" />
+                            </td>
+                            <td><span t-attf-class="o_partner_involvement_status_{{ line.status_level }}" t-esc="line.status" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <a t-if="hiddenLines" href="#" t-on-click.prevent="() => this.showAllLines()">
+                    Show <t t-esc="hiddenLines" /> more
+                </a>
+                <div t-if="part('zoom')" class="o_partner_involvement_line o_partner_involvement_zoom">
+                    <span><i class="fa fa-video-camera me-2" />Zoom session for sponsors</span>
+                    <span class="text-success">attended on <t t-esc="data.zoom.date" /></span>
+                </div>
+            </div>
+            <div t-else="" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-calendar" />
+                <span>
+                    <b>No activity</b> · no event, trip or crowdfunding
+                    <t t-if="part('zoom')"> · Zoom session for sponsors attended on <t t-esc="data.zoom.date" /></t>
+                </span>
+            </div>
+
+            <!-- People to know and members of a company or church, brought
+                 by origin, network: one grid, two columns when there is room -->
+            <t t-set="people" t-value="part('people')" />
+            <div class="o_partner_overview_cards">
+                <div t-if="people and (people.leaders.length or people.engaged.length)" class="o_partner_overview_card">
+                    <h5>
+                        <span>People to know</span>
+                        <a href="#" t-on-click.prevent="() => this.openRelations()">Relations →</a>
+                    </h5>
+                    <div class="o_partner_involvement_people">
+                        <div
+                            t-foreach="people.leaders"
+                            t-as="person"
+                            t-key="person_index"
+                            class="o_partner_involvement_person cursor-pointer"
+                            t-on-click="() => this.openPartner(person.id)"
+                        >
+                            <b t-esc="person.name" />
+                            <small class="text-muted"><t t-esc="person.role" /><t t-if="person.since"> · since <t t-esc="person.since" /></t></small>
+                        </div>
+                        <span t-if="people.more_leaders" class="o_partner_involvement_person o_partner_involvement_more">+<t t-esc="people.more_leaders" /></span>
+                    </div>
+                    <t t-if="people.engaged.length">
+                        <small class="text-muted d-block mt-2">Engaged members (advocates)</small>
+                        <div class="o_partner_involvement_people">
+                            <div
+                                t-foreach="people.engaged"
+                                t-as="person"
+                                t-key="person.id"
+                                class="o_partner_involvement_person o_partner_involvement_person_engaged cursor-pointer"
+                                t-on-click="() => this.openPartner(person.id)"
+                            >
+                                <b t-esc="person.name" />
+                                <small class="text-muted" t-esc="person.role" />
+                            </div>
+                            <span
+                                t-if="people.more_engaged"
+                                class="o_partner_involvement_person o_partner_involvement_more cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_church_members')"
+                            >+<t t-esc="people.more_engaged" /></span>
+                        </div>
+                    </t>
+                </div>
+                <div t-if="members" class="o_partner_overview_card">
+                    <h5>
+                        <span>Members</span>
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_church_members')">Church members →</a>
+                    </h5>
+                    <div class="o_partner_overview_bar">
+                        <span t-if="members.sponsors" class="o_partner_involvement_sponsors" t-att-style="'flex-grow:' + members.sponsors" />
+                        <span t-if="members.donors" class="o_partner_involvement_donors" t-att-style="'flex-grow:' + members.donors" />
+                        <span t-if="members.others" class="o_partner_involvement_others" t-att-style="'flex-grow:' + members.others" />
+                    </div>
+                    <div class="o_partner_involvement_line"><span><i class="o_partner_involvement_swatch o_partner_involvement_sponsors" />Sponsors</span><span t-esc="members.sponsors" /></div>
+                    <div t-if="members.donors !== false" class="o_partner_involvement_line">
+                        <span><i class="o_partner_involvement_swatch o_partner_involvement_donors" />Donors without sponsorship (12 months)</span><span t-esc="members.donors" />
+                    </div>
+                    <div class="o_partner_involvement_line"><span><i class="o_partner_involvement_swatch o_partner_involvement_others" />Not giving</span><span t-esc="members.others" /></div>
+                    <div class="o_partner_involvement_line"><span>Sponsored children through the members</span><span t-esc="members.children" /></div>
+                </div>
+                <div t-if="origins.length" class="o_partner_overview_card">
+                    <h5>
+                        <span>Brought, by origin</span>
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_brought_sponsorships')">Sponsorships →</a>
+                    </h5>
+                    <div class="o_partner_overview_bar">
+                        <span
+                            t-foreach="origins"
+                            t-as="origin"
+                            t-key="origin_index"
+                            t-att-style="'flex-grow:' + origin.count + ';background-color:' + origin.color"
+                            t-att-title="origin.name"
+                        />
+                    </div>
+                    <div t-foreach="origins" t-as="origin" t-key="origin_index" class="o_partner_involvement_line">
+                        <span><i class="o_partner_involvement_swatch" t-att-style="'background-color:' + origin.color" /><t t-esc="origin.name" /></span>
+                        <span t-esc="origin.count" />
+                    </div>
+                </div>
+                <div t-if="networkEmpty" class="o_partner_overview_card o_partner_overview_empty">
+                    <i class="fa fa-exchange" />
+                    <span>
+                        <b>No relation</b> · <a href="#" t-on-click.prevent="() => this.openRelations()">+ Relation</a>
+                        <t t-if="!data.is_company">
+                            · no church · <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_set_church')">Set church</a>
+                        </t>
+                    </span>
+                </div>
+                <div t-else="" class="o_partner_overview_card">
+                    <h5>
+                        <span>Network</span>
+                        <a href="#" t-on-click.prevent="() => this.openRelations()">Relations →</a>
+                    </h5>
+                    <div t-if="!data.is_company" class="o_partner_involvement_group">
+                        <small class="text-muted">
+                            Church ·
+                            <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_set_church')">
+                                <t t-if="network.church">Change</t><t t-else="">Set church</t>
+                            </a>
+                        </small>
+                        <div
+                            t-if="network.church"
+                            class="o_partner_involvement_relation cursor-pointer"
+                            t-on-click="() => this.openPartner(network.church.id)"
+                        >
+                            <span>Goes to</span>
+                            <b t-esc="network.church.name" />
+                            <small class="text-muted"><t t-esc="network.church.members" /> members</small>
+                        </div>
+                    </div>
+                    <div t-if="network.strong.length" class="o_partner_involvement_group">
+                        <small class="text-muted">Is part of · strong influence</small>
+                        <div
+                            t-foreach="network.strong"
+                            t-as="relation"
+                            t-key="relation.id"
+                            class="o_partner_involvement_relation cursor-pointer"
+                            t-on-click="() => this.openRelation(relation)"
+                        >
+                            <span t-esc="relation.type" />
+                            <b t-esc="relation.other" />
+                            <small t-if="relation.since" class="text-muted">since <t t-esc="relation.since" /></small>
+                        </div>
+                    </div>
+                    <div t-if="network.weak.length" class="o_partner_involvement_group">
+                        <small class="text-muted">Has a relation with · weak influence</small>
+                        <div
+                            t-foreach="network.weak"
+                            t-as="relation"
+                            t-key="relation.id"
+                            class="o_partner_involvement_relation cursor-pointer"
+                            t-on-click="() => this.openRelation(relation)"
+                        >
+                            <span t-esc="relation.type" />
+                            <b t-esc="relation.other" />
+                            <small t-if="relation.since" class="text-muted">since <t t-esc="relation.since" /></small>
+                        </div>
+                    </div>
+                    <a href="#" t-on-click.prevent="() => this.openRelations()">+ Relation</a>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

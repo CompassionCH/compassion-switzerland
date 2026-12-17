@@ -38,12 +38,12 @@
                 >
                     <t t-set="data" t-value="state.data" />
                 </t>
-                <t
+                <PartnerInvolvement
                     t-elif="props.contextName === 'involvement'"
-                    t-call="partner_supporter_group_switzerland.PartnerContextInvolvement"
-                >
-                    <t t-set="data" t-value="state.data" />
-                </t>
+                    data="state.data"
+                    record="props.record"
+                    reload.bind="reload"
+                />
             </t>
         </div>
     </t>
@@ -154,62 +154,6 @@
                     <td t-esc="request.date" />
                     <td t-esc="request.stage" />
                     <td t-esc="request.user" />
-                </tr>
-            </tbody>
-        </table>
-    </t>
-
-    <!-- Involvement and network -->
-    <t t-name="partner_supporter_group_switzerland.PartnerContextInvolvement">
-        <div class="o_partner_context_actions">
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_relations')">Relations</button>
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_events')">Events</button>
-        </div>
-        <div class="o_partner_context_facts" t-if="data.advocate">
-            <div>
-                Advocate:
-                <a href="#" t-on-click.prevent="() => this.openRecord('advocate.details', data.advocate.id)" t-esc="data.advocate.state" />
-                <span t-if="data.advocate.engagements" class="text-muted"> · <t t-esc="data.advocate.engagements" /></span>
-            </div>
-        </div>
-        <h5 class="o_partner_context_title">Relations</h5>
-        <table class="table table-sm table-hover o_partner_context_table">
-            <thead><tr><th>Relation</th><th>With</th><th>Influence</th></tr></thead>
-            <tbody>
-                <tr t-if="!data.relations.length"><td colspan="3" class="text-muted">No relation</td></tr>
-                <tr
-                    t-foreach="data.relations"
-                    t-as="relation"
-                    t-key="relation.id"
-                    class="cursor-pointer"
-                    t-on-click="() => this.openPartnerAction('action_view_relations')"
-                >
-                    <td t-esc="relation.type" />
-                    <td t-esc="relation.other" />
-                    <td>
-                        <span
-                            t-if="relation.influence"
-                            t-attf-class="badge rounded-pill {{ relation.influence === 'strong' ? 'text-bg-primary' : 'text-bg-light' }}"
-                            t-esc="relation.influence_label"
-                        />
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-        <h5 class="o_partner_context_title">Last events</h5>
-        <table class="table table-sm table-hover o_partner_context_table">
-            <thead><tr><th>Event</th><th>Date</th></tr></thead>
-            <tbody>
-                <tr t-if="!data.events.length"><td colspan="2" class="text-muted">No event</td></tr>
-                <tr
-                    t-foreach="data.events"
-                    t-as="event"
-                    t-key="event.id"
-                    class="cursor-pointer"
-                    t-on-click="() => this.openRecord('event.registration', event.id)"
-                >
-                    <td t-esc="event.name" />
-                    <td t-esc="event.date" />
                 </tr>
             </tbody>
         </table>

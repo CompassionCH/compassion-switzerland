@@ -93,9 +93,14 @@ $o-partner-overview-tile-hover: $gray-200;
   }
 
   // Key figures
+  // Up to four on a line, with the same width whatever their number: one or
+  // two figures do not stretch over the whole form
   .o_partner_overview_figures {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(#{unquote("max(160px, calc(25% - 0.375rem))")}, 1fr)
+    );
     gap: map-get($spacers, 2);
   }
 
@@ -122,10 +127,14 @@ $o-partner-overview-tile-hover: $gray-200;
     }
   }
 
-  // Cards
+  // Cards: two columns, one when the form is narrow. The width of the form
+  // decides, not the one of the screen: the history panel may be beside it.
   .o_partner_overview_cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(#{unquote("max(320px, calc(50% - 0.5rem))")}, 1fr)
+    );
     gap: map-get($spacers, 3);
   }
 
@@ -431,7 +440,8 @@ $o-partner-overview-tile-hover: $gray-200;
     border-radius: $border-radius-lg;
     background-color: $o-partner-overview-tile;
 
-    &[role="button"]:hover {
+    &[role="button"]:hover,
+    &.cursor-pointer:hover {
       background-color: $o-partner-overview-tile-hover;
     }
 

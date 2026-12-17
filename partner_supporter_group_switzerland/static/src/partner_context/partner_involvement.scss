@@ -1,0 +1,418 @@
+// Involvement and network context of the partner form (T3797). Built on the
+// blocks of the overview (key figures, cards, chips, bar).
+
+$o-partner-involvement-sponsors: #71639e;
+$o-partner-involvement-donors: #0d9488;
+$o-partner-involvement-others: $gray-300;
+// Same values as the overview (partner_overview.scss, loaded after this file)
+$o-partner-involvement-muted: $gray-700;
+$o-partner-involvement-tile: $gray-100;
+$o-partner-involvement-tile-hover: $gray-200;
+
+.o_partner_involvement {
+  // A part with nothing to show, alone on its line: the whole width (two
+  // classes: partner_overview.scss, loaded after, aligns it to the start).
+  // In a grid it keeps its cell.
+  > .o_partner_overview_card.o_partner_overview_empty {
+    align-self: stretch;
+  }
+
+  .o_partner_overview_cards > .o_partner_overview_empty:only-child {
+    grid-column: 1 / -1;
+  }
+
+  // Label on the left, value on the right
+  .o_partner_involvement_line {
+    display: flex;
+    justify-content: space-between;
+    gap: map-get($spacers, 2);
+    padding: 2px 0;
+    border-bottom: $border-width solid $gray-100;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    > span:first-child {
+      color: $o-partner-involvement-muted;
+    }
+
+    > span:last-child {
+      text-align: right;
+    }
+  }
+
+  // Relationship: the opportunity on top, then its next steps and events
+  .o_partner_involvement_links {
+    display: flex;
+    gap: map-get($spacers, 3);
+  }
+
+  .o_partner_involvement_lead_title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 2);
+  }
+
+  .o_partner_involvement_lead {
+    font-size: 1.05rem;
+    font-weight: 500;
+  }
+
+  .o_partner_involvement_lead_meta {
+    margin-top: 2px;
+  }
+
+  .o_partner_involvement_lead_parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: map-get($spacers, 2) map-get($spacers, 4);
+    margin-top: map-get($spacers, 2);
+    padding-top: map-get($spacers, 2);
+    border-top: $border-width solid $gray-100;
+  }
+
+  .o_partner_involvement_subtitle {
+    font-size: 0.75rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: $o-partner-involvement-muted;
+    margin-bottom: 2px;
+  }
+
+  // Date, text, detail: the same columns on every row
+  .o_partner_involvement_lead_row {
+    display: grid;
+    grid-template-columns: 6.5em minmax(0, 1fr) auto;
+    gap: map-get($spacers, 2);
+    align-items: baseline;
+    padding: 2px 0;
+    border-bottom: $border-width solid $gray-100;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &.cursor-pointer:hover {
+      background-color: $o-partner-involvement-tile;
+    }
+  }
+
+  .o_partner_involvement_relationship {
+    border-color: rgba($o-brand-primary, 0.45);
+  }
+
+  .o_partner_involvement_chip_grey {
+    background-color: $gray-100;
+    color: $gray-800;
+  }
+
+  // Next steps of an opportunity, coloured as the planned activities
+  .o_partner_involvement_step_overdue {
+    color: darken($danger, 8%) !important;
+  }
+
+  .o_partner_involvement_step_today {
+    color: darken($warning, 25%) !important;
+  }
+
+  // State of a role (advocate, translator, documents due)
+  .o_partner_involvement_state {
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 999px;
+    padding: 1px 9px;
+    background-color: $gray-100;
+    color: $gray-800;
+  }
+
+  .o_partner_involvement_state_active {
+    background-color: rgba($success, 0.15);
+    color: darken($success, 15%);
+  }
+
+  .o_partner_involvement_state_on_break {
+    background-color: rgba($warning, 0.2);
+    color: darken($warning, 30%);
+  }
+
+  .o_partner_involvement_state_new {
+    background-color: rgba($info, 0.15);
+    color: darken($info, 25%);
+  }
+
+  .o_partner_involvement_due {
+    color: darken($warning, 30%);
+    font-weight: 500;
+  }
+
+  .o_partner_involvement_quote {
+    font-style: italic;
+    color: $o-partner-involvement-muted;
+    border-left: 3px solid rgba($o-brand-primary, 0.2);
+    padding-left: map-get($spacers, 2);
+    margin: map-get($spacers, 2) 0;
+  }
+
+  .o_partner_involvement_roles .o_partner_overview_card {
+    display: flex;
+    flex-direction: column;
+
+    > a:last-child {
+      margin-top: auto;
+      padding-top: map-get($spacers, 2);
+    }
+  }
+
+  // Activities
+  .o_partner_involvement_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: map-get($spacers, 1);
+    margin-bottom: map-get($spacers, 2);
+  }
+
+  .o_partner_involvement_filter {
+    font-size: 0.85rem;
+    border: $border-width solid $border-color;
+    border-radius: 999px;
+    padding: 1px 10px;
+    background: none;
+    color: $gray-800;
+
+    &.active {
+      background-color: $o-brand-primary;
+      border-color: $o-brand-primary;
+      color: $white;
+    }
+  }
+
+  .o_partner_involvement_activities {
+    margin-bottom: map-get($spacers, 1);
+
+    td {
+      vertical-align: middle;
+    }
+
+    td:nth-child(3),
+    td:nth-child(5) {
+      white-space: nowrap;
+    }
+
+    // Phone: one block per activity, date, role and status on the first line
+    @include media-breakpoint-down(sm) {
+      thead {
+        display: none;
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: auto auto 1fr;
+        grid-template-areas:
+          "date role status"
+          "activity activity activity"
+          "result result result";
+        column-gap: map-get($spacers, 2);
+        padding: map-get($spacers, 2) 0;
+        border-bottom: $border-width solid $border-color;
+      }
+
+      td {
+        padding: 0 map-get($spacers, 1);
+        border: 0;
+      }
+
+      td:nth-child(1) {
+        grid-area: date;
+      }
+
+      td:nth-child(2) {
+        grid-area: activity;
+      }
+
+      td:nth-child(3) {
+        grid-area: role;
+      }
+
+      td:nth-child(4) {
+        grid-area: result;
+      }
+
+      td:nth-child(5) {
+        grid-area: status;
+        text-align: right;
+      }
+    }
+  }
+
+  // Coming activities: a coloured edge
+  .o_partner_involvement_upcoming > td:first-child {
+    box-shadow: inset 3px 0 0 $purple;
+  }
+
+  .o_partner_involvement_kind_event {
+    color: $info;
+  }
+
+  .o_partner_involvement_kind_trip {
+    color: #0d9488;
+  }
+
+  .o_partner_involvement_kind_crowdfunding {
+    color: darken($warning, 15%);
+  }
+
+  .o_partner_involvement_kind_training {
+    color: $o-brand-primary;
+  }
+
+  .o_partner_involvement_role {
+    font-size: 0.8rem;
+    border-radius: $border-radius;
+    padding: 1px 6px;
+    background-color: $gray-100;
+    color: $gray-800;
+    white-space: nowrap;
+  }
+
+  .o_partner_involvement_role_staff {
+    background-color: rgba($info, 0.15);
+    color: darken($info, 30%);
+  }
+
+  .o_partner_involvement_role_owner {
+    background-color: rgba($warning, 0.2);
+    color: darken($warning, 35%);
+  }
+
+  .o_partner_involvement_role_host {
+    background-color: rgba($purple, 0.15);
+    color: darken($purple, 15%);
+  }
+
+  .o_partner_involvement_status_info {
+    color: darken($info, 25%);
+    font-weight: 500;
+  }
+
+  .o_partner_involvement_status_muted {
+    color: $o-partner-involvement-muted;
+  }
+
+  .o_partner_involvement_progress {
+    display: inline-block;
+    width: 90px;
+    height: 6px;
+    margin-right: map-get($spacers, 2);
+    border-radius: 3px;
+    background-color: $gray-200;
+    vertical-align: middle;
+    overflow: hidden;
+
+    > span {
+      display: block;
+      height: 100%;
+      background-color: #0d9488;
+    }
+  }
+
+  .o_partner_involvement_zoom {
+    margin-top: map-get($spacers, 2);
+    border-top: $border-width solid $border-color;
+    padding-top: map-get($spacers, 2);
+  }
+
+  // People to know
+  // Tiles of one width, in columns
+  .o_partner_involvement_people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: map-get($spacers, 2);
+  }
+
+  .o_partner_involvement_person {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: map-get($spacers, 1) map-get($spacers, 2);
+    border-radius: $border-radius-lg;
+    background-color: $o-partner-involvement-tile;
+    line-height: 1.3;
+
+    &:hover {
+      background-color: $o-partner-involvement-tile-hover;
+    }
+
+    b {
+      font-weight: 500;
+    }
+  }
+
+  .o_partner_involvement_more {
+    justify-content: center;
+    align-items: center;
+    color: $o-partner-involvement-muted;
+  }
+
+  .o_partner_involvement_person_engaged {
+    box-shadow: inset 3px 0 0 #0d9488;
+  }
+
+  // Members and origins: a bar, then the legend
+  .o_partner_overview_bar {
+    margin-bottom: map-get($spacers, 2);
+  }
+
+  .o_partner_involvement_swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: map-get($spacers, 2);
+  }
+
+  .o_partner_involvement_sponsors {
+    background-color: $o-partner-involvement-sponsors;
+  }
+
+  .o_partner_involvement_donors {
+    background-color: $o-partner-involvement-donors;
+  }
+
+  .o_partner_involvement_others {
+    background-color: $o-partner-involvement-others;
+  }
+
+  // Network
+  .o_partner_involvement_group {
+    margin-bottom: map-get($spacers, 2);
+  }
+
+  // Type, partner, detail: the same columns on every row
+  .o_partner_involvement_relation {
+    display: grid;
+    grid-template-columns: minmax(90px, 35%) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: map-get($spacers, 2);
+    padding: 2px map-get($spacers, 1);
+    border-radius: $border-radius;
+
+    &:hover {
+      background-color: $o-partner-involvement-tile;
+    }
+
+    > span {
+      color: $o-partner-involvement-muted;
+    }
+
+    b {
+      font-weight: 500;
+    }
+
+    small {
+      white-space: nowrap;
+    }
+  }
+}
