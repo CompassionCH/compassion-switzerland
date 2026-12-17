@@ -9,7 +9,8 @@ class ResCompany(models.Model):
         return self.search([("partner_id.country_id.code", "=", "PL")])
 
     def _my2_is_polish(self):
-        return self.country_id.code == "PL"
+        # sudo: staff of the other office may have no access to the Polish company.
+        return self.sudo().country_id.code == "PL"
 
     def _my2_polish_website(self):
         """The MyCompassion website of a Polish company, else no website."""

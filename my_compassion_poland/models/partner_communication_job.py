@@ -30,12 +30,23 @@ class PartnerCommunicationJob(models.Model):
         jobs = self.browse()
         for office_vals, operator in ((other_vals, "not in"), (polish_vals, "in")):
             if office_vals:
+                author = self
+                if office_vals is polish_vals:
+                    author = self._my2_for_polish_office(polish_companies)
                 office = [("company_id", operator, polish_companies.ids)]
                 jobs |= super(
                     PartnerCommunicationJob,
-                    self.with_context(same_job_search=same_job + office),
+                    author.with_context(same_job_search=same_job + office),
                 ).create(office_vals)
         return jobs.with_env(self.env)
+
+    def _my2_for_polish_office(self, polish_companies):
+        """The communication of a Polish contact belongs to the Polish office, also
+        when it is prepared by staff who work in the other office only."""
+        if self.env.su or polish_companies <= self.env.companies:
+            return self
+        self.browse().check_access("create")
+        return self.sudo()
 
     def web_save(self, vals, specification, next_id=None):
         """Staff who prepare a communication by hand are told why there is none."""
