@@ -131,10 +131,12 @@ class ContractGroup(models.Model):
                 valid.child_id.preferred_name + f" ({valid.child_id.local_id})"
             )
         elif number_sponsorship and not valid.child_id and valid.display_name:
-            product_name = self.env["product.product"].search(
-                [("id", "in", valid.mapped("contract_line_ids.product_id").ids)]
+            products = valid.mapped("contract_line_ids.product_id").with_context(
+                lang=locale
             )
-            vals["subject"] = ", ".join(product_name.mapped("thanks_name"))
+            vals["subject"] = ", ".join(
+                product._get_payment_slip_label() for product in products
+            )
 
         sep = ", " if plain else Markup("<br/>")
         return sep.join(
