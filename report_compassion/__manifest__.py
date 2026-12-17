@@ -29,7 +29,7 @@
 # pylint: disable=C8101
 {
     "name": "Compassion CH PDF-Qweb Reports",
-    "version": "18.0.1.0.13",
+    "version": "18.0.1.0.14",
     "category": "Other",
     "author": "Compassion CH",
     "license": "AGPL-3",
@@ -42,6 +42,7 @@
         "crm_request",
         "social_media",
         "advanced_translation",  # ir.advanced.translation
+        "survival_sponsorship_compassion",  # compassion-modules
     ],
     "external_dependencies": {
         "python": [

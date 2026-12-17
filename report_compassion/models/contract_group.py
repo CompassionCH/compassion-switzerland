@@ -138,9 +138,13 @@ class ContractGroup(models.Model):
                 .filtered(lambda p: p.default_code != "SPN_BAL")
                 .with_context(lang=locale)
             )
-            vals["subject"] = ", ".join(
-                product._get_payment_slip_label() for product in products
-            )
+            # A survival sponsorship is named alone: the fund lines added to it
+            # are part of its amount, not a purpose of their own.
+            products = products.filtered("survival_sponsorship_sale") or products
+            # Different products can share a label (the field office variants
+            # of the survival sponsorship): each label is printed once.
+            labels = [product._get_payment_slip_label() for product in products]
+            vals["subject"] = ", ".join(dict.fromkeys(labels))
 
         sep = ", " if plain else Markup("<br/>")
         return sep.join(
