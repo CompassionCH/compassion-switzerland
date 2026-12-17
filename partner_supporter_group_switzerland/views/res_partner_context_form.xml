@@ -154,6 +154,32 @@
                                     options="{'no_quick_create': True}"
                                 />
                             </div>
+                            <!-- Hierarchy of the companies: mother company,
+                                 denomination or group of churches -->
+                            <div
+                                class="o_partner_context_company_group"
+                                invisible="not is_company"
+                            >
+                                <span
+                                    class="text-muted"
+                                    invisible="not company_group_id"
+                                >Part of</span>
+                                <field
+                                    name="company_group_id"
+                                    placeholder="Part of a mother company, a denomination..."
+                                    domain="[('is_company', '=', True), ('id', '!=', id)]"
+                                    options="{'no_quick_create': True}"
+                                />
+                                <button
+                                    name="action_open_company_group_members"
+                                    type="object"
+                                    class="btn btn-link p-0 text-nowrap"
+                                    invisible="not company_group_member_count"
+                                >
+                                    <field name="company_group_member_count" />
+                                    <span> member companies</span>
+                                </button>
+                            </div>
                             <field
                                 name="category_id"
                                 widget="partner_tags"

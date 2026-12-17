@@ -244,6 +244,31 @@ mailing partner, number of children, person_id or contact type work.
   tagged Church (15) are no longer churches and are listed in the log,
   to review by hand.
 
+- **D2.14 Kinds found from the tags and the name (T3789, decided
+  17.12.2026).** The install hook sets them (the module is new in
+  production, so no migration script); the first matching rule wins.
+  Companies: tagged Church, state church or partnerchurch, or is_church,
+  are churches; a name with a legal form (AG, GmbH, SA, Sàrl, Ltd, Inc)
+  is an organisation; then a church name (Kirche, Kirchgemeinde, Church,
+  Église, Chiesa, Paroisse, FEG, ICF, Vineyard...), a foundation name
+  (Stiftung, Fondation, Foundation, Stichting...) or the Foundation tag,
+  an association name (Verein, Verband, Club, Association, Fédération,
+  e.V....); the others are organisations. Partners without parent: a
+  plural title (except Friends of Compassion, the salutation of the
+  companies) or a first name holding several persons ("Karin und
+  Martin", "Rosa e Benedetto") make a supporter group; without first
+  name, a name of company (not an e-mail) makes the matching company
+  kind. Schools stay organisations. On the copy with real names: 52 more
+  churches, 53 foundations, 54 associations, 109 more supporter groups,
+  3 persons become companies.
+
+- **D2.15 Hierarchy of the companies (decided 17.12.2026).** The field
+  company_group_id of partner_company_group (OCA/partner-contact) links
+  a company to the one it is part of: mother company and subsidiaries,
+  denomination, regional group and churches. A group can be part of
+  another group; a loop is refused. In the header of the partner form,
+  for the companies only: "Part of" and a link to the member companies.
+
 3. Relations (partner_multi_relation)
 -------------------------------------
 
@@ -389,8 +414,40 @@ To validate with finance and the communication team.
 - **D6.6 Archiving.** Threshold of inactivity (3 to 5 years without gift
   or interaction) and the 209 empty or name-only partners. Archive,
   never delete.
-- **D6.7 Duplicates.** The duplicate check of partner_compassion, or the
-  OCA partner_deduplicate modules.
+- **D6.7 Duplicates (decided 17.12.2026).** A cleanup runs in the
+  install hook, before the kinds are set; it comes after the one of
+  T3642 (crm_request), which already merged the persons with the same
+  name and e-mail, zip, birthdate or street. Persons are the active
+  partners without parent, not companies. Figures of the copy with real
+  names (swiss18):
+
+  - children with nothing of their own (e-mail, address and phone empty
+    or equal to the parent) under a person are archived (23); the
+    contacts of a company with the company e-mail are other people and
+    are kept (361);
+  - same e-mail, compatible address (equal, or missing on one side) and
+    the same person (same first name, or one missing): merged (13
+    groups);
+  - same last name and other first names, sharing an e-mail (spouses
+    sharing a mailbox, 325 groups on swiss18) or an address (a
+    household, 1 122 on partner_dedup, 162 of them parents with adult
+    children): a new supporter group gets them as members, nobody is
+    merged; the group gets the e-mail only if they share it;
+  - same name and address (17 groups), or same name and phone number (18
+    groups): merged;
+  - persons with the last name and address of a partner with a plural
+    title (725 persons next to 547 groups) become its members (parent,
+    type contact): they keep their sponsorships and history, and the
+    split does not create them again. A merge keeps the partner with a
+    user, then a running sponsorship, then the most invoices, then the
+    most filled fields, then the oldest. Partners with more than one
+    running sponsorship (not terminated or cancelled) or user are never
+    merged: a review activity is scheduled, as in T3642. The merges run
+    one group per job (with_delay_sh), with the merge wizard of
+    partner_compassion (the other e-mails become aliases); archiving and
+    attaching the members are done in SQL. Each merge job sets the kind
+    of the partner it keeps again. Archive, never delete.
+
 - **D6.8 Calendar.** The split runs in v18 with a dedicated tool. Decide
   the date of the production run.
 

@@ -1559,3 +1559,35 @@ msgstr "· aucun don ces 12 derniers mois"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "· nothing yet"
 msgstr "· rien pour l'instant"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Part of"
+msgstr "Fait partie de"
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "Part of a mother company, a denomination..."
+msgstr "Fait partie d'une société mère, d'une dénomination..."
+
+#. module: partner_supporter_group_switzerland
+#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
+msgid "member companies"
+msgstr "sociétés membres"
+
+#. module: partner_supporter_group_switzerland
+#: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_partner__company_group_member_count model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_res_users__company_group_member_count
+msgid "Member companies"
+msgstr "Sociétés membres"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "A company can't be part of itself or of one of its members."
+msgstr "Une société ne peut pas faire partie d'elle-même ni de l'un de ses membres."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "Member companies of %s"
+msgstr "Sociétés membres de %s"

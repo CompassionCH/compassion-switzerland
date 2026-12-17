@@ -1,0 +1,434 @@
+#    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
+#    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""Cleanup of the duplicated persons, before the kinds are set (roadmap D6.7).
+
+It runs after the one of T3642 (crm_request), which already merged the
+persons with the same name and e-mail, zip, birthdate or street. Only the
+active partners are looked at; persons are the partners without parent that
+are not companies.
+
+1. The children of a person that carry nothing of their own (e-mail, address,
+   phone numbers, birthdate) are archived, their relations moved to the parent.
+2. The persons with the last name and address of a partner with a plural title
+   become its members.
+3. The persons with the same last name and other first names, sharing an
+   e-mail or an address (spouses, households), become the members of a new
+   supporter group.
+4. The same person recorded several times is merged, in jobs: same e-mail and
+   first name (or one missing), same name and address, same name and phone.
+   Partners with more than one user or running sponsorship are never merged:
+   a review activity is scheduled instead.
+"""
+
+import logging
+import re
+import unicodedata
+from collections import defaultdict
+
+from odoo.addons.crm_request.tools import partner_cleanup as cleanup
+
+_logger = logging.getLogger(__name__)
+
+# Sponsorships still running: the ended ones are moved to the kept partner
+RUNNING_CONTRACT = "state NOT IN ('terminated', 'cancelled')"
+# Titles of the new supporter groups, by the titles of their members
+MISTER = "base.res_partner_title_mister"
+MADAM = "base.res_partner_title_madam"
+GROUP_TITLE_BY_GENDERS = {
+    frozenset({MISTER, MADAM}): "partner_compassion.res_partner_title_mister_miss",
+    frozenset({MISTER}): "partner_compassion.res_partner_title_men",
+    frozenset({MADAM}): "partner_compassion.res_partner_title_ladies",
+}
+GROUP_TITLE_DEFAULT = "partner_compassion.res_partner_title_family"
+# Fields counted to keep the partner with the most information
+INFO_FIELDS = (
+    "firstname",
+    "email",
+    "phone",
+    "mobile",
+    "street",
+    "zip",
+    "city",
+    "birthdate_date",
+    "title",
+)
+REVIEW_SUMMARY = "Review possible duplicates of this contact"
+
+
+def clean_duplicates(env, group_title_ids, partner_ids=None):
+    """Run the cleanup. ``partner_ids`` limits it to these partners (tests).
+
+    :param group_title_ids: ids of the plural titles of the supporter groups
+    """
+    # The rules read the partners in SQL: write the pending computations first
+    env.flush_all()
+    archive_redundant_children(env, partner_ids)
+    attach_members(env, group_title_ids, partner_ids)
+    group_households(env, group_title_ids, partner_ids)
+    enqueue_merges(env, partner_ids)
+
+
+# ----------------------------------------------------------------------------
+# Reading the persons
+# ----------------------------------------------------------------------------
+def _key(text):
+    """Lower case, without accents nor spaces at both ends."""
+    text = unicodedata.normalize("NFKD", text or "")
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return " ".join(text.lower().split())
+
+
+def _street_key(street):
+    return re.sub(r"[\s.,-]+", "", _key(street))
+
+
+def _phone_keys(*numbers):
+    """The last 9 digits, so that 0041 79..., +41 79... and 079... match."""
+    digits = (re.sub(r"\D", "", number or "") for number in numbers)
+    return {d[-9:] for d in digits if len(d) >= 9}
+
+
+def _scope(column, partner_ids):
+    if partner_ids is None:
+        return "", {}
+    return f" AND {column} IN %(scope)s", {"scope": tuple(partner_ids) or (0,)}
+
+
+def _read_persons(cr, partner_ids=None):
+    """The active persons without parent, with the keys of the rules."""
+    scope, params = _scope("p.id", partner_ids)
+    cr.execute(
+        f"""
+        SELECT p.id, p.firstname, p.lastname, p.name, p.email,
+            p.email_normalized, p.phone, p.mobile, p.street, p.zip, p.city,
+            p.birthdate_date, p.title, p.lang
+        FROM res_partner p
+        WHERE p.active AND p.parent_id IS NULL
+        AND NOT COALESCE(p.is_company, false){scope}
+        """,
+        params,
+    )
+    persons = {}
+    for row in cr.dictfetchall():
+        street = _street_key(row["street"])
+        row["first"] = _key(row["firstname"])
+        row["last"] = _key(row["lastname"])
+        row["full"] = _key(row["name"])
+        row["email_key"] = row["email_normalized"] or ""
+        row["address"] = (street, (row["zip"] or "").strip()) if street else None
+        row["phones"] = _phone_keys(row["phone"], row["mobile"])
+        row["info"] = sum(1 for field in INFO_FIELDS if row[field])
+        persons[row["id"]] = row
+    return persons
+
+
+def _compatible_addresses(rows):
+    """At most one address among the partners (the others have none)."""
+    return len({r["address"] for r in rows if r["address"]}) <= 1
+
+
+def _add_usage(cr, persons):
+    """Tell which persons have a user or a running sponsorship, and count their
+    invoices."""
+    ids = tuple(persons) or (0,)
+    for person in persons.values():
+        person["protected"] = []
+        person["invoices"] = 0
+    cr.execute("SELECT partner_id FROM res_users WHERE partner_id IN %s", (ids,))
+    for (partner_id,) in cr.fetchall():
+        persons[partner_id]["protected"].append("a user")
+    cr.execute(
+        f"""
+        SELECT DISTINCT pid FROM (
+            SELECT partner_id AS pid FROM recurring_contract
+            WHERE {RUNNING_CONTRACT}
+            UNION ALL SELECT correspondent_id FROM recurring_contract
+            WHERE {RUNNING_CONTRACT}
+        ) c WHERE pid IN %s
+        """,
+        (ids,),
+    )
+    for (partner_id,) in cr.fetchall():
+        persons[partner_id]["protected"].append("a running sponsorship")
+    cr.execute(
+        "SELECT partner_id, count(*) FROM account_move "
+        "WHERE partner_id IN %s AND move_type LIKE 'out_%%' GROUP BY 1",
+        (ids,),
+    )
+    for partner_id, count in cr.fetchall():
+        persons[partner_id]["invoices"] = count
+
+
+def _set_members(env, members):
+    """Attach the persons to their supporter group, in SQL to avoid the
+    overrides of res.partner for thousands of contacts. The accounting and the
+    display names of the members are recomputed after the kinds are set.
+
+    :param members: dict member id -> supporter group id
+    """
+    if not members:
+        return
+    env.cr.executemany(
+        "UPDATE res_partner SET parent_id = %s, type = 'contact' WHERE id = %s",
+        [(group_id, member_id) for member_id, group_id in members.items()],
+    )
+    env.invalidate_all()
+
+
+# ----------------------------------------------------------------------------
+# 1. Children without data of their own
+# ----------------------------------------------------------------------------
+def archive_redundant_children(env, partner_ids=None):
+    """Archive the other addresses and e-mail aliases of a person that carry
+    nothing of their own; their relations go to the person. The contacts of a
+    company are other people, and the members (type contact) are kept."""
+    cr = env.cr
+    scope, params = _scope("c.id", partner_ids)
+    cr.execute(
+        f"""
+        SELECT c.id, c.parent_id FROM res_partner c
+        JOIN res_partner p ON p.id = c.parent_id
+        WHERE c.active AND p.active AND NOT COALESCE(p.is_company, false)
+        AND c.type IN ('other', 'email_alias')
+        AND NOT EXISTS (SELECT 1 FROM res_users u WHERE u.partner_id = c.id)
+        AND NOT EXISTS (
+            SELECT 1 FROM recurring_contract x
+            WHERE (x.partner_id = c.id OR x.correspondent_id = c.id)
+            AND x.{RUNNING_CONTRACT}
+        ){scope}
+        """,
+        params,
+    )
+    parents = dict(cr.fetchall())
+    if not parents:
+        return
+    redundant, _with_email = cleanup.classify_aliases(cr, parents)
+    main = {child: parents[child] for child in redundant}
+    if main:
+        cleanup.move_relations(env, main)
+        cr.execute(
+            "UPDATE res_partner SET active = false WHERE id IN %s", (tuple(main),)
+        )
+        cleanup.reset_interactions(cr, set(main.values()))
+        env.invalidate_all()
+    _logger.info("%s children without data of their own archived", len(main))
+
+
+# ----------------------------------------------------------------------------
+# 2. Separate records of the members of a supporter group
+# ----------------------------------------------------------------------------
+def attach_members(env, group_title_ids, partner_ids=None):
+    """A person with the last name and address of a partner with a plural title
+    becomes its member. A person matching several groups is left as it is."""
+    persons = _read_persons(env.cr, partner_ids)
+    groups = defaultdict(list)
+    for person in persons.values():
+        if person["title"] in group_title_ids and person["address"]:
+            groups[(person["last"], person["address"])].append(person["id"])
+    members = {}
+    ambiguous = 0
+    for person in persons.values():
+        if person["title"] in group_title_ids or not person["first"]:
+            continue
+        matching = groups.get((person["last"], person["address"]), [])
+        if len(matching) == 1:
+            members[person["id"]] = matching[0]
+        elif matching:
+            ambiguous += 1
+    _set_members(env, members)
+    _logger.info(
+        "%s persons attached to %s supporter groups, %s matching several groups "
+        "left as they are",
+        len(members),
+        len(set(members.values())),
+        ambiguous,
+    )
+
+
+# ----------------------------------------------------------------------------
+# 3. Households: spouses sharing a mailbox or an address
+# ----------------------------------------------------------------------------
+def group_households(env, group_title_ids, partner_ids=None):
+    """Persons with the same last name and other first names, sharing an
+    e-mail (spouses sharing a mailbox) or an address (a household), with a
+    compatible address. If one of them has a plural title, the others become
+    its members; otherwise a new supporter group gets them all as members."""
+    persons = _read_persons(env.cr, partner_ids)
+    keys = defaultdict(list)
+    for person in persons.values():
+        if not person["last"]:
+            continue
+        if person["email_key"]:
+            keys[("email", person["last"], person["email_key"])].append(person["id"])
+        if person["address"]:
+            keys[("home", person["last"], person["address"])].append(person["id"])
+    members = {}
+    created = 0
+    for ids in _clusters(keys):
+        rows = [persons[pid] for pid in ids]
+        firsts = [r["first"] for r in rows]
+        if (
+            not all(firsts)
+            or len(set(firsts)) < len(firsts)  # the same person: merged later
+            or not _compatible_addresses(rows)
+        ):
+            continue
+        plural = [r for r in rows if r["title"] in group_title_ids]
+        if len(plural) > 1:
+            continue
+        if plural:
+            group_id = plural[0]["id"]
+        else:
+            group_id = _create_group(env, rows).id
+            created += 1
+        for row in rows:
+            if row["id"] != group_id:
+                members[row["id"]] = group_id
+    _set_members(env, members)
+    _logger.info(
+        "%s persons sharing an e-mail or an address put in supporter groups "
+        "(%s new groups)",
+        len(members),
+        created,
+    )
+
+
+def _create_group(env, rows):
+    """A supporter group for the persons: the last name, address, e-mail and
+    language of the person with an address, the title from their titles."""
+    partners = env["res.partner"].with_context(tracking_disable=True)
+    source = partners.browse(
+        next((r["id"] for r in rows if r["address"]), rows[0]["id"])
+    )
+    emails = {r["email"] for r in rows if r["email"]}
+    gender_titles = {
+        title.id: xmlid
+        for xmlid in (MISTER, MADAM)
+        if (title := env.ref(xmlid, raise_if_not_found=False))
+    }
+    # A member without Mister or Madam makes the group a family
+    genders = frozenset(gender_titles.get(row["title"]) for row in rows)
+    group_title = env.ref(
+        GROUP_TITLE_BY_GENDERS.get(genders, GROUP_TITLE_DEFAULT),
+        raise_if_not_found=False,
+    )
+    return partners.create(
+        {
+            "partner_kind": "supporter_group",
+            "lastname": source.lastname,
+            "title": group_title.id if group_title else False,
+            "street": source.street,
+            "street2": source.street2,
+            "zip": source.zip,
+            "city": source.city,
+            "state_id": source.state_id.id,
+            "country_id": source.country_id.id,
+            # A mailbox of one member is not the one of the group
+            "email": emails.pop() if len(emails) == 1 else False,
+            "lang": source.lang,
+        }
+    )
+
+
+# ----------------------------------------------------------------------------
+# 4. Merge of the same person recorded several times
+# ----------------------------------------------------------------------------
+def _find_duplicate_groups(persons):
+    """Groups of ids of the same person, linked by any rule."""
+    keys = defaultdict(list)
+    by_email = defaultdict(list)
+    for person in persons.values():
+        if person["email_key"] and person["last"]:
+            by_email[(person["email_key"], person["last"])].append(person)
+        if person["full"] and person["address"]:
+            keys[("address", person["full"], person["address"])].append(person["id"])
+        if person["full"]:
+            for phone in person["phones"]:
+                keys[("phone", person["full"], phone)].append(person["id"])
+    # Same e-mail: the same first name, or one missing, and a compatible address
+    for email, rows in by_email.items():
+        if len({r["first"] for r in rows if r["first"]}) <= 1 and (
+            _compatible_addresses(rows)
+        ):
+            keys[("email",) + email] = [r["id"] for r in rows]
+    return _clusters(keys)
+
+
+def _clusters(keys):
+    """Groups of ids linked by sharing any key (union-find).
+
+    :param keys: dict key -> list of ids
+    """
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for ids in keys.values():
+        for other in ids[1:]:
+            parent[find(other)] = find(ids[0])
+    clusters = defaultdict(list)
+    for partner_id in list(parent):
+        clusters[find(partner_id)].append(partner_id)
+    return [sorted(ids) for ids in clusters.values() if len(ids) > 1]
+
+
+def enqueue_merges(env, partner_ids=None):
+    """One job per kept partner, merging its duplicates in it."""
+    persons = _read_persons(env.cr, partner_ids)
+    groups = _find_duplicate_groups(persons)
+    involved = {pid: persons[pid] for group in groups for pid in group}
+    _add_usage(env.cr, involved)
+    partners = env["res.partner"]
+    jobs = merged = flagged = different = 0
+    for ids in groups:
+        rows = [persons[pid] for pid in ids]
+        if len({r["birthdate_date"] for r in rows if r["birthdate_date"]}) > 1:
+            different += 1  # same name, but another person (relative...)
+            continue
+        protected = [r for r in rows if r["protected"]]
+        if len(protected) > 1:
+            cleanup.schedule_review(
+                env,
+                partners.browse(protected[0]["id"]),
+                REVIEW_SUMMARY,
+                [
+                    (
+                        partners.browse(r["id"]),
+                        "possible duplicate, linked to "
+                        + (" and ".join(r["protected"]) or "nothing"),
+                    )
+                    for r in rows
+                ],
+            )
+            flagged += 1
+            continue
+        main = (protected or [max(rows, key=_merge_rank)])[0]
+        duplicate_ids = [r["id"] for r in rows if r is not main]
+        partners.browse(main["id"]).with_delay_sh(
+            "_dedup_merge",
+            duplicate_ids,
+            channel="root.res_partner",
+            identity_key=f"res.partner._dedup_merge.{main['id']}",
+        )
+        jobs += 1
+        merged += len(duplicate_ids)
+    _logger.info(
+        "%s groups of duplicates: %s partners to merge in %s jobs, %s flagged for "
+        "review, %s with other birthdates left as they are",
+        len(groups),
+        merged,
+        jobs,
+        flagged,
+        different,
+    )
+
+
+def _merge_rank(row):
+    """The partner kept by a merge: the most invoices, then the most
+    information, then the oldest."""
+    return (row["invoices"], row["info"], -row["id"])

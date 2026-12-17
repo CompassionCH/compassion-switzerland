@@ -137,6 +137,12 @@ class ResPartner(models.Model):
         help="Person, supporter group (a couple or a family, parent of one "
         "contact per member), or one of the kinds of companies.",
     )
+    # Hierarchy of the companies (partner_company_group): mother company and
+    # subsidiaries, denomination, regional groups and churches
+    company_group_id = fields.Many2one(tracking=True)
+    company_group_member_count = fields.Integer(
+        "Member companies", compute="_compute_company_group_member_count"
+    )
 
     @api.model
     def _kind_from_company_flag(self, is_company, kind=None):
@@ -196,6 +202,39 @@ class ResPartner(models.Model):
                     _("A supporter group can't be attached to another partner.")
                 )
 
+    @api.constrains("company_group_id")
+    def _check_company_group(self):
+        if self._has_cycle("company_group_id"):
+            raise ValidationError(
+                _("A company can't be part of itself or of one of its members.")
+            )
+
+    def _compute_company_group_member_count(self):
+        counts = dict(
+            self.env["res.partner"]._read_group(
+                [("company_group_id", "in", self.ids), ("is_company", "=", True)],
+                ["company_group_id"],
+                ["__count"],
+            )
+        )
+        for partner in self:
+            partner.company_group_member_count = counts.get(partner, 0)
+
+    def action_open_company_group_members(self):
+        """The companies directly part of this one."""
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": _("Member companies of %s", self.name),
+            "res_model": "res.partner",
+            "view_mode": "list,form",
+            "domain": [("company_group_id", "=", self.id), ("is_company", "=", True)],
+            "context": {
+                "default_company_group_id": self.id,
+                "default_is_company": True,
+            },
+        }
+
     def _is_supporter_group_member(self):
         self.ensure_one()
         return self.parent_id.partner_kind == "supporter_group" and (
@@ -251,6 +290,37 @@ class ResPartner(models.Model):
                 partner.parent_id if partner._is_supporter_group_member() else partner
             )
         return units
+
+    def _dedup_merge(self, duplicate_ids):
+        """Job of the cleanup of the duplicates (roadmap D6.7): merge the
+        duplicates in this partner, one at a time, then set its kind again.
+        Another e-mail of a duplicate stays as an e-mail alias of this partner,
+        as the merge wizard of partner_compassion does."""
+        self.ensure_one()
+        for duplicate in self.browse(duplicate_ids).exists():
+            if (
+                self.email_normalized
+                and duplicate.email_normalized
+                and duplicate.email_normalized != self.email_normalized
+                and duplicate.email_normalized
+                not in self.child_ids.mapped("email_normalized")
+            ):
+                self.with_context(tracking_disable=True).copy(
+                    {
+                        "name": self.name,
+                        "firstname": self.firstname,
+                        "lastname": self.lastname,
+                        "parent_id": self.id,
+                        "email": duplicate.email,
+                        "type": "email_alias",
+                    }
+                )
+            self._merge_duplicates(duplicate.ids)
+        # Imported here: the install hook imports this module
+        from ..hooks import _set_partner_kinds
+
+        _set_partner_kinds(self.env, partner_ids=self.ids)
+        return True
 
     ##########################################################################
     #                     PARTNER FORM BY CONTEXT                          #
