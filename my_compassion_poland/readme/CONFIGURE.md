@@ -9,3 +9,11 @@ Register the Polish sponsors in Polish: the others wait for staff.
 Give the Polish translators their languages on the translation platform (*Translation
 users*). A letter waits in its queue until somebody translates it, so each queue in use
 needs translators.
+
+Keep the Polish text of three emails, since more than the message depends on them:
+*Reset Password* (without it, a sponsor who forgot their password cannot sign in again),
+*Beneficiary Planned Exit* and *Beneficiary Unplanned Exit* (the open invoices of a
+child who left are cleaned up once this email is sent or cancelled).
+
+A communication prepared before its template was translated keeps its first text: it is
+not sent to a contact registered in Polish until its text is refreshed.

@@ -203,6 +203,25 @@ class TestPolishCommunications(PolishOfficeCase):
         self.assertEqual(polish.state, "pending")
         self.assertNotEqual(swiss.state, "pending")
 
+    def test_staff_are_told_why_a_communication_is_refused(self):
+        """The form would show nothing: no communication is created."""
+        for company, refused in (
+            (self.polish_company, True),
+            (self.swiss_company, False),
+        ):
+            contract = self._signup(company)
+            vals = {
+                "config_id": self.swiss_only.id,
+                "partner_id": contract.partner_id.id,
+                "object_ids": f"[{contract.id}]",
+            }
+            job = self.env["partner.communication.job"]
+            if refused:
+                with self.assertRaises(UserError):
+                    job.web_save(vals, {"id": {}})
+            else:
+                self.assertTrue(job.web_save(vals, {"id": {}}))
+
     def test_text_prepared_in_another_language_is_not_sent(self):
         """The stored text is the one that leaves: it may be older than the
         translation of its template."""
@@ -215,6 +234,7 @@ class TestPolishCommunications(PolishOfficeCase):
             " ubóstwie mogą chodzić do szkoły i do lekarza.</p>"
         )
         job = self._communicate(self.translated, self._signup(self.polish_company))
+        self.env.flush_all()
         job.body_html = english
         with self.assertRaises(UserError):
             job.send()
@@ -223,6 +243,7 @@ class TestPolishCommunications(PolishOfficeCase):
         job.send()
         self.assertNotEqual(job.state, "pending")
         swiss = self._communicate(self.translated, self._signup(self.swiss_company))
+        self.env.flush_all()
         swiss.body_html = english
         swiss.send()
         self.assertNotEqual(swiss.state, "pending")
