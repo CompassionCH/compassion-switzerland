@@ -19,3 +19,13 @@ class Correspondence(models.Model):
         if self.direction == "Supporter To Beneficiary" and source == polish:
             destination = self.env.ref("advanced_translation.lang_compassion_english")
         return source, destination
+
+    def _generate_communication(self, config):
+        """One communication per office: someone who sponsors through both gets the
+        letters of each from its own office."""
+        polish = self.filtered(
+            lambda letter: letter.sponsorship_id.sudo().company_id._my2_is_polish()
+        )
+        for letters in polish, self - polish:
+            super(Correspondence, letters)._generate_communication(config)
+        return True

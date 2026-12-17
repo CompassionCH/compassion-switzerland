@@ -124,6 +124,35 @@ class TestPolishCommunications(PolishOfficeCase):
         self.assertEqual(jobs[0].get_objects() | jobs[1].get_objects(), both)
         self.assertEqual(len(jobs[0].get_objects() & jobs[1].get_objects()), 0)
 
+    def test_letters_of_both_offices_each_get_their_communication(self):
+        contracts = self.env["recurring.contract"].union(
+            *self._sponsor_of_both_offices()
+        )
+        letters = self.env["correspondence"].create(
+            [
+                {
+                    "sponsorship_id": contract.id,
+                    "direction": "Beneficiary To Supporter",
+                    "state": "Published to Global Partner",
+                }
+                for contract in contracts
+            ]
+        )
+        rule = self._create_rule(
+            "Letter", "sbc_compassion.model_correspondence", "List"
+        )
+        letters._generate_communication(rule)
+        for letter in letters:
+            self.assertEqual(letter.communication_id.get_objects(), letter)
+            self.assertEqual(
+                letter.communication_id.company_id, letter.sponsorship_id.company_id
+            )
+        rule.email_template_id.update_field_translations("body_html", {"pl_PL": False})
+        letters._generate_communication(rule)
+        polish, swiss = letters
+        self.assertFalse(polish.communication_id)
+        self.assertEqual(swiss.communication_id.get_objects(), swiss)
+
     def test_polish_sponsor_who_gives_to_the_swiss_office(self):
         contract = self._signup(self.polish_company)
         self._bank_donation(contract.partner_id, self.swiss_company)
@@ -172,6 +201,30 @@ class TestPolishCommunications(PolishOfficeCase):
         ):
             (polish | swiss).send()
         self.assertEqual(polish.state, "pending")
+        self.assertNotEqual(swiss.state, "pending")
+
+    def test_text_prepared_in_another_language_is_not_sent(self):
+        """The stored text is the one that leaves: it may be older than the
+        translation of its template."""
+        english = (
+            "<p>Thank you for your donation. With your help, children living in"
+            " poverty can go to school and see a doctor.</p>"
+        )
+        polish = (
+            "<p>Dziękujemy za darowiznę. Dzięki Twojej pomocy dzieci żyjące w"
+            " ubóstwie mogą chodzić do szkoły i do lekarza.</p>"
+        )
+        job = self._communicate(self.translated, self._signup(self.polish_company))
+        job.body_html = english
+        with self.assertRaises(UserError):
+            job.send()
+        self.assertEqual(job.state, "pending")
+        job.body_html = polish
+        job.send()
+        self.assertNotEqual(job.state, "pending")
+        swiss = self._communicate(self.translated, self._signup(self.swiss_company))
+        swiss.body_html = english
+        swiss.send()
         self.assertNotEqual(swiss.state, "pending")
 
     def test_staff_send_to_a_polish_sponsor_registered_in_english(self):
