@@ -1,6 +1,6 @@
 from unittest.mock import patch
 
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 
 from .common import POLISH_URL, SWISS_URL, PolishOfficeCase
@@ -80,6 +80,60 @@ class TestPolishCommunications(PolishOfficeCase):
             ]
         )
         self.assertEqual(jobs.partner_id, swiss.partner_id)
+
+    def test_staff_of_the_swiss_office_write_to_both(self):
+        """The batch goes on, and each contact hears from their own office."""
+        rule = self._create_rule("Contact", "base.model_res_partner", "Kontakt")
+        polish = self._signup(self.polish_company).partner_id
+        swiss = self._signup(self.swiss_company, lang="en_US").partner_id
+        polish.email, swiss.email = "polish@example.com", "swiss@example.com"
+        staff = self.env["res.users"].create(
+            {
+                "name": "Swiss staff",
+                "login": "swiss-staff@example.com",
+                "company_id": self.swiss_company.id,
+                "company_ids": [(6, 0, self.swiss_company.ids)],
+                "groups_id": [(6, 0, self.env.ref("base.group_user").ids)],
+            }
+        )
+        wizard_model = self.env["partner.communication.generate.wizard"]
+        wizard = wizard_model.with_user(staff).with_company(self.swiss_company)
+        wizard = wizard.create({"model_id": rule.id})
+        for language in (False, "en_US"):
+            for partner in polish | swiss:
+                wizard.create_communication(
+                    {
+                        "partner_id": partner.id,
+                        "object_ids": partner.id,
+                        "config_id": rule.id,
+                        "auto_send": False,
+                    },
+                    {"force_language": language},
+                )
+        jobs = self.env["partner.communication.job"].search(
+            [("config_id", "=", rule.id)]
+        )
+        self.assertEqual(jobs.partner_id, polish | swiss)
+        for job in jobs:
+            office = (
+                self.polish_company
+                if job.partner_id == polish
+                else (self.swiss_company)
+            )
+            self.assertEqual(job.company_id, office)
+            self.assertEqual(job.user_id, staff)
+
+    def test_portal_user_still_creates_nothing(self):
+        contract = self._signup(self.polish_company)
+        user = self._create_portal_user(self.swiss_company)
+        with self.assertRaises(AccessError):
+            self.env["partner.communication.job"].with_user(user).create(
+                {
+                    "config_id": self.translated.id,
+                    "partner_id": contract.partner_id.id,
+                    "object_ids": contract.ids,
+                }
+            )
 
     def _sponsor_of_both_offices(self):
         polish = self._signup(self.polish_company)
