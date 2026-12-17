@@ -222,12 +222,15 @@ class PartnerCommunication(models.Model):
             )
             if employee.user_id:
                 job.user_id = employee.user_id
+                # The text holds the signature of the previous user
+                job.refresh_text()
                 continue
             default_signer_id = self.env["res.config.settings"].get_param(
                 "event_thank_you_default_signer_id"
             )
             if default_signer_id:
                 job.user_id = default_signer_id
+                job.refresh_text()
             else:
                 _logger.warning(
                     "No employee found to sign the thank you letter for event "
