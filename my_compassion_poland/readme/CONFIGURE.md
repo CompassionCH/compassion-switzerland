@@ -6,9 +6,9 @@ To let the Polish office send a communication, translate the body of its email t
 into Polish (*Contacts > Partner Communication*). To stop it, put the English text back as
 the translation.
 
-Keep the Polish text of three emails, since more than the message depends on them:
-*Reset Password* (without it, a sponsor who forgot their password cannot sign in again),
-*Beneficiary Planned Exit* and *Beneficiary Unplanned Exit* (the open invoices of a child
+Keep the Polish text of these emails, since more than the message depends on them: *Reset
+Password* and *Sponsorship Details Reminder* (without them, a sponsor cannot sign in again
+or finish their registration), *Beneficiary Planned Exit* and *Beneficiary Unplanned Exit* (the open invoices of a child
 who left are cleaned up once this email is sent or cancelled).
 
 Give the Polish translators their languages on the translation platform (*Translation

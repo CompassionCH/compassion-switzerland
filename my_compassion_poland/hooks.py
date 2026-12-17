@@ -5,7 +5,7 @@ def post_init_hook(env):
     Polish was a letter language."""
     polish = env.ref("advanced_translation.lang_compassion_polish")
     sponsorships = env["recurring.contract"].search(
-        [("company_id", "in", env["res.company"]._my2_polish_companies().ids)]
+        [("company_id.partner_id.country_id.code", "=", "PL")]
     )
     sponsors = sponsorships.partner_id | sponsorships.correspondent_id
     sponsors.filtered(lambda partner: partner.lang == "pl_PL").write(
