@@ -363,7 +363,7 @@ class RecurringContract(models.Model):
         res = super().action_sub_reject()
         no_sub_config = self.env.ref("partner_communication_switzerland.planned_no_sub")
         communications = self.send_communication(no_sub_config, both=True)
-        if res:
+        if res and communications:
             res = {
                 "name": communications[0].subject,
                 "type": "ir.actions.act_window",

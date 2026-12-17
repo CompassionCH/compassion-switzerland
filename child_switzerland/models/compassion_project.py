@@ -33,7 +33,7 @@ class CompassionProject(models.Model):
 
         for project in self:
             lang = self.env.lang or "en_US"
-            description = getattr(project, lang_map.get(lang), "")
+            description = getattr(project, lang_map.get(lang, "description_en"), "")
             project.description_right = description
             project.description_left = ""
             project.description = description

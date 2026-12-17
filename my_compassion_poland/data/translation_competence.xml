@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Translation queues of the letters of the Polish sponsors. Their letters are
+    translated into English, the language every field office reads. The children
+    write in English, Spanish, Portuguese or French.
+-->
+<odoo noupdate="1">
+  <record id="translation_polish_english" model="translation.competence">
+    <field
+      name="source_language_id"
+      ref="advanced_translation.lang_compassion_polish"
+    />
+    <field
+      name="dest_language_id"
+      ref="advanced_translation.lang_compassion_english"
+    />
+  </record>
+  <record id="translation_english_polish" model="translation.competence">
+    <field
+      name="source_language_id"
+      ref="advanced_translation.lang_compassion_english"
+    />
+    <field
+      name="dest_language_id"
+      ref="advanced_translation.lang_compassion_polish"
+    />
+  </record>
+  <record id="translation_spanish_polish" model="translation.competence">
+    <field
+      name="source_language_id"
+      ref="advanced_translation.lang_compassion_spanish"
+    />
+    <field
+      name="dest_language_id"
+      ref="advanced_translation.lang_compassion_polish"
+    />
+  </record>
+  <record id="translation_portuguese_polish" model="translation.competence">
+    <field
+      name="source_language_id"
+      ref="advanced_translation.lang_compassion_portuguese"
+    />
+    <field
+      name="dest_language_id"
+      ref="advanced_translation.lang_compassion_polish"
+    />
+  </record>
+  <record id="translation_french_polish" model="translation.competence">
+    <field
+      name="source_language_id"
+      ref="advanced_translation.lang_compassion_french"
+    />
+    <field
+      name="dest_language_id"
+      ref="advanced_translation.lang_compassion_polish"
+    />
+  </record>
+</odoo>

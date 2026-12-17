@@ -300,13 +300,18 @@ class TestStandingOrderPl(TransactionCase):
         self.assertEqual(sponsor.salutation, "Droga Rodzino")
 
     def test_sent_from_the_polish_company(self):
+        config = self.env.ref(
+            "partner_communication_switzerland"
+            ".config_onboarding_sponsorship_confirmation"
+        )
+        # The Polish office only sends the rules that have a Polish text.
+        config.email_template_id.update_field_translations(
+            "body_html", {"pl_PL": "<p>Witamy</p>"}
+        )
         job = self.env["partner.communication.job"].create(
             {
                 "partner_id": self.sponsor.id,
-                "config_id": self.env.ref(
-                    "partner_communication_switzerland"
-                    ".config_onboarding_sponsorship_confirmation"
-                ).id,
+                "config_id": config.id,
                 "object_ids": str(self.sponsorship.id),
             }
         )

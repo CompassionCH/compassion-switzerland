@@ -75,6 +75,7 @@ class SubSponsorshipWizard(models.TransientModel):
 
         if config:
             communications += sponsorship.send_communication(config, both=True)
+        if communications:
             res = {
                 "name": communications[0].subject,
                 "type": "ir.actions.act_window",

@@ -33,7 +33,7 @@ class CompassionChild(models.Model):
 
         for child in self:
             lang = self.env.lang or "en_US"
-            description = getattr(child, lang_map.get(lang), False)
+            description = getattr(child, lang_map.get(lang, "description_en"), False)
             child.description_left = description
             child.description_right = ""
 
@@ -48,7 +48,7 @@ class CompassionChild(models.Model):
                 "it_IT": "Project",
             }
             lang = self.env.lang or "en_US"
-            child.project_title = lang_map.get(lang)
+            child.project_title = lang_map.get(lang, lang_map["en_US"])
 
     def _compute_childpack_expiration(self):
         for child in self:

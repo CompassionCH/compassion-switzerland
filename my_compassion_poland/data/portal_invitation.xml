@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Invitation to create the MyCompassion account, sent once a sponsorship taken
+    on the Polish website is confirmed: by its first card payment, or by staff
+    for a standing order.
+-->
+<odoo noupdate="1">
+  <record id="mail_portal_invitation" model="mail.template">
+    <field name="name">MyCompassion Poland: account invitation</field>
+    <field
+      name="model_id"
+      ref="partner_communication.model_partner_communication_job"
+    />
+    <field name="email_to">{{object.partner_id.email}}</field>
+    <field name="use_default_to">True</field>
+    <field name="lang">{{object.partner_id.lang}}</field>
+    <field name="subject">Create your MyCompassion account</field>
+    <field name="body_html" type="html">
+      <div>
+        <p>
+          <t t-out="object.partner_id.salutation" />
+        </p>
+        <p>Thank you for supporting a child with Compassion Polska!</p>
+        <p>Create your MyCompassion account to write to your child, follow their story and see your payments.</p>
+        <div style="margin:20px auto; text-align:center;">
+          <a
+            t-att-href="object.partner_id._get_signup_url()"
+            style="padding:12px 18px; font-size:14px; line-height:18px; color:#FFFFFF; text-decoration:none; display:inline-block; background-color:#0054A6; border:1px solid #0054A6; border-radius:3px"
+          >Create my account</a>
+        </div>
+        <p>The button works for a few days. If it no longer works, write to us and we will send you a new one. If you did not expect this message, you can ignore it.</p>
+        <p>Kind regards,</p>
+        <p>
+          <b>The Compassion Polska team</b>
+          <br />
+          <t t-out="object.company_id.phone or ''" />
+          <br />
+          <t t-out="object.company_id.email or ''" />
+        </p>
+      </div>
+    </field>
+  </record>
+  <record id="config_portal_invitation" model="partner.communication.config">
+    <field name="name">MyCompassion Poland: account invitation</field>
+    <field name="model_id" ref="base.model_res_partner" />
+    <field name="send_mode">digital</field>
+    <field name="print_if_not_email">False</field>
+    <field name="email_template_id" ref="mail_portal_invitation" />
+  </record>
+</odoo>
