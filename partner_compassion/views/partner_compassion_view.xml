@@ -261,7 +261,7 @@
                 <filter
           string="Main contacts"
           name="main_contacts"
-          domain="[('type', '!=', 'email_alias')]"
+          domain="[('type', '=', 'contact')]"
           help="Hide the e-mail aliases of a contact"
         />
                 <separator />

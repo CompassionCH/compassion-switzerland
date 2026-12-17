@@ -47,7 +47,7 @@ class Contract(models.Model):
         lang = self.env.context.get("lang") or self.mapped(self.send_gifts_to).lang
         child = self.child_id.with_context(lang=lang)
         born = {
-            "en_US": "Born in",
+            "en_US": "Born on",
             "fr_CH": "Né le" if child.gender == "M" else "Née le",
             "de_DE": "Geburtstag",
             "it_IT": "Compleanno",
