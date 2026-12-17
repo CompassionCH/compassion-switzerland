@@ -14,6 +14,15 @@ is `compassion-website`'s `crowdfunding_compassion`, which depends on
 `partner_communication_switzerland`, so a change there can break it. Put new Swiss
 behavior here, for example by overriding a base hook as `sbc_switzerland` does.
 
+Behavior specific to the Polish office goes in a module named `*_poland`, never in a
+Swiss module. The database is shared: an override of a shared method checks the company
+of the record and calls `super()` for the others
+([why](docs/adr/0001-polish-code-in-its-own-modules.md)). Code any office could use
+stays in the shared repositories.
+
+Decisions: docs/adr/. Read the ADR of an area before changing its pattern or deviating
+from it.
+
 If the module has catalogs, update its existing locales. For its first catalogs, use
 Switzerland's `fr_CH`, `de_DE`, `it_IT`. The Polish office, which the Swiss deployment
 hosts, uses `pl_PL`: add it when the module shows text to the Polish office's sponsors.
