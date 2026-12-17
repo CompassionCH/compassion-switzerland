@@ -56,7 +56,7 @@ class Contract(models.Model):
         vals = {
             "firstname": child.preferred_name,
             "local_id": child.local_id,
-            "product": product.with_context(lang=lang).name,
+            "product": product.with_context(lang=lang)._get_payment_slip_label(),
             "birthdate": born[lang] + " " + birthdate
             if "Birthday" in product.with_context(lang="en_US").name
             else "",
