@@ -27,7 +27,7 @@
 # pylint: disable=C8101
 {
     "name": "Compassion CH Accounting",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "category": "Accounting",
     "author": "Compassion Switzerland",
     "license": "AGPL-3",
@@ -40,6 +40,7 @@
         "account_statement_import_camt",
         # OCA/bank-payment
         "account_payment_order",
+        "sponsorship_compassion",
     ],
     "data": [
         "security/ir.model.access.csv",

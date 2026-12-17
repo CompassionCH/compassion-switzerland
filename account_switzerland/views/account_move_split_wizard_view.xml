@@ -26,6 +26,7 @@
                         <field name="company_currency_id" column_invisible="1" />
                         <field name="currency_id" column_invisible="1" force_save="1" />
                         <field name="name" readonly="1" force_save="1" />
+                        <field name="contract_id" readonly="1" force_save="1" />
                         <field name="account_id" readonly="1" force_save="1" />
                         <field name="partner_id" readonly="1" force_save="1" optional="hide" />
                         <field name="balance" readonly="1" force_save="1" />

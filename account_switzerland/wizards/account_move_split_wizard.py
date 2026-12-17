@@ -45,6 +45,7 @@ class AccountMoveSplitWizard(models.TransientModel):
                         "name": line.name or line.account_id.display_name,
                         "account_id": line.account_id.id,
                         "partner_id": line.partner_id.id,
+                        "contract_id": line.contract_id.id,
                         "balance": line.balance,
                         "amount_currency": line.amount_currency,
                         "currency_id": line.currency_id.id,
@@ -595,6 +596,7 @@ class AccountMoveSplitWizardLine(models.TransientModel):
     name = fields.Char(readonly=True)
     account_id = fields.Many2one("account.account", readonly=True)
     partner_id = fields.Many2one("res.partner", readonly=True)
+    contract_id = fields.Many2one("recurring.contract", readonly=True)
     company_currency_id = fields.Many2one(
         related="wizard_id.company_currency_id", readonly=True
     )
