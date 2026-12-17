@@ -1,3 +1,5 @@
+from odoo import fields
+
 from odoo.addons.my_compassion.tests.common import DigitalSeamCase
 
 POLISH_URL = "https://portal-pl.example.com"
@@ -56,3 +58,18 @@ class PolishOfficeCase(DigitalSeamCase):
                 "groups_id": [(6, 0, self.env.ref("base.group_portal").ids)],
             }
         )
+
+    def _bank_donation(self, partner, company):
+        journal = self.env["account.journal"].search(
+            [("type", "=", "bank"), ("company_id", "=", company.id)], limit=1
+        )
+        line = self.env["account.bank.statement.line"].create(
+            {
+                "journal_id": journal.id,
+                "date": fields.Date.today(),
+                "payment_ref": "donation",
+                "partner_id": partner.id,
+                "amount": 50,
+            }
+        )
+        self.assertEqual(line.move_id.state, "posted")

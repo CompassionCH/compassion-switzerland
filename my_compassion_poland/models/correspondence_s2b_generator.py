@@ -15,7 +15,7 @@ class CorrespondenceS2bGenerator(models.Model):
                 generator.source == "mycompassion"
                 and not generator.my2_language_chosen
                 and generator.partner_id.lang == "pl_PL"
-                and generator.partner_id._my2_polish_office()
+                and generator.sponsorship_ids[:1].sudo().company_id._my2_is_polish()
                 and not self.env["langdetect"]
                 .sudo()
                 .detect_language(generator.body or "")

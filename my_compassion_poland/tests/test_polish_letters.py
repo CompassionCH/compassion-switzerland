@@ -37,10 +37,13 @@ class TestPolishLetters(PolishOfficeCase):
             }
         )
 
-    def _write(self, company, body, spoken_languages=None, draft=None, **vals):
+    def _write(
+        self, company, body, spoken_languages=None, draft=None, donation=None, **vals
+    ):
         """A letter written on the portal, until its dispatch.
 
         :param draft: the text of the saved draft, when it is not the final one
+        :param donation: the company the sponsor also gives to by bank transfer
         """
         project = self.env["compassion.project"].create({"fcp_id": "PL000001"})
         if spoken_languages:
@@ -71,6 +74,8 @@ class TestPolishLetters(PolishOfficeCase):
         child.write({"state": "N", "hold_id": hold.id})
         contract = self._make_digital_contract(child=child, company=company)
         contract.partner_id.write({"lang": "pl_PL"})
+        if donation:
+            self._bank_donation(contract.partner_id, donation)
         generator = self.env["correspondence.s2b.generator"].create(
             {
                 "name": "Letter",
@@ -148,6 +153,16 @@ class TestPolishLetters(PolishOfficeCase):
         self.assertEqual(letter.original_language_id, self.polish)
         self.assertEqual(letter.translation_status, "to do")
         letter = self._write(self.polish_company, english, draft="Kocham Cię!")
+        self.assertEqual(letter.original_language_id, self.english)
+
+    def test_office_of_the_sponsorship_counts_for_a_donor_of_both(self):
+        letter = self._write(
+            self.polish_company, "Kocham Cię!", donation=self.swiss_company
+        )
+        self.assertEqual(letter.original_language_id, self.polish)
+        letter = self._write(
+            self.swiss_company, "Dziękuję!", donation=self.polish_company
+        )
         self.assertEqual(letter.original_language_id, self.english)
 
     def test_short_letter_of_the_swiss_office_is_unchanged(self):

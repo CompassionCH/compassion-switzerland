@@ -1,6 +1,5 @@
 from unittest.mock import patch
 
-from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
@@ -159,21 +158,6 @@ class TestPolishCommunications(PolishOfficeCase):
         self.assertTrue(
             self._communicate(self.swiss_donor_rule, contract, contract.partner_id)
         )
-
-    def _bank_donation(self, partner, company):
-        journal = self.env["account.journal"].search(
-            [("type", "=", "bank"), ("company_id", "=", company.id)], limit=1
-        )
-        line = self.env["account.bank.statement.line"].create(
-            {
-                "journal_id": journal.id,
-                "date": fields.Date.today(),
-                "payment_ref": "donation",
-                "partner_id": partner.id,
-                "amount": 50,
-            }
-        )
-        self.assertEqual(line.move_id.state, "posted")
 
     def test_donor_known_by_a_bank_transfer_only(self):
         for company, expected in ((self.polish_company, 0), (self.swiss_company, 1)):

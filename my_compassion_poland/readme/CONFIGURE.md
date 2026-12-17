@@ -15,5 +15,6 @@ Keep the Polish text of three emails, since more than the message depends on the
 *Beneficiary Planned Exit* and *Beneficiary Unplanned Exit* (the open invoices of a
 child who left are cleaned up once this email is sent or cancelled).
 
-A communication prepared before its template was translated keeps its first text: it is
-not sent to a contact registered in Polish until its text is refreshed.
+A communication prepared before its template was translated keeps its first text. When
+that text is recognised as another language than Polish, it is not sent to a contact
+registered in Polish until it is refreshed.

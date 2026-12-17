@@ -76,8 +76,9 @@ their password cannot sign in again), *Beneficiary Planned Exit* and
 cleaned up once this email is sent or cancelled).
 
 A communication prepared before its template was translated keeps its
-first text: it is not sent to a contact registered in Polish until its
-text is refreshed.
+first text. When that text is recognised as another language than
+Polish, it is not sent to a contact registered in Polish until it is
+refreshed.
 
 Bug Tracker
 ===========
