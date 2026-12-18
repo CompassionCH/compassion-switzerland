@@ -11,6 +11,7 @@ from odoo.tests.common import HttpCase
 
 from odoo.addons.my_compassion.controllers.my2_sponsorships import (
     OWN_SIGNUPS_SESSION_KEY,
+    own_signup_session_entry,
 )
 
 from .common import SwissCheckoutCase
@@ -93,7 +94,9 @@ class TestPendingPaymentCopy(HttpCase, SwissCheckoutCase):
         to the logged-in sponsor; a bare sponsorship id gets a 404.
         """
         self.authenticate(
-            None, None, session_extra={OWN_SIGNUPS_SESSION_KEY: [signup.id]}
+            None,
+            None,
+            session_extra={OWN_SIGNUPS_SESSION_KEY: [own_signup_session_entry(signup)]},
         )
 
     def _thank_you(self, signup, own=True):
