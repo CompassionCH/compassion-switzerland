@@ -642,20 +642,6 @@ class ResPartner(models.Model):
             partner.onboarding_new_donor_start_date = fields.Date.today()
             partner.onboarding_new_donor_hash = uuid.uuid4()
 
-    def get_base_url(self):
-        """Get the base URL for the current partner."""
-        self.ensure_one()
-        if not self.user_ids or any(self.mapped("user_ids.share")):
-            return self.env["ir.config_parameter"].sudo().get_param("web.external.url")
-        else:
-            return super().get_base_url()
-
-    def _notify_get_action_link(self, link_type, **kwargs):
-        # Avoids the notifications to point to external url
-        base_url = self.env["ir.config_parameter"].sudo().get_param("web.base.url")
-        link = super()._notify_get_action_link(link_type, **kwargs)
-        return link.replace(self.get_base_url(), base_url)
-
     @api.model
     def wp_transformation_call(self, last_call=False):
         """
