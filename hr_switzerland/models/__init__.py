@@ -18,3 +18,4 @@ from . import hr_leave_type
 from . import hr_attendance_theoretical_time_report
 from . import hr_expense
 from . import hr_payslip_line
+from . import hr_attendance
