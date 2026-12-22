@@ -95,11 +95,13 @@ class ResPartner(models.Model):
             (f"{field}.child_ids", "=", self.id),
         ]
 
-    @api.depends_context("lang")
+    @api.depends_context("lang", "company")
     def _compute_date_communication(self):
-        """City and date displayed in the top right of a letter for Yverdon"""
+        """City and date displayed in the top right of a letter, for the city
+        of the current company (Yverdon for Compassion Suisse)"""
         today = datetime.today()
-        city = self.env.company.commercial_city
+        company = self.env.company
+        city = company.commercial_city or company.city
         lang = self.env.context.get("lang") or self.env.lang
         for partner in self:
             date = format_date(today, format="long", locale=lang)
