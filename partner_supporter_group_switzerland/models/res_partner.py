@@ -3415,9 +3415,8 @@ class ResPartner(models.Model):
         return lines
 
     def _involvement_zoom(self):
-        """The last Zoom session attended (partner_communication_switzerland,
-        not a dependency). Every new sponsor is invited: only an attended
-        session says something."""
+        """The last Zoom session attended. Every new sponsor is invited: only an
+        attended session says something."""
         if "res.partner.zoom.attendee" not in self.env:
             return False
         attendee = self.env["res.partner.zoom.attendee"].search(
