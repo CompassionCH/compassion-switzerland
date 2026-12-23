@@ -20,3 +20,4 @@ from . import test_write_and_pray_fixes
 from . import test_biennial_photos_zip
 from . import test_standing_order_pl
 from . import test_retired_website_reminder
+from . import test_tax_receipt_selection

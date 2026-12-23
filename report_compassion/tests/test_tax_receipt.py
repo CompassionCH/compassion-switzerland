@@ -6,11 +6,13 @@
 #
 ##############################################################################
 import base64
+from datetime import date
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
 
 from ..wizards import print_tax_receipt
+from .common import DonationCase
 
 
 @tagged("post_install", "-at_install")
@@ -150,3 +152,35 @@ class TestLetterhead(TransactionCase):
         self.assertIn("P.P.", html)
         self.assertIn("Yverdon, ", html)
         self.assertNotIn("Katowice", html)
+
+
+@tagged("post_install", "-at_install")
+class TestTaxReceiptAmount(DonationCase):
+    """A donation paid by bank transfer counts once, with or without an
+    invoice."""
+
+    def test_transfer_that_pays_an_invoice_counts_once(self):
+        invoice = self._invoice(date(2025, 3, 1), 100)
+        line = self._transfer(date(2025, 3, 10), 100, invoice)
+        self.assertEqual(invoice.payment_state, "paid")
+        self.assertEqual(invoice.last_payment, date(2025, 3, 10))
+        self.assertEqual(line.product_id, self.fund)
+        self.assertEqual(self.donor.get_receipt(2025), 100)
+
+    def test_transfer_without_invoice_counts(self):
+        self._transfer(date(2025, 4, 10), 70)
+        self.assertEqual(self.donor.get_receipt(2025), 70)
+        self.assertEqual(self.donor.get_receipt(2024), 0)
+
+    def test_both_kinds_of_transfer_add_up(self):
+        invoice = self._invoice(date(2025, 3, 1), 100)
+        self._transfer(date(2025, 3, 10), 100, invoice)
+        self._transfer(date(2025, 4, 10), 70)
+        self.assertEqual(self.donor.get_receipt(2025), 170)
+
+    def test_part_payment_waits_for_the_invoice_to_be_paid(self):
+        invoice = self._invoice(date(2025, 3, 1), 100)
+        self._transfer(date(2025, 3, 10), 40, invoice)
+        self.assertEqual(self.donor.get_receipt(2025), 0)
+        self._transfer(date(2025, 5, 10), 60, invoice)
+        self.assertEqual(self.donor.get_receipt(2025), 100)
