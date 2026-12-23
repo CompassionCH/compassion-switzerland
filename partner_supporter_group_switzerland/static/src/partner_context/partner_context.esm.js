@@ -4,6 +4,7 @@
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
 import { PartnerInvolvement } from "./partner_involvement.esm";
 import { PartnerOverview } from "./partner_overview.esm";
+import { PartnerSponsorship } from "./partner_sponsorship.esm";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
@@ -44,7 +45,11 @@ function cacheKey(record, contextName) {
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
   static props = { ...standardWidgetProps, contextName: String };
-  static components = { PartnerInvolvement, PartnerOverview };
+  static components = {
+    PartnerInvolvement,
+    PartnerOverview,
+    PartnerSponsorship,
+  };
 
   setup() {
     this.orm = useService("orm");

@@ -14,6 +14,7 @@
         "partner_compassion",  # compassion-switzerland
         "sponsorship_switzerland",  # compassion-switzerland, tags that warn
         "sponsorship_compassion",  # compassion-modules
+        "survival_sponsorship_compassion",  # compassion-modules, countries
         "crm_request",  # compassion-modules, cleanup of the duplicates
         "partner_firstname",  # OCA/partner-contact
         "partner_multi_relation",  # OCA/partner-contact

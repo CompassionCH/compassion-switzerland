@@ -1,5 +1,6 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+import re
 from textwrap import shorten
 
 from dateutil.relativedelta import relativedelta
@@ -86,6 +87,7 @@ HISTORY_GOOD_STATES = ("opened", "replied")
 # with" box, the key figures, then one card per context.
 OVERVIEW_SPONSORSHIP_TYPES = ("S", "SC", "SWP")
 OVERVIEW_SURVIVAL_TYPE = "CSP"
+OVERVIEW_COMMUNITIES_TYPE = "M2M"
 # Sponsorships in the SUB procedure (the child left, a new one is proposed)
 OVERVIEW_SUB_STATES = ("sub_waiting", "sub")
 # Letters waiting for a translation in our translation platform; the other
@@ -145,6 +147,36 @@ ENGAGED_ADVOCATE_STATES = ("new", "active", "on_break")
 HISTORY_CALL_MONTHS = 12
 # Kinds of the activity list, in the order of its filters
 INVOLVEMENT_ACTIVITY_KINDS = ("event", "trip", "crowdfunding", "training")
+
+SPONSORSHIP_LINES = 5
+SPONSORSHIP_PAST_MONTHS = 12
+SPONSORSHIP_COMING_MONTHS = 3
+SPONSORSHIP_SILENCE_MONTHS = 9
+SPONSORSHIP_LETTER_LINES = 50
+SPONSORSHIP_GIFT_LINES = 50
+SPONSORSHIP_YEARLY_GIFTS = 5
+SPONSORSHIP_UNPAID_TYPES = ("SC", "SWP")
+LETTER_PUBLISHED_STATE = "Published to Global Partner"
+LETTER_DELIVERED_STATE = "Printed and sent to ICP"
+LETTER_TRANSLATION_STATES = (
+    OVERVIEW_TRANSLATION_STATE,
+    "Global Partner translation process",
+)
+LETTER_OFFICE_STATES = (
+    "Draft",
+    "Received in the system",
+    "Quality check queue",
+    "Quality check process",
+    "Translation and quality check complete",
+)
+LETTER_REFUSED_STATES = (
+    "Exception",
+    "Quality check unsuccessful",
+    "Translation check unsuccessful",
+)
+LETTER_OPEN_KINDS = ("way", "hold", "blocked")
+LETTER_COMPASSION_SOURCE = "compassion"
+COMMUNITIES_PRODUCT_CODE = re.compile(r"^m2m_([A-Z]{2}\d+)_")
 
 
 class ResPartner(models.Model):
@@ -526,87 +558,909 @@ class ResPartner(models.Model):
 
     # Sponsorship
     def _context_sponsorship(self):
-        contracts = (
+        """Data of the sponsorship context (roadmap D8.9): the sponsored
+        children, their letters and gifts, and the children sponsored before.
+        Each part is read on its own, so that a part the user may not read
+        doesn't hide the others."""
+        sponsorships = self._overview_sponsorships()
+        ended = self._sponsorship_ended(sponsorships)
+        data = {
+            "can_create": self.env["recurring.contract"].has_access("create"),
+            "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
+        }
+        for name, method in (
+            ("children", self._sponsorship_children),
+            ("leaving", self._sponsorship_leaving),
+            ("letters", self._sponsorship_letters),
+            ("gifts", self._sponsorship_gifts),
+            ("programmes", self._sponsorship_programmes),
+            ("former", self._sponsorship_former),
+            ("group", self._sponsorship_group),
+        ):
+            try:
+                data[name] = method(sponsorships, ended)
+            except AccessError:
+                data[name] = {"no_access": True}
+        data["figures"] = self._sponsorship_figures(sponsorships, ended, data)
+        return data
+
+    def _sponsorship_partners(self):
+        """Partners whose sponsorships the form shows: the partner and, for a
+        supporter group, its members. A member only shows its own."""
+        self.ensure_one()
+        if self.partner_kind != "supporter_group":
+            return self
+        return self | self.child_ids.filtered(
+            lambda child: child._is_supporter_group_member()
+        )
+
+    def _sponsorship_partner_domain(self):
+        """Sponsorships the partners pay or write for."""
+        partners = self._sponsorship_partners()
+        return [
+            "|",
+            ("partner_id", "in", partners.ids),
+            ("correspondent_id", "in", partners.ids),
+        ]
+
+    def _sponsorship_domain(self):
+        """Running sponsorships: of a child, for survival or of Compassion
+        Communities."""
+        return self._sponsorship_partner_domain() + [
+            ("state", "in", ACTIVE_SPONSORSHIP_STATES),
+            (
+                "type",
+                "in",
+                (
+                    *OVERVIEW_SPONSORSHIP_TYPES,
+                    OVERVIEW_SURVIVAL_TYPE,
+                    OVERVIEW_COMMUNITIES_TYPE,
+                ),
+            ),
+        ]
+
+    def _sponsorship_ended_domain(self):
+        """Ended sponsorships of a child, without those ended as a mistake of
+        our staff: no child was sponsored."""
+        return self._sponsorship_partner_domain() + [
+            ("state", "=", "terminated"),
+            ("type", "in", OVERVIEW_SPONSORSHIP_TYPES),
+            ("child_id", "!=", False),
+            (
+                "end_reason_id",
+                "!=",
+                self.env.ref("sponsorship_compassion.end_reason_mistake").id,
+            ),
+        ]
+
+    def _sponsorship_letter_domain(self):
+        return [("partner_id", "in", self._sponsorship_partners().ids)]
+
+    def _sponsorship_gift_domain(self):
+        """Gifts to the children the partners sponsor or sponsored. The
+        partner of a gift is the correspondent: the gifts of a sponsorship
+        the partner only pays are found by the sponsorship."""
+        sponsorships = (
             self.env["recurring.contract"]
-            .search(
-                [
-                    "|",
-                    ("partner_id", "=", self.id),
-                    ("correspondent_id", "=", self.id),
-                    ("state", "in", ACTIVE_SPONSORSHIP_STATES),
-                    ("type", "in", SPONSORSHIP_TYPES),
-                    ("child_id", "!=", False),
-                ],
-                order="start_date desc, id desc",
-            )
             .sudo()
+            .search(self._sponsorship_partner_domain())
         )
-        type_labels = dict(
+        return [
+            "|",
+            ("partner_id", "in", self._sponsorship_partners().ids),
+            ("sponsorship_id", "in", sponsorships.ids),
+        ]
+
+    def _sponsorship_year_ago(self):
+        return fields.Date.context_today(self) - relativedelta(
+            months=SPONSORSHIP_PAST_MONTHS
+        )
+
+    def _sponsorship_ended(self, sponsorships):
+        """Ended sponsorships, read as superuser as the running ones are. A
+        child sponsored again by the partner is not a former child."""
+        children = self._overview_child_sponsorships(sponsorships).child_id
+        return (
             self.env["recurring.contract"]
-            ._fields["type"]
-            ._description_selection(self.env)
+            .sudo()
+            .search(self._sponsorship_ended_domain(), order="end_date desc, id desc")
+            .filtered(lambda contract: contract.child_id not in children)
         )
-        today = fields.Date.context_today(self)
-        children = []
-        for contract in contracts:
-            child = contract.child_id
-            if contract.partner_id == self and contract.correspondent_id == self:
-                role = _("Payer and correspondent")
-            elif contract.partner_id == self:
-                role = _("Payer, %s writes", contract.correspondent_id.name)
-            else:
-                role = _("Correspondent, %s pays", contract.partner_id.name)
-            children.append(
+
+    def _sponsorship_month(self, date):
+        return format_date(self.env, date, date_format="MMMM yyyy") if date else ""
+
+    def _sponsorship_child_card(self, contract):
+        """Who the child is, for a running or an ended sponsorship."""
+        child = contract.child_id
+        country = child.project_id.country_id
+        name = self._overview_child_name(child)
+        return {
+            "contract_id": contract.id,
+            "child_id": child.id,
+            "name": name,
+            "initial": (name or "?")[0].upper(),
+            "country": country.name or "",
+            "flag": country.image_url or "",
+        }
+
+    def _sponsorship_figures(self, sponsorships, ended, data):
+        """Key figures of a partner who sponsors now. The letters and the
+        gifts are left out for a user who may not read them."""
+        if not sponsorships:
+            return []
+        children = self._overview_child_sponsorships(sponsorships)
+        survival = self._sponsorships_of_type(sponsorships, OVERVIEW_SURVIVAL_TYPE)
+        communities = self._sponsorships_of_type(
+            sponsorships, OVERVIEW_COMMUNITIES_TYPE
+        )
+        waiting = sponsorships.filtered(lambda contract: contract.state == "waiting")
+        details = []
+        if survival:
+            details.append(_("+ %s survival", len(survival)))
+        if communities:
+            details.append(_("+ %s Compassion Communities", len(communities)))
+        if waiting:
+            details.append(_("%s waiting for the first payment", len(waiting)))
+        figures = [
+            self._involvement_figure(
+                "sponsorships",
+                _("Sponsorships"),
+                len(children),
+                " · ".join(details),
+                "action_view_sponsorships",
+            )
+        ]
+        letters = data["letters"]
+        if not letters.get("no_access"):
+            figures.append(
+                self._involvement_figure(
+                    "letters",
+                    _("Sponsor letters, 12 months"),
+                    letters["received"] + letters["written"],
+                    _(
+                        "%(received)s received · %(written)s written",
+                        received=letters["received"],
+                        written=letters["written"],
+                    ),
+                    "action_view_sponsor_letters",
+                )
+            )
+        gifts = data["gifts"]
+        if not gifts.get("no_access"):
+            figures.append(
+                self._involvement_figure(
+                    "gifts",
+                    _("Gifts to children, 12 months"),
+                    gifts["recent"],
+                    gifts["recent_amount"],
+                    "action_view_sponsor_gifts",
+                )
+            )
+        every = children | ended
+        starts = [contract.start_date for contract in every if contract.start_date]
+        if starts:
+            figures.append(
+                self._involvement_figure(
+                    "since",
+                    _("Sponsor since"),
+                    min(starts).year,
+                    _("%s child(ren) since then", len(every.child_id)),
+                    False,
+                )
+            )
+        return figures
+
+    def _sponsorship_children(self, sponsorships, ended):
+        """The sponsored children: those with an alert first, then the most
+        recent sponsorships."""
+        contracts = self._overview_child_sponsorships(sponsorships)
+        silences = self._sponsorship_silences(contracts)
+        overdue = self._sponsorship_overdue(contracts)
+        alerts = {
+            contract: self._sponsorship_alerts(
+                contract, silences.get(contract), overdue.get(contract)
+            )
+            for contract in contracts
+        }
+        shown = self._sponsorship_shown(contracts, alerts)
+        payments = self._sponsorship_payments(shown, overdue)
+        return {
+            "lines": [
+                self._sponsorship_child_line(
+                    contract, alerts[contract], payments.get(contract, False)
+                )
+                for contract in shown
+            ],
+            "more": len(contracts) - len(shown),
+        }
+
+    def _sponsorship_shown(self, contracts, alerts):
+        """The sponsorships shown as lines: those with an alert first, then
+        the most recent ones."""
+
+        def order(contract):
+            urgent = [
+                rank
+                for rank, level in enumerate(("danger", "warning"))
+                if any(alert["level"] == level for alert in alerts[contract])
+            ]
+            start = contract.start_date or contract.create_date
+            return min(urgent, default=2), -start.timestamp(), -contract.id
+
+        return contracts.sorted(order)[:SPONSORSHIP_LINES]
+
+    def _overdue_invoice_domain(self, prefix=""):
+        """Invoices due for more than a month: a sponsor is late. The prefix
+        is the path to the invoice from another model."""
+        limit = fields.Date.context_today(self) - relativedelta(
+            months=OVERVIEW_OVERDUE_MONTHS
+        )
+        return [
+            (f"{prefix}move_type", "=", "out_invoice"),
+            (f"{prefix}state", "=", "posted"),
+            (f"{prefix}payment_state", "in", ("not_paid", "partial")),
+            (f"{prefix}invoice_date_due", "<", limit),
+        ]
+
+    def _sponsorship_overdue(self, contracts):
+        """What is late for each sponsorship, gifts left out: {contract:
+        {months, amount, since, action}}. Unknown to a user who may not read
+        the invoices."""
+        line_obj = self.env["account.move.line"]
+        if not contracts or not line_obj.has_access("read"):
+            return {}
+        lines = line_obj.search(
+            [
+                ("contract_id", "in", contracts.ids),
+                ("move_id.invoice_category", "!=", "gift"),
+            ]
+            + self._overdue_invoice_domain("move_id.")
+        )
+        overdue = {}
+        for contract, late in lines.grouped("contract_id").items():
+            invoices = late.move_id.sorted("invoice_date_due")
+            months = {
+                (m.invoice_date_due.year, m.invoice_date_due.month) for m in invoices
+            }
+            amount = sum(
+                line.price_total
+                * line.move_id.amount_residual
+                / (line.move_id.amount_total or 1)
+                for line in late
+            )
+            overdue[contract] = {
+                "months": len(months),
+                "amount": format_amount(self.env, amount, invoices[0].currency_id),
+                "since": self._sponsorship_month(invoices[0].invoice_date_due),
+                "action": self._overview_open(
+                    "account.move", invoices.ids, _("Overdue invoices")
+                ),
+            }
+        return overdue
+
+    def _sponsorship_payments(self, contracts, overdue):
+        """The last month paid for each sponsorship, gifts left out, with what
+        is late: {contract: {until, late}}. A sponsorship that may be free of
+        charge (correspondence, Write&Pray) has none without a paid invoice.
+        The payment state is read on the invoice: with the one of the lines,
+        PostgreSQL may scan the index of all the paid lines."""
+        line_obj = self.env["account.move.line"]
+        if not contracts or not line_obj.has_access("read"):
+            return {}
+        paid = {
+            contract.id: until
+            for contract, until in line_obj._read_group(
+                [
+                    ("contract_id", "in", contracts.ids),
+                    ("move_id.move_type", "=", "out_invoice"),
+                    ("move_id.state", "=", "posted"),
+                    ("move_id.payment_state", "=", "paid"),
+                    ("move_id.invoice_category", "!=", "gift"),
+                ],
+                groupby=["contract_id"],
+                aggregates=["due_date:max"],
+            )
+        }
+        return {
+            contract: {
+                "until": self._sponsorship_month(paid.get(contract.id)),
+                "late": overdue.get(contract, False),
+            }
+            for contract in contracts
+            if paid.get(contract.id)
+            or contract in overdue
+            or contract.type not in SPONSORSHIP_UNPAID_TYPES
+        }
+
+    def _sponsorship_silences(self, contracts):
+        """Months without a letter from the child, for the active
+        sponsorships where they are too many: {contract: months}. They count
+        from the last letter that reached the sponsor, or from the start of
+        the sponsorship when none did. Unknown to a user who may not read the
+        letters."""
+        active = contracts.filtered(
+            lambda contract: contract.state == "active" and contract.start_date
+        )
+        if not active or not self.env["correspondence"].has_access("read"):
+            return {}
+        last_letters = dict(
+            self.env["correspondence"]._read_group(
+                [
+                    ("sponsorship_id", "in", active.ids),
+                    ("direction", "=", B2S),
+                    ("state", "=", LETTER_PUBLISHED_STATE),
+                ],
+                groupby=["sponsorship_id"],
+                aggregates=["status_date:max"],
+            )
+        )
+        now = fields.Datetime.now()
+        silences = {}
+        for contract in active:
+            silence = relativedelta(
+                now, last_letters.get(contract) or contract.start_date
+            )
+            months = 12 * silence.years + silence.months
+            if months >= SPONSORSHIP_SILENCE_MONTHS:
+                silences[contract] = months
+        return silences
+
+    def _sponsorship_sub(self, contract):
+        """The sponsorship that holds the SUB procedure of a child: its own,
+        or the ended one it replaces."""
+        return (contract | contract.parent_id).filtered(
+            lambda c: c.sds_state in OVERVIEW_SUB_STATES
+        )[:1]
+
+    def _sponsorship_payment_alerts(self, contract, overdue):
+        """Late in payment, or waiting for the first payment."""
+        alerts = []
+        if overdue:
+            alerts.append(
                 {
-                    "contract_id": contract.id,
-                    "name": child.preferred_name or child.firstname or child.name,
-                    "code": child.local_id,
-                    "country": child.project_id.country_id.name or "",
-                    "type": type_labels.get(contract.type, ""),
-                    "since": format_date(self.env, contract.start_date)
-                    if contract.start_date
-                    else "",
-                    "role": role,
-                    "birthday": self._next_birthday(child.birthdate, today),
+                    "key": "late",
+                    "level": "danger",
+                    "icon": "fa-money",
+                    "label": _("Late in payment: %s month(s)", overdue["months"]),
+                    "detail": "",
                 }
             )
-        letter_obj = self.env["correspondence"]
-        received = [("partner_id", "=", self.id), ("direction", "=", B2S)]
-        sent = [("partner_id", "=", self.id), ("direction", "!=", B2S)]
-        last_year = [
-            ("create_date", ">=", fields.Datetime.now() - relativedelta(years=1))
-        ]
+        waiting = {
+            "waiting": _("Waiting for the first payment"),
+            "mandate": _("Waiting for the mandate"),
+        }.get(contract.state)
+        if waiting:
+            alerts.append(
+                {
+                    "key": "waiting",
+                    "level": "warning",
+                    "icon": "fa-hourglass-half",
+                    "label": waiting,
+                    "detail": "",
+                }
+            )
+        return alerts
+
+    def _sponsorship_alerts(self, contract, silence, overdue):
+        """What to know about one sponsored child, the most urgent first."""
+        child = contract.child_id
+        alerts = []
+        sub = self._sponsorship_sub(contract)
+        if sub:
+            alerts.append(
+                {
+                    "key": "sub",
+                    "level": "danger",
+                    "icon": "fa-exchange",
+                    "label": _(
+                        "SUB since %s", format_date(self.env, sub.sds_state_date)
+                    )
+                    if sub.sds_state_date
+                    else _("SUB"),
+                    "detail": _("replaces %s", self._overview_child_name(sub.child_id))
+                    if sub != contract
+                    else "",
+                }
+            )
+        project = child.project_id
+        if project.suspension:
+            holds = [
+                label
+                for held, label in (
+                    (project.hold_gifts, _("gifts on hold")),
+                    (project.hold_s2b_letters, _("letters to the child on hold")),
+                    (project.hold_b2s_letters, _("letters from the child on hold")),
+                )
+                if held
+            ]
+            since = project.last_lifecycle_id.date
+            alerts.append(
+                {
+                    "key": "suspended",
+                    "level": "danger",
+                    "icon": "fa-pause",
+                    "label": _(
+                        "Project suspended since %s", format_date(self.env, since)
+                    )
+                    if since
+                    else _("Project suspended"),
+                    "detail": " · ".join(holds),
+                }
+            )
+        alerts += self._sponsorship_payment_alerts(contract, overdue)
+        if silence:
+            alerts.append(
+                {
+                    "key": "silent",
+                    "level": "warning",
+                    "icon": "fa-envelope-o",
+                    "label": _("No letter for %s months", silence),
+                    "detail": "",
+                }
+            )
+        today = fields.Date.context_today(self)
+        leaves = child.completion_date
+        if leaves and today <= leaves <= today + relativedelta(years=1):
+            alerts.append(
+                {
+                    "key": "leaves",
+                    "level": "info",
+                    "icon": "fa-graduation-cap",
+                    "label": _("Leaves in %s", self._sponsorship_month(leaves)),
+                    "detail": "",
+                }
+            )
+        return alerts
+
+    def _sponsorship_people(self, contract):
+        """Who pays or writes, when it isn't the partner of the form."""
+        payer, writer = contract.partner_id, contract.correspondent_id
+        if payer == writer:
+            return [] if payer == self else [_("%s pays and writes", payer.name)]
+        people = []
+        if payer != self:
+            people.append(_("%s pays", payer.name))
+        if writer != self:
+            people.append(_("%s writes", writer.name))
+        return people
+
+    def _sponsorship_child_line(self, contract, alerts, payment):
+        child = contract.child_id.with_context(bin_size=True)
+        today = fields.Date.context_today(self)
+        project = child.project_id
+        types = dict(contract._fields["type"]._description_selection(self.env))
+        birthday = child.birthdate and self._overview_next_birthday(
+            child.birthdate, today
+        )
         return {
-            "children": children,
-            "letters_received_year": letter_obj.search_count(received + last_year),
-            "letters_sent_year": letter_obj.search_count(sent + last_year),
-            "last_received": self._letter_summary(
-                letter_obj.search(received, order="create_date desc", limit=1)
-            ),
-            "last_sent": self._letter_summary(
-                letter_obj.search(sent, order="create_date desc", limit=1)
-            ),
+            **self._sponsorship_child_card(contract),
+            "age": self._overview_age(child.birthdate, today),
+            "portrait": bool(child.portrait),
+            "code": child.local_id or "",
+            "global_id": child.global_id or "",
+            "payment": payment,
+            "type": types.get(contract.type, ""),
+            "usual": contract.type == "S",
+            "since": self._sponsorship_month(contract.start_date),
+            "alerts": alerts,
+            "people": self._sponsorship_people(contract),
+            "sub": self._sponsorship_sub(contract).id,
+            "birthday": {
+                "date": format_date(self.env, birthday),
+                "age": relativedelta(birthday, child.birthdate).years,
+                "days": (birthday - today).days,
+                "soon": birthday
+                <= today + relativedelta(months=SPONSORSHIP_COMING_MONTHS),
+            }
+            if birthday
+            else False,
+            "project": {
+                "id": project.id,
+                "code": project.fcp_id or project.name or "",
+                "suspended": bool(project.suspension),
+            }
+            if project
+            else False,
+            "leaves": self._sponsorship_month(child.completion_date),
+            "payer": {"id": contract.partner_id.id, "name": contract.partner_id.name},
+            "correspondent": {
+                "id": contract.correspondent_id.id,
+                "name": contract.correspondent_id.name,
+            },
+            "language": contract.reading_language.name or "",
+            "origin": contract.origin_id.name or "",
         }
 
-    def _next_birthday(self, birthdate, today):
-        if not birthdate:
-            return ""
-        try:
-            birthday = birthdate.replace(year=today.year)
-        except ValueError:  # 29 February
-            birthday = birthdate.replace(year=today.year, day=28)
-        if birthday < today:
-            birthday = birthday.replace(year=today.year + 1)
-        return format_date(self.env, birthday)
+    def _sponsorship_letter_day(self, letter):
+        """The day a letter counts for: a letter from the child, when it
+        reached the sponsor; any other letter, when it was recorded."""
+        moment = letter.create_date
+        if letter.state == LETTER_PUBLISHED_STATE and letter.status_date:
+            moment = letter.status_date
+        return fields.Datetime.context_timestamp(self, moment).date()
 
-    def _letter_summary(self, letter):
-        if not letter:
-            return False
+    def _sponsorship_leaving(self, sponsorships, ended):
+        """Children who left, whose SUB procedure has no new sponsorship yet:
+        with one, the procedure shows on the new child."""
+        waiting = (
+            self._overview_sub_sponsorships() - sponsorships - sponsorships.parent_id
+        )
+        states = dict(waiting._fields["sds_state"]._description_selection(self.env))
+        return [
+            {
+                **self._sponsorship_child_card(contract),
+                "state": states.get(contract.sds_state, ""),
+                "since": format_date(self.env, contract.sds_state_date)
+                if contract.sds_state_date
+                else "",
+                "follower": contract.sds_uid.name or "",
+            }
+            for contract in waiting
+        ]
+
+    def _sponsorship_letter_state(self, letter):
+        """Where a letter is, in plain words: (kind, label). The kinds are
+        done, way, hold, blocked, or other for the letters generated by
+        Compassion that were refused: they are ours to follow, the sponsor
+        didn't write them."""
+        state = letter.state
+        if state == LETTER_PUBLISHED_STATE:
+            return "done", _("Sent to the sponsor")
+        if state == LETTER_DELIVERED_STATE:
+            return "done", _("Sent to the project")
+        if state in LETTER_REFUSED_STATES:
+            if letter.on_hold:
+                return "hold", _("On hold")
+            if letter.source == LETTER_COMPASSION_SOURCE:
+                labels = dict(letter._fields["state"]._description_selection(self.env))
+                return "other", labels.get(state, state)
+            return "blocked", _("Blocked")
+        if state in LETTER_TRANSLATION_STATES:
+            return "way", _("In translation, by us")
+        if letter.direction != B2S and state in LETTER_OFFICE_STATES:
+            return "way", _("Received by us")
+        return "way", _("At the National Office")
+
+    def _sponsorship_letters(self, sponsorships, ended):
+        """The most recent letters of the last 12 months and those still on
+        their way, with the numbers of all the letters of these months, the
+        total and the last one of all."""
+        letter_obj = self.env["correspondence"]
+        domain = self._sponsorship_letter_domain()
+        recent = domain + [("create_date", ">=", self._sponsorship_year_ago())]
+        order = "create_date desc, id desc"
+        letters = letter_obj.search(recent, order=order, limit=SPONSORSHIP_LETTER_LINES)
+        letters |= letter_obj.search(
+            recent + self._sponsorship_open_domain(),
+            order=order,
+            limit=SPONSORSHIP_LETTER_LINES,
+        )
+        last = letter_obj.search(domain, order=order, limit=1)
+        lines = sorted(
+            (self._sponsorship_letter_line(letter) for letter in letters),
+            key=lambda line: (line["day"], line["id"]),
+            reverse=True,
+        )
+        children = {line["child_id"]: line["child"] for line in lines}
+        return {
+            "lines": lines,
+            "children": [
+                {"id": child_id, "name": name}
+                for child_id, name in sorted(children.items(), key=lambda c: c[1])
+            ],
+            "received": letter_obj.search_count(recent + [("direction", "=", B2S)]),
+            "written": letter_obj.search_count(recent + [("direction", "!=", B2S)]),
+            "open": letter_obj.search_count(recent + self._sponsorship_open_domain()),
+            "total": letter_obj.search_count(domain),
+            "last": format_date(self.env, self._sponsorship_letter_day(last))
+            if last
+            else "",
+        }
+
+    def _sponsorship_open_domain(self):
+        """Letters that didn't arrive yet, as _sponsorship_letter_state sees
+        them."""
+        return [
+            ("state", "not in", (LETTER_PUBLISHED_STATE, LETTER_DELIVERED_STATE)),
+            "|",
+            "|",
+            ("state", "not in", LETTER_REFUSED_STATES),
+            ("on_hold", "=", True),
+            ("source", "!=", LETTER_COMPASSION_SOURCE),
+        ]
+
+    def _sponsorship_letter_line(self, letter):
+        received = letter.direction == B2S
+        kind, label = self._sponsorship_letter_state(letter)
+        child = letter.child_id
+        day = self._sponsorship_letter_day(letter)
+        if received:
+            letter_type = letter.communication_type_ids[:1].name or ""
+        else:
+            sources = dict(letter._fields["source"]._description_selection(self.env))
+            letter_type = sources.get(letter.source, "")
+        reading = ""
+        if received and kind == "done":
+            if letter.email_read:
+                reading = _("read on %s", format_date(self.env, letter.email_read))
+            elif letter.communication_id.sudo().send_mode == "digital":
+                reading = _("not opened")
+        in_translation = letter.state in LETTER_TRANSLATION_STATES
         return {
             "id": letter.id,
-            "date": format_date(self.env, letter.create_date),
-            "child": letter.child_id.preferred_name or letter.child_id.name or "",
+            "day": day.isoformat(),
+            "date": format_date(self.env, day),
+            "received": received,
+            "child_id": child.id,
+            "child": self._overview_child_name(child),
+            "type": letter_type,
+            "kind": kind,
+            "open": kind in LETTER_OPEN_KINDS,
+            "state": label,
+            "reading": reading,
+            "read": bool(letter.email_read),
+            "action": self._overview_open(
+                "correspondence",
+                letter.ids,
+                letter.display_name,
+                self._overview_translation_views() if in_translation else None,
+            ),
         }
+
+    def _sponsorship_gifts(self, sponsorships, ended):
+        """The last gifts to the children, of any date, with their number and
+        amount over the last 12 months, and the gifts invoiced each year."""
+        gift_obj = self.env["sponsorship.gift"]
+        currency = self.env.company.currency_id
+        yearly = self._sponsorship_yearly_gifts(sponsorships)
+        domain = self._sponsorship_gift_domain()
+        recent = domain + [("gift_date", ">=", self._sponsorship_year_ago())]
+        ((count, amount),) = gift_obj._read_group(
+            recent, aggregates=["__count", "amount:sum"]
+        )
+        gifts = gift_obj.search(
+            domain,
+            order="gift_date desc nulls last, id desc",
+            limit=SPONSORSHIP_GIFT_LINES,
+        )
+        children = {
+            gift.child_id.id: self._overview_child_name(gift.child_id) for gift in gifts
+        }
+        return {
+            "lines": [self._sponsorship_gift_line(gift) for gift in gifts],
+            "children": [
+                {"id": child_id, "name": name}
+                for child_id, name in sorted(children.items(), key=lambda c: c[1])
+            ],
+            "recent": count,
+            "recent_amount": format_amount(self.env, amount, currency) if count else "",
+            "total": gift_obj.search_count(domain),
+            "yearly": yearly[:SPONSORSHIP_YEARLY_GIFTS],
+            "yearly_more": max(len(yearly) - SPONSORSHIP_YEARLY_GIFTS, 0),
+        }
+
+    def _sponsorship_gift_line(self, gift):
+        states = {
+            "suspended": ("hold", _("on hold")),
+            "In Progress": ("way", _("on its way")),
+            "Delivered": ("done", _("delivered")),
+            "Undeliverable": ("blocked", _("not delivered")),
+        }
+        kind, label = states.get(gift.state, ("way", _("not sent yet")))
+        reasons = dict(
+            gift._fields["undeliverable_reason"]._description_selection(self.env)
+        )
+        return {
+            "id": gift.id,
+            "date": format_date(self.env, gift.gift_date) if gift.gift_date else "",
+            "type": gift.gift_type_id.name or "",
+            "child_id": gift.child_id.id,
+            "child": self._overview_child_name(gift.child_id),
+            "instructions": gift.instructions or "",
+            "amount": format_amount(self.env, gift.amount, gift.currency_id),
+            "kind": kind,
+            "state": label,
+            "reason": reasons.get(gift.undeliverable_reason, "")
+            if kind == "blocked"
+            else "",
+        }
+
+    def _sponsorship_yearly_gifts(self, sponsorships):
+        """Gifts invoiced each year for the running sponsorships."""
+        currency = self.env.company.currency_id
+        yearly = []
+        for contract in self._overview_child_sponsorships(sponsorships):
+            name = self._overview_child_name(contract.child_id)
+            for amount, label in (
+                (contract.birthday_invoice, _("Birthday gift")),
+                (contract.christmas_invoice, _("Christmas gift")),
+            ):
+                if amount:
+                    yearly.append(
+                        {
+                            "contract_id": contract.id,
+                            "child": name,
+                            "type": label,
+                            "amount": format_amount(self.env, amount, currency),
+                        }
+                    )
+        return yearly
+
+    @staticmethod
+    def _sponsorships_of_type(sponsorships, contract_type):
+        return sponsorships.filtered(lambda contract: contract.type == contract_type)
+
+    def _sponsorship_programme(self, contract):
+        """What a sponsorship without a child supports: the country of the
+        survival programme, or the project of Compassion Communities (its code
+        is in the reference of the product)."""
+        products = contract.contract_line_ids.product_id
+        country = products.survival_sponsorship_field_office_id.country_id[:1]
+        project = self.env["compassion.project"].sudo()
+        if contract.type == OVERVIEW_COMMUNITIES_TYPE:
+            codes = [
+                match[1]
+                for match in map(
+                    COMMUNITIES_PRODUCT_CODE.match,
+                    products.filtered("default_code").mapped("default_code"),
+                )
+                if match
+            ]
+            project = project.search([("fcp_id", "in", codes)], limit=1)
+            country = project.country_id
+        return {
+            "contract_id": contract.id,
+            "communities": contract.type == OVERVIEW_COMMUNITIES_TYPE,
+            "country": country.name or contract.csp_country or "",
+            "flag": country.image_url or "",
+            "project": {"id": project.id, "code": project.fcp_id} if project else False,
+        }
+
+    def _sponsorship_programmes(self, sponsorships, ended):
+        """Sponsorships without a child: survival and Compassion
+        Communities."""
+        contracts = sponsorships - self._overview_child_sponsorships(sponsorships)
+        overdue = self._sponsorship_overdue(contracts)
+        alerts = {
+            contract: self._sponsorship_payment_alerts(contract, overdue.get(contract))
+            for contract in contracts
+        }
+        shown = self._sponsorship_shown(contracts, alerts)
+        payments = self._sponsorship_payments(shown, overdue)
+        return {
+            "lines": [
+                {
+                    **self._sponsorship_programme(contract),
+                    "since": self._sponsorship_month(contract.start_date),
+                    "ends": self._sponsorship_month(contract.end_date),
+                    "alerts": alerts[contract],
+                    "payment": payments.get(contract, False),
+                    "people": self._sponsorship_people(contract),
+                }
+                for contract in shown
+            ],
+            "more": len(contracts) - len(shown),
+        }
+
+    def _sponsorship_former(self, sponsorships, ended):
+        """Children sponsored before, one line per series of replacements,
+        the last ended first. A series goes back from the last sponsorship to
+        the ones it replaced. Some sponsorships replace each other in a loop
+        (or themselves): each one shows only once."""
+        running = self._overview_child_sponsorships(sponsorships)
+        known = ended | running
+        replaced = self.env["recurring.contract"].sudo()
+        for contract in known:
+            if contract.parent_id != contract:
+                replaced |= contract.parent_id
+        seen = set()
+        series = []
+        for last in (known - replaced) | known:
+            chain = []
+            link = last
+            while link in known and link.id not in seen:
+                seen.add(link.id)
+                chain.insert(0, link)
+                link = link.parent_id
+            if any(contract in ended for contract in chain):
+                series.append(chain)
+
+        def last_end(chain):
+            return max(
+                (link.end_date for link in chain if link in ended and link.end_date),
+                default=fields.Datetime.to_datetime("1900-01-01"),
+            )
+
+        series.sort(key=last_end, reverse=True)
+        return {
+            "series": [
+                {
+                    "key": chain[-1].id,
+                    "links": [
+                        self._sponsorship_former_link(link, link in running)
+                        for link in chain
+                    ],
+                }
+                for chain in series[:SPONSORSHIP_LINES]
+            ],
+            "more": max(len(series) - SPONSORSHIP_LINES, 0),
+            "last_end": format_date(self.env, last_end(series[0])) if series else "",
+        }
+
+    def _sponsorship_former_link(self, contract, running):
+        """One sponsorship of a series, with the reason of its end. The end is
+        "by_child" when the child left, not the sponsor."""
+        reason = contract.end_reason_id
+        return {
+            **self._sponsorship_child_card(contract),
+            "running": running,
+            "start": contract.start_date.year if contract.start_date else "",
+            "end": contract.end_date.year if contract.end_date and not running else "",
+            "reason": reason.name or "" if not running else "",
+            "by_child": reason
+            == self.env.ref("sponsorship_compassion.end_reason_depart").sudo(),
+        }
+
+    def _sponsorship_group(self, sponsorships, ended):
+        """For a member of a supporter group: the group, when it has other
+        sponsorships."""
+        if not self._is_supporter_group_member():
+            return False
+        group = self.parent_id
+        others = (
+            self.env["recurring.contract"]
+            .sudo()
+            .search_count(
+                group._sponsorship_domain() + [("id", "not in", sponsorships.ids)]
+            )
+        )
+        if not others:
+            return False
+        return {"id": group.id, "name": group.display_name, "count": others}
+
+    def _sponsorship_action(self, name, model, domain, **context):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": name,
+            "res_model": model,
+            "view_mode": "list,form",
+            "domain": domain,
+            "context": context,
+            "target": "current",
+        }
+
+    def action_view_sponsorships(self):
+        """Running sponsorships of the partner or of the supporter group."""
+        return self._sponsorship_action(
+            _("Sponsorships of %s", self.name),
+            "recurring.contract",
+            self._sponsorship_domain(),
+            default_partner_id=self.id,
+            default_type="S",
+        )
+
+    def action_view_ended_sponsorships(self):
+        return self._sponsorship_action(
+            _("Ended sponsorships of %s", self.name),
+            "recurring.contract",
+            self._sponsorship_ended_domain(),
+        )
+
+    def action_view_sponsor_letters(self):
+        return self._sponsorship_action(
+            _("Letters of %s", self.name),
+            "correspondence",
+            self._sponsorship_letter_domain(),
+        )
+
+    def action_view_sponsor_gifts(self):
+        return self._sponsorship_action(
+            _("Gifts to children of %s", self.name),
+            "sponsorship.gift",
+            self._sponsorship_gift_domain(),
+        )
 
     # Donations
     def _donation_domain(self):
@@ -1039,26 +1893,14 @@ class ResPartner(models.Model):
     ##########################################################################
 
     def _overview_sponsorships(self):
-        """Active sponsorships (with a child) and survival sponsorships of the
-        partner, as payer or correspondent. Read as superuser, as the
-        sponsorship context does: the user only sees what this returns."""
+        """Active sponsorships (of a child, for survival or of Compassion
+        Communities) of the partner, or of a supporter group and its members,
+        as payer or correspondent. Read as superuser: the user only sees what
+        this returns."""
         return (
             self.env["recurring.contract"]
             .sudo()
-            .search(
-                [
-                    "|",
-                    ("partner_id", "=", self.id),
-                    ("correspondent_id", "=", self.id),
-                    ("state", "in", ACTIVE_SPONSORSHIP_STATES),
-                    (
-                        "type",
-                        "in",
-                        (*OVERVIEW_SPONSORSHIP_TYPES, OVERVIEW_SURVIVAL_TYPE),
-                    ),
-                ],
-                order="start_date, id",
-            )
+            .search(self._sponsorship_domain(), order="start_date, id")
         )
 
     def _overview_sub_sponsorships(self):
@@ -1069,12 +1911,8 @@ class ResPartner(models.Model):
             self.env["recurring.contract"]
             .sudo()
             .search(
-                [
-                    "|",
-                    ("partner_id", "=", self.id),
-                    ("correspondent_id", "=", self.id),
-                    ("sds_state", "in", OVERVIEW_SUB_STATES),
-                ],
+                self._sponsorship_partner_domain()
+                + [("sds_state", "in", OVERVIEW_SUB_STATES)],
                 order="sds_state_date, id",
             )
         )
@@ -1172,6 +2010,7 @@ class ResPartner(models.Model):
             self._attention_requests,
             self._attention_communications,
             self._attention_letters,
+            self._attention_silent_children,
             self._attention_birthdays,
             self._attention_involvement,
         ):
@@ -1192,6 +2031,7 @@ class ResPartner(models.Model):
             "disaster": _("%s disaster alerts"),
             "group": _("%s payment groups with suspended invoices"),
             "request": _("%s open requests"),
+            "silent": _("%s children without a recent letter to their sponsor"),
             "birthday": _("%s birthdays in the next 30 days"),
             "event": _("%s events to come"),
             "crowdfunding": _("%s crowdfundings running"),
@@ -1413,16 +2253,8 @@ class ResPartner(models.Model):
         too many."""
         invoices = self.env["account.move"].search(
             [
-                ("partner_id", "=", self.id),
-                ("move_type", "=", "out_invoice"),
-                ("state", "=", "posted"),
-                ("payment_state", "in", ("not_paid", "partial")),
-                (
-                    "invoice_date_due",
-                    "<",
-                    fields.Date.context_today(self)
-                    - relativedelta(months=OVERVIEW_OVERDUE_MONTHS),
-                ),
+                ("partner_id", "in", self._sponsorship_partners().ids),
+                *self._overdue_invoice_domain(),
             ],
             order="invoice_date_due, id",
         )
@@ -1502,7 +2334,7 @@ class ResPartner(models.Model):
         """Letters in our translation platform. They open in its views."""
         letters = self.env["correspondence"].search(
             [
-                ("partner_id", "=", self.id),
+                *self._sponsorship_letter_domain(),
                 ("state", "=", OVERVIEW_TRANSLATION_STATE),
             ]
         )
@@ -1515,11 +2347,6 @@ class ResPartner(models.Model):
                 details.append(_("from %s", name))
             else:
                 details.append(_("to %s", name))
-        views = {}
-        for view_type, xmlid in OVERVIEW_TRANSLATION_VIEWS.items():
-            view = self.env.ref(xmlid, raise_if_not_found=False)
-            if view:
-                views[view_type] = view.id
         return [
             self._overview_entry(
                 "letters",
@@ -1531,10 +2358,40 @@ class ResPartner(models.Model):
                     "correspondence",
                     letters.ids,
                     _("Letters in translation"),
-                    views,
+                    self._overview_translation_views(),
                 ),
             )
         ]
+
+    def _overview_translation_views(self):
+        """Views of the translation platform, when it is installed."""
+        views = {}
+        for view_type, xmlid in OVERVIEW_TRANSLATION_VIEWS.items():
+            view = self.env.ref(xmlid, raise_if_not_found=False)
+            if view:
+                views[view_type] = view.id
+        return views
+
+    def _attention_silent_children(self, sponsorships):
+        """Children whose sponsor hasn't received a letter for months."""
+        entries = []
+        silences = self._sponsorship_silences(
+            self._overview_child_sponsorships(sponsorships)
+        )
+        for contract, months in silences.items():
+            name = self._overview_child_name(contract.child_id)
+            entries.append(
+                self._overview_entry(
+                    f"silent-{contract.id}",
+                    "warning",
+                    "fa-envelope-o",
+                    _("No letter from %s", name),
+                    _("for %s months", months),
+                    {"res_model": "recurring.contract", "res_id": contract.id},
+                    name,
+                )
+            )
+        return entries
 
     def _attention_birthdays(self, sponsorships):
         """Birthdays of the next days, one entry per date: many children are
@@ -1705,15 +2562,17 @@ class ResPartner(models.Model):
         figures = {
             "sponsorships": len(children),
             "survival": len(
-                sponsorships.filtered(lambda c: c.type == OVERVIEW_SURVIVAL_TYPE)
+                self._sponsorships_of_type(sponsorships, OVERVIEW_SURVIVAL_TYPE)
+            ),
+            "communities": len(
+                self._sponsorships_of_type(sponsorships, OVERVIEW_COMMUNITIES_TYPE)
             ),
             "letters": False,
         }
         if children:
             letter_obj = self.env["correspondence"]
-            last_year = [
-                ("partner_id", "=", self.id),
-                ("create_date", ">=", fields.Datetime.now() - relativedelta(years=1)),
+            last_year = self._sponsorship_letter_domain() + [
+                ("create_date", ">=", self._sponsorship_year_ago()),
             ]
             received = letter_obj.search_count(last_year + [("direction", "=", B2S)])
             written = letter_obj.search_count(last_year + [("direction", "!=", B2S)])
@@ -1789,34 +2648,24 @@ class ResPartner(models.Model):
                     # A replacement child of the SUB procedure: the state is
                     # on the sponsorship it replaces
                     # (its id: the badge opens it in the SUB form)
-                    "sub": (
-                        contract.id
-                        if contract.sds_state in OVERVIEW_SUB_STATES
-                        else contract.parent_id.id
-                        if contract.parent_id.sds_state in OVERVIEW_SUB_STATES
-                        else False
-                    ),
+                    "sub": self._sponsorship_sub(contract).id,
                     "waiting": contract.state == "waiting",
                     "dots": dots.get(child.id, []),
                 }
             )
-        survival = [
-            {
-                "contract_id": contract.id,
-                "country": contract.project_id.country_id.name or "",
-                "flag": contract.project_id.country_id.image_url or "",
-                "since": contract.start_date.year if contract.start_date else "",
-            }
-            for contract in sponsorships.filtered(
-                lambda c: c.type == OVERVIEW_SURVIVAL_TYPE
-            )
-        ]
+        programmes = (sponsorships - all_children).sorted("start_date", reverse=True)
         return {
             "children": tiles,
-            "survival": survival[:OVERVIEW_CHILD_TILES],
+            "programmes": [
+                {
+                    **self._sponsorship_programme(contract),
+                    "since": contract.start_date.year if contract.start_date else "",
+                }
+                for contract in programmes[:OVERVIEW_CHILD_TILES]
+            ],
             "more": len(all_children)
             - len(children)
-            + max(len(survival) - OVERVIEW_CHILD_TILES, 0),
+            + max(len(programmes) - OVERVIEW_CHILD_TILES, 0),
             # The SUB badge opens the sponsorship in this form
             "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
         }
@@ -1828,7 +2677,7 @@ class ResPartner(models.Model):
             return {}
         groups = self.env["correspondence"]._read_group(
             [
-                ("partner_id", "=", self.id),
+                *self._sponsorship_letter_domain(),
                 ("child_id", "in", children.ids),
                 (
                     "create_date",

@@ -262,12 +262,25 @@
                             <widget name="partner_context" options="{'context_name': 'overview'}" />
                         </page>
                         <page name="ctx_sponsorship" string="Sponsorship">
+                            <widget name="partner_context" options="{'context_name': 'sponsorship'}" />
                             <group>
                                 <group>
-                                    <field name="global_id" readonly="1" />
+                                    <field
+                                        name="portal_sponsorships"
+                                        string="Online account shows"
+                                        groups="child_compassion.group_sponsorship"
+                                    />
+                                </group>
+                                <group>
+                                    <field
+                                        name="global_id"
+                                        readonly="1"
+                                        widget="CopyClipboardChar"
+                                        class="o_partner_context_global_id"
+                                        invisible="not global_id"
+                                    />
                                 </group>
                             </group>
-                            <widget name="partner_context" options="{'context_name': 'sponsorship'}" />
                         </page>
                         <page name="ctx_donations" string="Donations &amp; major donors">
                             <widget name="partner_context" options="{'context_name': 'donations'}" />

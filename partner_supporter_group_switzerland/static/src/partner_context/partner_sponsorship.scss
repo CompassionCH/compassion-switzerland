@@ -1,0 +1,313 @@
+$o-partner-sponsorship-received: #0d9488;
+$o-partner-sponsorship-written: #71639e;
+$o-partner-sponsorship-texts: (
+  "received": darken($o-partner-sponsorship-received, 5%),
+  "written": darken($o-partner-sponsorship-written, 5%),
+  "success": darken($success, 12%),
+  "warning": darken($warning, 25%),
+  "danger": darken($danger, 8%),
+);
+
+.o_partner_context_global_id {
+  max-width: 200px;
+}
+
+.o_partner_sponsorship {
+  .o_partner_sponsorship_links,
+  .o_partner_sponsorship_buttons,
+  .o_partner_sponsorship_chips,
+  .o_partner_sponsorship_filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 2);
+  }
+
+  .o_partner_sponsorship_children {
+    display: flex;
+    flex-direction: column;
+    gap: map-get($spacers, 2);
+    min-width: 0;
+  }
+
+  .o_partner_sponsorship_child {
+    border: $border-width solid $border-color;
+    border-radius: $border-radius-lg;
+    overflow: hidden;
+  }
+
+  @each $level, $color in ("danger": $danger, "warning": $warning) {
+    .o_partner_sponsorship_edge_#{$level} {
+      box-shadow: inset 4px 0 0 $color;
+    }
+  }
+
+  .o_partner_sponsorship_leaving {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 3);
+    padding: map-get($spacers, 2) map-get($spacers, 3);
+
+    > .btn {
+      margin-left: auto;
+    }
+  }
+
+  .o_partner_sponsorship_line {
+    display: grid;
+    grid-template-columns:
+      44px minmax(140px, 1fr) minmax(200px, 1.2fr) minmax(170px, 1.4fr)
+      16px;
+    align-items: center;
+    gap: map-get($spacers, 3);
+    width: 100%;
+    padding: map-get($spacers, 2) map-get($spacers, 3);
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+
+    &:hover {
+      background-color: $gray-100;
+    }
+
+    &[aria-expanded="true"] .o_partner_sponsorship_caret {
+      transform: rotate(180deg);
+    }
+  }
+
+  .o_partner_sponsorship_caret {
+    color: $o-brand-primary;
+  }
+
+  .o_partner_sponsorship_state {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .o_partner_sponsorship_photo {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .o_partner_sponsorship_initial {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: $o-brand-primary;
+    color: $white;
+    font-weight: 600;
+  }
+
+  .o_partner_sponsorship_flag {
+    width: 18px;
+    margin-right: map-get($spacers, 1);
+    border-radius: 2px;
+  }
+
+  .o_partner_sponsorship_details {
+    padding: map-get($spacers, 3);
+  }
+
+  .o_partner_sponsorship_line + .o_partner_sponsorship_details {
+    border-top: $border-width solid $gray-200;
+  }
+
+  .o_partner_sponsorship_head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 3);
+
+    .o_partner_sponsorship_photo {
+      width: 84px;
+      height: 84px;
+      font-size: 2rem;
+    }
+  }
+
+  .o_partner_sponsorship_who {
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+
+  .o_partner_sponsorship_name {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .o_partner_sponsorship_chips {
+    margin-top: map-get($spacers, 3);
+  }
+
+  .o_partner_sponsorship_chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    background-color: rgba($o-brand-primary, 0.12);
+    color: $o-brand-primary;
+  }
+
+  .o_partner_sponsorship_chip_danger {
+    background-color: rgba($danger, 0.12);
+    color: darken($danger, 15%);
+  }
+
+  .o_partner_sponsorship_chip_warning {
+    background-color: rgba($warning, 0.2);
+    color: darken($warning, 30%);
+  }
+
+  .o_partner_sponsorship_chip_info {
+    background-color: rgba($info, 0.15);
+    color: darken($info, 25%);
+  }
+
+  .o_partner_sponsorship_facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: map-get($spacers, 3) map-get($spacers, 4);
+    margin-top: map-get($spacers, 3);
+
+    small {
+      display: block;
+      color: $gray-700;
+    }
+  }
+
+  .o_partner_sponsorship_dates {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: map-get($spacers, 3);
+
+    small {
+      display: block;
+      color: $gray-700;
+    }
+  }
+
+  .o_partner_sponsorship_copy {
+    padding: 0 map-get($spacers, 1);
+    color: $o-brand-primary;
+  }
+
+  .o_partner_sponsorship_columns {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(#{unquote("min(100%, 340px)")}, 1fr)
+    );
+    align-items: start;
+    gap: map-get($spacers, 3);
+  }
+
+  .o_partner_sponsorship_filters {
+    gap: map-get($spacers, 1);
+    margin-bottom: map-get($spacers, 2);
+  }
+
+  .o_partner_sponsorship_filter {
+    padding: 1px 10px;
+    border: $border-width solid $border-color;
+    border-radius: 999px;
+    background: none;
+    font-size: 0.85rem;
+    color: $gray-800;
+
+    &:is(select) {
+      width: auto;
+      appearance: auto;
+    }
+
+    &.active {
+      border-color: $o-brand-primary;
+      background-color: $o-brand-primary;
+      color: $white;
+    }
+  }
+
+  .o_partner_sponsorship_table {
+    margin-bottom: map-get($spacers, 1);
+
+    td:first-child {
+      white-space: nowrap;
+    }
+  }
+
+  @each $name, $color in $o-partner-sponsorship-texts {
+    .o_partner_sponsorship_text_#{$name} {
+      color: $color;
+    }
+  }
+
+  .o_partner_sponsorship_gift_done {
+    color: map-get($o-partner-sponsorship-texts, "success");
+  }
+
+  .o_partner_sponsorship_gift_way {
+    color: darken($info, 20%);
+  }
+
+  .o_partner_sponsorship_gift_hold,
+  .o_partner_sponsorship_gift_blocked {
+    color: map-get($o-partner-sponsorship-texts, "warning");
+  }
+
+  .o_partner_sponsorship_series {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 1) 0;
+  }
+
+  .o_partner_sponsorship_link {
+    display: inline-flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 1) map-get($spacers, 3) map-get($spacers, 1)
+      map-get($spacers, 2);
+    border-radius: $border-radius-lg;
+    background-color: $gray-100;
+
+    &:hover {
+      background-color: $gray-200;
+    }
+
+    .o_partner_sponsorship_flag {
+      margin: 0 0 0 map-get($spacers, 1);
+    }
+
+    .o_partner_sponsorship_photo {
+      width: 30px;
+      height: 30px;
+      font-size: 0.75rem;
+    }
+  }
+
+  .o_partner_sponsorship_link_ended .o_partner_sponsorship_initial {
+    background-color: $gray-600;
+  }
+
+  @include media-breakpoint-down(md) {
+    .o_partner_sponsorship_line {
+      grid-template-columns: 44px minmax(0, 1fr) 16px;
+
+      .o_partner_sponsorship_dates,
+      .o_partner_sponsorship_state {
+        grid-column: 1 / -1;
+        order: 1;
+      }
+    }
+  }
+}

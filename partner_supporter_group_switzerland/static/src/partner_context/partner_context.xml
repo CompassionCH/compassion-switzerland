@@ -20,12 +20,12 @@
                     readonly="props.readonly"
                     openContext.bind="openContext"
                 />
-                <t
+                <PartnerSponsorship
                     t-elif="props.contextName === 'sponsorship'"
-                    t-call="partner_supporter_group_switzerland.PartnerContextSponsorship"
-                >
-                    <t t-set="data" t-value="state.data" />
-                </t>
+                    data="state.data"
+                    record="props.record"
+                    openContext.bind="openContext"
+                />
                 <t
                     t-elif="props.contextName === 'donations'"
                     t-call="partner_supporter_group_switzerland.PartnerContextDonations"
@@ -45,52 +45,6 @@
                     reload.bind="reload"
                 />
             </t>
-        </div>
-    </t>
-
-    <!-- Sponsorship -->
-    <t t-name="partner_supporter_group_switzerland.PartnerContextSponsorship">
-        <div class="o_partner_context_actions">
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_contracts')">Sponsorships</button>
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('open_letters')">Letters</button>
-        </div>
-        <table class="table table-sm table-hover o_partner_context_table">
-            <thead>
-                <tr><th>Child</th><th>Country</th><th>Type</th><th>Since</th><th>Role</th><th>Next birthday</th></tr>
-            </thead>
-            <tbody>
-                <tr t-if="!data.children.length"><td colspan="6" class="text-muted">No active sponsorship</td></tr>
-                <tr
-                    t-foreach="data.children"
-                    t-as="child"
-                    t-key="child.contract_id"
-                    class="cursor-pointer"
-                    t-on-click="() => this.openRecord('recurring.contract', child.contract_id)"
-                >
-                    <td><t t-esc="child.name" /> <span class="text-muted" t-esc="child.code" /></td>
-                    <td t-esc="child.country" />
-                    <td t-esc="child.type" />
-                    <td t-esc="child.since" />
-                    <td t-esc="child.role" />
-                    <td t-esc="child.birthday" />
-                </tr>
-            </tbody>
-        </table>
-        <div class="o_partner_context_facts">
-            <div>Letters received in the last 12 months: <strong t-esc="data.letters_received_year" /></div>
-            <div>Letters sent in the last 12 months: <strong t-esc="data.letters_sent_year" /></div>
-            <div t-if="data.last_received">
-                Last letter received:
-                <a href="#" t-on-click.prevent="() => this.openRecord('correspondence', data.last_received.id)">
-                    <t t-esc="data.last_received.date" />, <t t-esc="data.last_received.child" />
-                </a>
-            </div>
-            <div t-if="data.last_sent">
-                Last letter sent:
-                <a href="#" t-on-click.prevent="() => this.openRecord('correspondence', data.last_sent.id)">
-                    <t t-esc="data.last_sent.date" />, <t t-esc="data.last_sent.child" />
-                </a>
-            </div>
         </div>
     </t>
 

@@ -64,7 +64,9 @@ export class PartnerOverview extends Component {
 
   get sponsorshipEmpty() {
     const card = this.sponsorship;
-    return !card.no_access && !card.children?.length && !card.survival?.length;
+    return (
+      !card.no_access && !card.children?.length && !card.programmes?.length
+    );
   }
 
   get donationsEmpty() {
@@ -132,8 +134,8 @@ export class PartnerOverview extends Component {
    * ("Supporter since" opens nothing). */
   openFigure(name) {
     const method = {
-      sponsorships: "open_contracts",
-      letters: "open_letters",
+      sponsorships: "action_view_sponsorships",
+      letters: "action_view_sponsor_letters",
       given: "action_view_partner_donations",
     }[name];
     return this.openPartnerAction(method);

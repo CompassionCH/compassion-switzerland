@@ -38,6 +38,9 @@
                     <small t-if="figures.survival" class="text-muted">
                         + <t t-esc="figures.survival" /> survival
                     </small>
+                    <small t-if="figures.communities" class="text-muted">
+                        + <t t-esc="figures.communities" /> Compassion Communities
+                    </small>
                 </div>
                 <div t-if="figures.letters" class="o_partner_overview_figure" role="button" t-on-click="() => this.openFigure('letters')">
                     <small>Sponsor letters, 12 months</small>
@@ -117,23 +120,24 @@
                                 </div>
                             </div>
                             <div
-                                t-foreach="sponsorship.survival"
+                                t-foreach="sponsorship.programmes"
                                 t-as="tile"
                                 t-key="tile.contract_id"
                                 class="o_partner_overview_kid o_partner_overview_survival"
                                 role="button"
+                                t-att-title="tile.country"
                                 t-on-click="() => this.open({ res_model: 'recurring.contract', res_id: tile.contract_id })"
                             >
                                 <img t-if="tile.flag" class="o_partner_overview_flag" t-att-src="tile.flag" t-att-alt="tile.country" />
-                                <span class="o_partner_overview_photo o_partner_overview_initial">CSP</span>
-                                <b>Survival</b>
+                                <span class="o_partner_overview_photo o_partner_overview_initial"><t t-if="tile.communities">CC</t><t t-else="">CSP</t></span>
+                                <b><t t-if="tile.communities">Communities</t><t t-else="">Survival</t></b>
                                 <small class="text-muted">since <t t-esc="tile.since" /></small>
                             </div>
                             <div
                                 t-if="sponsorship.more"
                                 class="o_partner_overview_kid o_partner_overview_more"
                                 role="button"
-                                t-on-click="() => this.openPartnerAction('open_contracts')"
+                                t-on-click="() => this.openPartnerAction('action_view_sponsorships')"
                             >
                                 <span class="o_partner_overview_photo o_partner_overview_initial">+<t t-esc="sponsorship.more" /></span>
                                 <b>more</b>
