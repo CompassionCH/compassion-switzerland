@@ -23,8 +23,6 @@ COMPANY_KINDS = ("organisation", "foundation", "association", "church")
 ACTIVE_SPONSORSHIP_STATES = ("waiting", "active", "mandate")
 SPONSORSHIP_TYPES = ("S", "SC", "SWP", "CSP")
 B2S = "Beneficiary To Supporter"
-LIST_LIMIT = 5
-DONATION_YEARS = 5
 MEMBERS_SHOWN = 6
 
 # Exchange history panel of the partner form (roadmap D8.3)
@@ -118,12 +116,6 @@ OVERVIEW_LETTER_MONTHS = 6
 OVERVIEW_LETTER_DOTS = 6
 # Order of the entries of "To deal with": the most urgent first
 OVERVIEW_LEVELS = ("danger", "warning", "info", "upcoming")
-# Kinds of donations of the donations card, by product category
-OVERVIEW_GIVING_KINDS = (
-    ("gifts", "sponsorship_compassion.product_category_gift"),
-    ("sponsorships", "sponsorship_compassion.product_category_sponsorship"),
-    ("funds", "sponsorship_compassion.product_category_fund"),
-)
 
 # Involvement and network context of the partner form (roadmap D8.2 item 4,
 # D8.5, T3797): key figures, role cards, one list of activities, then the
@@ -842,26 +834,10 @@ class ResPartner(models.Model):
     def _sponsorship_payments(self, contracts, overdue):
         """The last month paid for each sponsorship, gifts left out, with what
         is late: {contract: {until, late}}. A sponsorship that may be free of
-        charge (correspondence, Write&Pray) has none without a paid invoice.
-        The payment state is read on the invoice: with the one of the lines,
-        PostgreSQL may scan the index of all the paid lines."""
-        line_obj = self.env["account.move.line"]
-        if not contracts or not line_obj.has_access("read"):
+        charge (correspondence, Write&Pray) has none without a paid invoice."""
+        if not contracts or not self.env["account.move.line"].has_access("read"):
             return {}
-        paid = {
-            contract.id: until
-            for contract, until in line_obj._read_group(
-                [
-                    ("contract_id", "in", contracts.ids),
-                    ("move_id.move_type", "=", "out_invoice"),
-                    ("move_id.state", "=", "posted"),
-                    ("move_id.payment_state", "=", "paid"),
-                    ("move_id.invoice_category", "!=", "gift"),
-                ],
-                groupby=["contract_id"],
-                aggregates=["due_date:max"],
-            )
-        }
+        paid = self._sponsorship_paid_until(contracts)
         return {
             contract: {
                 "until": self._sponsorship_month(paid.get(contract.id)),
@@ -872,6 +848,24 @@ class ResPartner(models.Model):
             or contract in overdue
             or contract.type not in SPONSORSHIP_UNPAID_TYPES
         }
+
+    def _sponsorship_paid_until(self, contracts):
+        """Due date of the last invoice paid for each contract, gifts left out:
+        {contract id: date}. The payment state is read on the invoice: with the
+        one of the lines, PostgreSQL may scan the index of all the paid
+        lines."""
+        groups = self.env["account.move.line"]._read_group(
+            [
+                ("contract_id", "in", contracts.ids),
+                ("move_id.move_type", "=", "out_invoice"),
+                ("move_id.state", "=", "posted"),
+                ("move_id.payment_state", "=", "paid"),
+                ("move_id.invoice_category", "!=", "gift"),
+            ],
+            groupby=["contract_id"],
+            aggregates=["due_date:max"],
+        )
+        return {contract.id: until for contract, until in groups}
 
     def _sponsorship_silences(self, contracts):
         """Months without a letter from the child, for the active
@@ -1462,68 +1456,6 @@ class ResPartner(models.Model):
             self._sponsorship_gift_domain(),
         )
 
-    # Donations
-    def _donation_domain(self):
-        """Same lines as the Donations button of sponsorship_compassion."""
-        return [
-            ("partner_id", "=", self.id),
-            ("account_id.account_type", "=", "income"),
-            ("parent_state", "=", "posted"),
-        ]
-
-    def _context_donations(self):
-        line_obj = self.env["account.move.line"]
-        currency = self.env.company.currency_id
-        first_year = fields.Date.context_today(self).year - DONATION_YEARS + 1
-        groups = line_obj._read_group(
-            self._donation_domain() + [("date", ">=", f"{first_year}-01-01")],
-            groupby=["date:year"],
-            aggregates=["balance:sum"],
-        )
-        totals = {year.year: -balance for year, balance in groups}
-        years = [
-            {
-                "year": year,
-                "amount": totals.get(year, 0.0),
-                "label": format_amount(self.env, totals.get(year, 0.0), currency),
-            }
-            for year in range(first_year, first_year + DONATION_YEARS)
-        ]
-        # Sorted by day, not by date: sorted by date with a limit, PostgreSQL
-        # walks the date index of all the accounting lines, which takes
-        # seconds when the partner has many lines but few or no income lines.
-        last_lines = line_obj._read_group(
-            self._donation_domain(),
-            groupby=["date:day", "id"],
-            order="date:day desc, id desc",
-            limit=LIST_LIMIT,
-        )
-        lines = line_obj.union(*(line for _day, line in last_lines))
-        open_invoices = self.env["account.move"].search(
-            [
-                ("partner_id", "=", self.id),
-                ("move_type", "=", "out_invoice"),
-                ("state", "=", "posted"),
-                ("payment_state", "in", ("not_paid", "partial")),
-            ]
-        )
-        return {
-            "years": years,
-            "last_donations": [
-                {
-                    "id": line.move_id.id,
-                    "date": format_date(self.env, line.date),
-                    "label": line.product_id.display_name or line.name or "",
-                    "amount": format_amount(self.env, -line.balance, currency),
-                }
-                for line in lines
-            ],
-            "open_invoices": len(open_invoices),
-            "open_amount": format_amount(
-                self.env, sum(open_invoices.mapped("amount_residual")), currency
-            ),
-        }
-
     # Involvement and network: see INVOLVEMENT AND NETWORK below
 
     ##########################################################################
@@ -1952,18 +1884,6 @@ class ResPartner(models.Model):
                 [views.get("form") or False, "form"],
             ]
         return action
-
-    def _overview_donation_groups(self, since=None, until=None, groupby=()):
-        domain = self._donation_domain()
-        if since:
-            domain += [("date", ">=", since)]
-        if until:
-            domain += [("date", "<", until)]
-        return self.env["account.move.line"]._read_group(
-            domain,
-            groupby=list(groupby),
-            aggregates=["balance:sum", "date:min"],
-        )
 
     def _open_requests(self):
         if "crm.claim" not in self.env:
@@ -2540,7 +2460,6 @@ class ResPartner(models.Model):
     ##########################################################################
 
     def _overview_figures(self, sponsorships):
-        currency = self.env.company.currency_id
         children = self._overview_child_sponsorships(sponsorships)
         figures = {
             "sponsorships": len(children),
@@ -2564,41 +2483,24 @@ class ResPartner(models.Model):
                 "received": received,
                 "written": written,
             }
-        try:
-            figures.update(self._overview_giving_figures(currency))
-        except AccessError:
-            figures["giving_no_access"] = True
+        figures.update(self._overview_giving_figures())
         return figures
 
-    def _overview_giving_figures(self, currency):
-        today = fields.Date.context_today(self)
-        year_ago = today - relativedelta(years=1)
-        # No line at all: the sums are empty (None)
-        last_year = -sum(
-            balance or 0.0
-            for balance, _date in self._overview_donation_groups(year_ago)
+    def _overview_giving_figures(self):
+        """What the partner gave, the same figures as in the donations
+        context."""
+        partners = self._sponsorship_partners()
+        last_year = self._giving_last_year(
+            partners._given_lines(self._giving_year_ago() - relativedelta(years=1))
         )
-        year_before = -sum(
-            balance or 0.0
-            for balance, _date in self._overview_donation_groups(
-                year_ago - relativedelta(years=1), year_ago
-            )
-        )
-        ((total, first_date),) = self._overview_donation_groups()
-        last_year = last_year or 0.0  # not -0.0
-        trend = (
-            round(100 * (last_year - year_before) / year_before)
-            if year_before > 0
-            else False
-        )
+        summary = partners._given_summary()
         return {
-            "given": format_amount(self.env, last_year, currency),
-            "given_amount": last_year,
-            "trend": trend,
-            "since": first_date.year if first_date else False,
-            "total": format_amount(self.env, -(total or 0.0), currency)
-            if first_date
-            else "",
+            "given": self._given_label(last_year["amount"]),
+            "given_amount": last_year["amount"],
+            "trend": last_year["trend"],
+            "since": summary["first"].year if summary["first"] else False,
+            "total": self._given_label(summary["total"]) if summary["first"] else "",
+            "can_open_donations": self._can_open_donations(),
         }
 
     ##########################################################################
@@ -2685,57 +2587,22 @@ class ResPartner(models.Model):
         return dots
 
     def _overview_donations_card(self, sponsorships):
-        currency = self.env.company.currency_id
-        year_ago = fields.Date.context_today(self) - relativedelta(years=1)
-        kinds = [
-            (key, self.env.ref(xmlid, raise_if_not_found=False))
-            for key, xmlid in OVERVIEW_GIVING_KINDS
-        ]
-        totals = dict.fromkeys(["sponsorships", "funds", "gifts", "other"], 0.0)
-        for product, balance, _date in self._overview_donation_groups(
-            year_ago, groupby=["product_id"]
-        ):
-            category = product.categ_id
-            key = next(
-                (
-                    key
-                    for key, kind in kinds
-                    if kind
-                    and category
-                    and (category.parent_path or "").startswith(kind.parent_path)
-                ),
-                "other",
-            )
-            totals[key] -= balance or 0.0
-        labels = {
-            "sponsorships": _("Sponsorships"),
-            "funds": _("Funds"),
-            "gifts": _("Gifts to children"),
-            "other": _("Other"),
+        """The last 12 months by kind of giving, the largest first. The
+        mandate only shows with a direct debit."""
+        lines = self._sponsorship_partners()._given_lines(self._giving_year_ago())
+        payer = self.sudo()
+        payment_mode = payer.customer_payment_mode_id
+        return {
+            "parts": sorted(
+                (part for part in self._giving_parts(lines) if part["amount"] > 0),
+                key=lambda part: part["amount"],
+                reverse=True,
+            ),
+            "major": self._major_donor(),
+            "payment_mode": payment_mode.name or "",
+            "mandate": payment_mode.payment_method_id.mandate_required
+            and bool(payer.valid_mandate_id),
         }
-        parts = [
-            {
-                "key": key,
-                "label": labels[key],
-                "amount": amount,
-                "amount_label": format_amount(self.env, amount, currency),
-            }
-            # The largest first
-            for key, amount in sorted(
-                totals.items(), key=lambda item: item[1], reverse=True
-            )
-            if amount > 0
-        ]
-        total = sum(part["amount"] for part in parts)
-        mandate = self.valid_mandate_id
-        card = {
-            "parts": parts,
-            "total": total,
-            "total_label": format_amount(self.env, total, currency),
-            "payment_mode": self.customer_payment_mode_id.name or "",
-            "mandate": bool(mandate),
-        }
-        return card
 
     def _overview_followup_card(self, sponsorships):
         """The preferences are read in the form itself: only what is not a
@@ -3746,16 +3613,7 @@ class ResPartner(models.Model):
             others = members - sponsors
             other_givers = self.browse().union(*[givers[m] for m in others])
             groups = self.env["account.move.line"]._read_group(
-                [
-                    ("partner_id", "in", other_givers.ids),
-                    ("account_id.account_type", "=", "income"),
-                    ("parent_state", "=", "posted"),
-                    (
-                        "date",
-                        ">=",
-                        fields.Date.context_today(self) - relativedelta(years=1),
-                    ),
-                ],
+                other_givers._given_domain(self._giving_year_ago()),
                 groupby=["partner_id"],
             )
             giving = self.browse([partner.id for (partner,) in groups])

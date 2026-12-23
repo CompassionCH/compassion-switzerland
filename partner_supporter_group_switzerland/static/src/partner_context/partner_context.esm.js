@@ -2,6 +2,7 @@
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import { PartnerDonations } from "./partner_donations.esm";
 import { PartnerFollowup } from "./partner_followup.esm";
 import { PartnerInvolvement } from "./partner_involvement.esm";
 import { PartnerOverview } from "./partner_overview.esm";
@@ -52,6 +53,7 @@ export class PartnerContext extends Component {
     part: { type: String, optional: true },
   };
   static components = {
+    PartnerDonations,
     PartnerFollowup,
     PartnerInvolvement,
     PartnerOverview,
@@ -60,7 +62,6 @@ export class PartnerContext extends Component {
 
   setup() {
     this.orm = useService("orm");
-    this.action = useService("action");
     this.root = useRef("root");
     // Key: the data shown (see cacheKey). The record keeps the same object
     // when a new partner is saved or another one is opened, so the widget
@@ -124,37 +125,6 @@ export class PartnerContext extends Component {
       cache.delete(key);
       throw error;
     }
-  }
-
-  get maxDonation() {
-    const years = this.state.data.years || [];
-    return Math.max(1, ...years.map((year) => year.amount));
-  }
-
-  barHeight(amount) {
-    return `${Math.max(2, Math.round((100 * Math.max(amount, 0)) / this.maxDonation))}%`;
-  }
-
-  /** Run a button method of the partner, such as open_contracts. As an
-   * object button, so that the server completes the action (its views). */
-  openPartnerAction(method) {
-    return this.action.doActionButton({
-      type: "object",
-      name: method,
-      resModel: "res.partner",
-      resId: this.props.record.resId,
-    });
-  }
-
-  /** Open a record in its usual form, with the breadcrumbs to come back. */
-  openRecord(resModel, resId) {
-    return this.action.doAction({
-      type: "ir.actions.act_window",
-      res_model: resModel,
-      res_id: resId,
-      views: [[false, "form"]],
-      target: "current",
-    });
   }
 
   /** Open another context of the form (overview cards). */

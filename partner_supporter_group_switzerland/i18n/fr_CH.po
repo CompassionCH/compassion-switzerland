@@ -18,6 +18,7 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "% vs the year before"
 msgstr "% par rapport à l'année précédente"
@@ -33,6 +34,18 @@ msgstr "Anniversaire de %(child)s dans %(days)s jours"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%(count)s birthdays in %(days)s days"
 msgstr "%(count)s anniversaires dans %(days)s jours"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%(count)s donation(s), the last on %(date)s"
+msgstr "%(count)s don(s), le dernier le %(date)s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%(count)s invoice(s), since %(date)s"
+msgstr "%(count)s facture(s), depuis le %(date)s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -57,6 +70,12 @@ msgstr "%(date)s · %(ages)s ans"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%(date)s · %(children)s ..."
 msgstr "%(date)s · %(children)s ..."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%(gift)s for %(child)s"
+msgstr "%(gift)s pour %(child)s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -180,6 +199,12 @@ msgstr "%s groupes de paiement aux factures suspendues"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%s payment(s)"
+msgstr "%s paiement(s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%s pays"
 msgstr "%s paie"
@@ -195,6 +220,18 @@ msgstr "%s paie et écrit"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "%s planned"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%s regular donation(s)"
+msgstr "%s don(s) régulier(s)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%s sponsorship(s)"
+msgstr "%s parrainage(s)"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -257,10 +294,26 @@ msgid "%s's birthday today"
 msgstr "Anniversaire de %s aujourd'hui"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "%s, opened"
+msgstr "%s, ouvert"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "(last 6 months)"
 msgstr "(6 derniers mois)"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid ""
+")\n"
+"                · Thank-you:"
+msgstr ""
+")\n"
+"                · Remerciements :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -319,6 +372,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid ", but not marked as opted out"
 msgstr ", mais sans être marqué comme désinscrit"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid ", not linked to an invoice"
+msgstr ", non lié(s) à une facture"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -457,6 +516,7 @@ msgstr "Âge"
 #. odoo-javascript
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
@@ -488,9 +548,21 @@ msgstr "Tous les enfants"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "All donations →"
+msgstr "Tous les dons →"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "All ended sponsorships →"
 msgstr "Tous les parrainages terminés →"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "All invoices →"
+msgstr "Toutes les factures →"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -505,7 +577,7 @@ msgstr "Ambassadeur"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Amount"
 msgstr "Montant"
@@ -520,6 +592,12 @@ msgstr "Carte d'anniversaire"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Archived"
 msgstr "Archivé"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Around them"
+msgstr "Autour du partenaire"
 
 #. module: partner_supporter_group_switzerland
 #: model:ir.model.fields.selection,name:partner_supporter_group_switzerland.selection__res_partner__partner_kind__association
@@ -826,6 +904,8 @@ msgstr "Groupe de Sociétés"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Compassion Communities"
@@ -855,6 +935,7 @@ msgstr "Contacts"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.esm.js:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.esm.js:0
 msgid "Copied"
 msgstr "Copié"
@@ -909,7 +990,7 @@ msgstr "Financement participatif : %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Date"
@@ -941,7 +1022,7 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 msgid "Donation"
 msgstr "Don"
 
@@ -962,9 +1043,15 @@ msgstr "Dons & grands donateurs"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "Donations per year"
-msgstr "Dons par année"
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.esm.js:0
+msgid "Donations in %s"
+msgstr "Dons en %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Donations received from %s"
+msgstr "Dons reçus de %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -985,6 +1072,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "Due"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Due date"
+msgstr "Échéance"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1072,6 +1165,7 @@ msgstr "Tout par e-mail uniquement, sans la carte d'anniversaire"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "Failed"
 msgstr "Échec"
@@ -1110,12 +1204,6 @@ msgid "Full form"
 msgstr "Fiche complète"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
-msgid "Funds"
-msgstr "Fonds"
-
-#. module: partner_supporter_group_switzerland
 #: model:ir.model.fields,field_description:partner_supporter_group_switzerland.field_account_move_line__gift_id
 msgid "GMC Gift"
 msgstr "Cadeau GMC"
@@ -1129,7 +1217,7 @@ msgstr "Cadeau"
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #. odoo-python
-#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Gifts to children"
 msgstr "Cadeaux aux enfants"
@@ -1148,12 +1236,32 @@ msgstr "Cadeaux aux enfants, 12 mois"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Given"
+msgstr "Donné"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Given every year"
 msgstr "Offerts chaque année"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Given in total"
+msgstr "Donné au total"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Given per year"
+msgstr "Donné par année"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "Given, last 12 months"
 msgstr "Donné, 12 derniers mois"
@@ -1182,10 +1290,22 @@ msgid "Has a relation with · weak influence"
 msgstr ""
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Hide the amounts"
+msgstr "Masquer les montants"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Host"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "How they pay"
+msgstr "Moyens de paiement"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -1241,7 +1361,13 @@ msgstr "Notes internes..."
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Invoice"
+msgstr "Facture"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 msgid "Invoices"
 msgstr "Factures"
 
@@ -1263,6 +1389,12 @@ msgstr "Engagement"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Involvement & network"
 msgstr "Engagement & réseau"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Involvement →"
+msgstr "Engagement →"
 
 #. module: partner_supporter_group_switzerland
 #: model:res.partner.relation.type,name:partner_supporter_group_switzerland.relation_type_associated
@@ -1310,6 +1442,12 @@ msgstr "Langue"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Language of the communications"
 msgstr "Langue des communications"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Largest"
+msgstr "Le plus élevé"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1394,6 +1532,7 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "Loading..."
 msgstr "Chargement..."
@@ -1451,6 +1590,24 @@ msgstr "Envois de masse de %s"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner_followup.py:0
 msgid "Mailings, 12 months"
 msgstr "Envois de masse, 12 mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Major donor"
+msgstr "Grand donateur"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "Major donor ·"
+msgstr "Grand donateur ·"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Mandate"
+msgstr "Mandat"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1583,15 +1740,22 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "No donation"
-msgstr "Aucun don"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "No donation in the last 12 months"
 msgstr "Aucun don ces 12 derniers mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "No donation this year"
+msgstr "Aucun don cette année"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "No donation yet"
+msgstr "Aucun don pour l'instant"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1624,12 +1788,6 @@ msgid "No letter from %s"
 msgstr "Pas de lettre de %s"
 
 #. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "No open invoice"
-msgstr "Aucune facture ouverte"
-
-#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "No origin"
@@ -1640,6 +1798,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "No paper"
 msgstr "Sans papier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "No payment mode"
+msgstr "Aucun mode de paiement"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -1667,9 +1831,21 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Not thanked"
+msgstr "Non remercié"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
 msgid "Not up to date"
 msgstr "Pas à jour"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Not wanted"
+msgstr "Non souhaité"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -1720,6 +1896,30 @@ msgid "On their way"
 msgstr "En route"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "One-time donations"
+msgstr "Dons ponctuels"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "One-time donations of %s"
+msgstr "Dons ponctuels de %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "One-time donations since"
+msgstr "Dons ponctuels depuis"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "One-time donations, 12 months"
+msgstr "Dons ponctuels, 12 mois"
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Online account shows"
 msgstr "Le compte en ligne affiche"
@@ -1738,15 +1938,27 @@ msgstr "E-mail uniquement, jamais de papier"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Only the donations of this person. See also"
+msgstr "Uniquement les dons de cette personne. Voir aussi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "Open advocate"
 msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 msgid "Open invoices"
 msgstr "Factures ouvertes"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Open invoices of %s"
+msgstr "Factures ouvertes de %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -1808,9 +2020,21 @@ msgstr "Autres"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Other causes"
+msgstr "Autres causes"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Outgoing"
 msgstr "Sortant"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Overdue"
+msgstr "En retard"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -1825,6 +2049,7 @@ msgstr "Vue d'ensemble"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Paid until"
 msgstr "Payé jusqu'à"
@@ -1897,6 +2122,12 @@ msgid "Payer and correspondent"
 msgstr "Payeur et correspondant"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Payment slip…"
+msgstr "Bulletin de versement…"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Pending communications"
@@ -1952,6 +2183,12 @@ msgstr "Préf. & suivi"
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Preferences & follow-up"
 msgstr "Préférences & suivi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Print a tax receipt…"
+msgstr "Imprimer une attestation fiscale…"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2013,10 +2250,28 @@ msgid "Recurring contract"
 msgstr "Contrat récurrent"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Reference"
+msgstr "Référence"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Registered: %s"
 msgstr "Inscrit(e) : %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Regular donations"
+msgstr "Dons réguliers"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Regular giving"
+msgstr "Dons mensuels"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2026,9 +2281,10 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "Relationship"
-msgstr ""
+msgstr "Relation"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2196,10 +2452,17 @@ msgstr "Réglages des membres"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "Show"
 msgstr "Afficher"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Show the amounts"
+msgstr "Afficher les montants"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2266,6 +2529,12 @@ msgstr "Parrainage"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Sponsorship of %s"
+msgstr "Parrainage de %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Sponsorship of %s in SUB procedure"
 msgstr "Parrainage de %s en procédure SUB"
@@ -2280,6 +2549,7 @@ msgstr "Parrainage de %s en attente du premier paiement"
 #. odoo-javascript
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "Sponsorships"
 msgstr "Parrainages"
@@ -2419,6 +2689,18 @@ msgid "Survival and Compassion Communities"
 msgstr "Survie et Compassion Communities"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "Survival sponsorship"
+msgstr "Parrainage de survie"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Suspended until"
+msgstr "Suspendu jusqu'au"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "T-shirt · car"
@@ -2431,9 +2713,16 @@ msgstr "Étiquettes..."
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "Tax receipt"
 msgstr "Attestation fiscale"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Tax receipt:"
+msgstr "Attestation fiscale :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2446,6 +2735,18 @@ msgstr "Remerciements"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "Thank you letters"
 msgstr "Lettres de remerciement"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Thank-you"
+msgstr "Remerciement"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Thanked on"
+msgstr "Remercié le"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2472,6 +2773,18 @@ msgstr "À vérifier et envoyer"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "To follow up"
 msgstr "À suivre"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "To pay"
+msgstr "À payer"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Total"
+msgstr "Total"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2525,6 +2838,12 @@ msgid "Updating..."
 msgstr "Mise à jour..."
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Usual time"
+msgstr "Période habituelle"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Waiting for the first payment"
@@ -2535,6 +2854,12 @@ msgstr "En attente du premier paiement"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Waiting for the mandate"
 msgstr "En attente du mandat"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Waiting since"
+msgstr "En attente depuis le"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2573,6 +2898,12 @@ msgstr "Écrites"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "Year"
+msgstr "Année"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
 msgid "You don't have access to this information."
 msgstr "Vous n'avez pas accès à ces informations."
@@ -2588,6 +2919,12 @@ msgstr "NPA"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "Zoom session for sponsors"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "a month · %s"
+msgstr "par mois · %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2608,6 +2945,12 @@ msgid "attended on"
 msgstr ""
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "bank transfer"
+msgstr "virement bancaire"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
@@ -2622,21 +2965,43 @@ msgstr "rejeté : vérifier l'adresse avec le partenaire"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "by SMS"
 msgstr "par SMS"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "by e-mail"
 msgstr "par e-mail"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "by e-mail and by post"
+msgstr "par e-mail et par courrier"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "by e-mail and on paper"
 msgstr "par e-mail et sur papier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "by post"
+msgstr "par courrier"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "change"
+msgstr "modifier"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2708,9 +3073,27 @@ msgstr "événements"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "every month"
+msgstr "par mois"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "followed by →"
 msgstr "suivi de →"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "for"
+msgstr "pour"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "for %s"
+msgstr "pour %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -2731,9 +3114,21 @@ msgstr "de %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "from %s on"
+msgstr "dès %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "gifts on hold"
 msgstr "cadeaux en pause"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "group of companies"
+msgstr "groupe d'entreprises"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2756,6 +3151,12 @@ msgstr "a pour contact professionnel"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "in total"
 msgstr "au total"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "in total since"
+msgstr "au total depuis"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -2791,9 +3192,21 @@ msgstr "est contact professionnel de"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "last 12 months, not added above"
+msgstr "12 derniers mois, non compris ci-dessus"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "last mailing opened on"
 msgstr "dernier envoi ouvert le"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "last on"
+msgstr "le dernier le"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2850,6 +3263,12 @@ msgid "married to"
 msgstr "marié à "
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "member company"
+msgstr "entreprise membre"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "members"
@@ -2863,12 +3282,31 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "month(s) late"
+msgstr "mois de retard"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "more"
 msgstr "de plus"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "more in the list of all donations"
+msgstr "de plus dans la liste de tous les dons"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "more is billed in advance"
+msgstr "de plus facturés d'avance"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
@@ -2926,6 +3364,12 @@ msgid "none opened"
 msgstr "aucun ouvert"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "none valid"
+msgstr "aucun valide"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "not delivered"
@@ -2946,16 +3390,42 @@ msgid "not sent yet"
 msgstr "pas encore envoyé"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "not wanted"
+msgstr "non souhaitée"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "nothing overdue"
+msgstr "rien en retard"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "nothing paid yet"
 msgstr "rien de payé"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "of one-time donations in"
+msgstr "de dons ponctuels en"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "of the children"
 msgstr "des enfants"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "of the last"
+msgstr "fois sur les"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -2971,6 +3441,7 @@ msgstr "plus ancienne échue le %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "on"
 msgstr "le"
@@ -2992,12 +3463,6 @@ msgstr "en route"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 msgid "on paper"
 msgstr "sur papier"
-
-#. module: partner_supporter_group_switzerland
-#. odoo-javascript
-#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
-msgid "open invoice(s):"
-msgstr "facture(s) ouverte(s) :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3031,6 +3496,12 @@ msgstr "responsable"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "paid by %s"
+msgstr "payé par %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "participant"
 msgstr "participant"
@@ -3046,6 +3517,12 @@ msgstr "lue le %s"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "received ·"
 msgstr "reçue(s) ·"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "received, the last on"
+msgstr "reçus, le dernier le"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3072,7 +3549,20 @@ msgid "segments"
 msgstr "segments"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "sending failed"
+msgstr "échec de l'envoi"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "sent on %s"
+msgstr "envoyée le %s"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
@@ -3082,8 +3572,15 @@ msgstr "depuis"
 #. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
 msgid "since %s"
 msgstr "depuis le %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "so far"
+msgstr "à ce jour"
 
 #. module: partner_supporter_group_switzerland
 #: model:res.partner.relation.type,name_inverse:partner_supporter_group_switzerland.relation_type_parent
@@ -3109,6 +3606,12 @@ msgid "subscribed"
 msgstr "inscrit(e)"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "supporter group"
+msgstr "groupe de soutien"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "survey(s) answered"
@@ -3127,6 +3630,12 @@ msgid "suspended"
 msgstr "suspendu"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "the last on %s"
+msgstr "le dernier le %s"
+
+#. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "this year ·"
@@ -3137,6 +3646,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "to %s"
 msgstr "à %s"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "to come in January %s"
+msgstr "à venir en janvier %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3158,6 +3673,7 @@ msgstr "jusqu'au %s"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
 msgid "valid"
 msgstr "valide"
@@ -3167,6 +3683,12 @@ msgstr "valide"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "valid until"
 msgstr ""
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner_donations.py:0
+msgid "waiting to be sent"
+msgstr "en attente d'envoi"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3182,6 +3704,7 @@ msgstr "écrite(s)"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "years"
 msgstr "ans"
@@ -3212,6 +3735,12 @@ msgstr ""
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "· account ending in"
+msgstr "· compte se terminant par"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "· checked first"
 msgstr "· vérifié avant envoi"
@@ -3227,6 +3756,12 @@ msgstr ""
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "· mandate valid"
 msgstr "· mandat valide"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "· next step:"
+msgstr "· prochaine étape :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3284,6 +3819,12 @@ msgstr "· rien pour l'instant"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "· paid by"
+msgstr "· payé par"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
 msgid "· since"
 msgstr "· depuis"
@@ -3293,6 +3834,12 @@ msgstr "· depuis"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "· the last one ended on"
 msgstr "· le dernier a pris fin le"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_donations.xml:0
+msgid "· the last one:"
+msgstr "· le dernier :"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript

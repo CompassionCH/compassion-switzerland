@@ -1,0 +1,208 @@
+$o-partner-giving-kinds: (
+  "sponsorships": #6f5ca9,
+  "gifts": #d97706,
+  "once": #0d9488,
+  "regular": #2a5eec,
+);
+
+@each $kind, $color in $o-partner-giving-kinds {
+  .o_partner_giving_#{$kind} {
+    background-color: $color;
+  }
+}
+
+.o_partner_donations {
+  .o_partner_donations_year {
+    display: grid;
+    grid-template-columns: 90px minmax(80px, 1fr) 120px 200px;
+    align-items: center;
+    gap: map-get($spacers, 3);
+    width: 100%;
+    padding: 6px map-get($spacers, 2);
+    border: 0;
+    border-radius: $border-radius;
+    background: none;
+    color: inherit;
+    text-align: left;
+
+    &[aria-pressed="true"] {
+      background-color: rgba($o-brand-primary, 0.1);
+      box-shadow: inset 3px 0 0 $o-brand-primary;
+    }
+  }
+
+  button.o_partner_donations_year:hover:not([aria-pressed="true"]) {
+    background-color: $gray-100;
+  }
+
+  .o_partner_donations_year_head {
+    padding-top: 0;
+    padding-bottom: 0;
+    color: $gray-700;
+    font-size: 0.85rem;
+  }
+
+  .o_partner_donations_total {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .o_partner_donations_bar {
+    display: flex;
+    gap: 2px;
+    height: 16px;
+
+    > i {
+      height: 100%;
+      min-width: 3px;
+
+      &:last-child {
+        border-radius: 0 4px 4px 0;
+      }
+    }
+  }
+
+  .o_partner_donations_legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: map-get($spacers, 1) map-get($spacers, 3);
+    margin: map-get($spacers, 2);
+    font-size: 0.85rem;
+  }
+
+  .o_partner_donations_swatch {
+    display: inline-block;
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+  }
+
+  .o_partner_donations_columns {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: map-get($spacers, 3);
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .o_partner_donations_column {
+    display: flex;
+    flex: 2 1 320px;
+    flex-direction: column;
+    gap: map-get($spacers, 3);
+    min-width: 0;
+
+    &:first-child:not(:last-child) {
+      flex: 3 1 440px;
+    }
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .o_partner_donations_what {
+    display: flex;
+    align-items: baseline;
+  }
+
+  .o_partner_donations_payment_line td {
+    background-color: $gray-100;
+  }
+
+  .o_partner_donations_payment {
+    margin-bottom: map-get($spacers, 3);
+    padding-left: map-get($spacers, 2);
+    border-left: 3px solid $o-brand-primary;
+  }
+
+  .o_partner_donations_payment_danger {
+    border-color: $danger;
+  }
+
+  .o_partner_donations_payment_warning {
+    border-color: $warning;
+  }
+
+  .o_partner_donations_fact {
+    display: flex;
+    justify-content: space-between;
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 1) 0;
+
+    & + .o_partner_donations_fact {
+      border-top: $border-width solid $gray-200;
+    }
+
+    > :first-child {
+      color: $gray-700;
+    }
+
+    > :last-child {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+  }
+
+  .o_partner_donations_cause {
+    display: grid;
+    grid-template-columns: minmax(90px, 38%) 1fr auto;
+    align-items: center;
+    gap: map-get($spacers, 2);
+    padding: 3px 0;
+
+    i {
+      display: block;
+      height: 12px;
+      min-width: 3px;
+      border-radius: 0 4px 4px 0;
+    }
+  }
+
+  @include media-breakpoint-down(md) {
+    .o_partner_donations_year {
+      grid-template-columns: 80px minmax(0, 1fr) auto;
+      gap: map-get($spacers, 1) map-get($spacers, 2);
+    }
+
+    .o_partner_donations_year_head {
+      display: none;
+    }
+
+    .o_partner_donations_receipt {
+      grid-column: 2 / -1;
+    }
+
+    .o_partner_donations_table {
+      thead {
+        display: none;
+      }
+
+      tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        border-bottom: $border-width solid $border-color;
+      }
+
+      td {
+        border: 0;
+
+        &:nth-child(2),
+        &:nth-child(4) {
+          grid-row: 2;
+        }
+
+        &:empty {
+          display: none;
+        }
+      }
+    }
+  }
+}

@@ -50,18 +50,19 @@
                         <t t-esc="figures.letters.written" /> written
                     </small>
                 </div>
-                <div class="o_partner_overview_figure" role="button" t-on-click="() => this.openFigure('given')">
+                <div
+                    class="o_partner_overview_figure"
+                    t-att-role="figures.can_open_donations ? 'button' : undefined"
+                    t-on-click="() => figures.can_open_donations and this.openFigure('given')"
+                >
                     <small>Given, last 12 months</small>
-                    <t t-if="figures.giving_no_access"><span class="text-muted">No access</span></t>
-                    <t t-else="">
-                        <strong t-esc="figures.given" />
-                        <small
-                            t-if="figures.trend !== false and figures.trend !== undefined"
-                            t-att-class="figures.trend >= 0 ? 'text-success' : 'text-danger'"
-                        >
-                            <t t-if="figures.trend >= 0">▲ +</t><t t-else="">▼ </t><t t-esc="figures.trend" /> % vs the year before
-                        </small>
-                    </t>
+                    <strong t-esc="figures.given" />
+                    <small
+                        t-if="figures.trend !== false and figures.trend !== undefined"
+                        t-att-class="figures.trend >= 0 ? 'text-success' : 'text-danger'"
+                    >
+                        <t t-if="figures.trend >= 0">▲ +</t><t t-else="">▼ </t><t t-esc="figures.trend" /> % vs the year before
+                    </small>
                 </div>
                 <div class="o_partner_overview_figure">
                     <small>Supporter since</small>
@@ -170,13 +171,14 @@
                                     t-foreach="bar"
                                     t-as="segment"
                                     t-key="segment.key"
-                                    t-att-style="'flex-grow:' + segment.share + ';background:' + segment.color"
+                                    t-attf-class="o_partner_giving_{{ segment.key }}"
+                                    t-att-style="'flex-grow:' + segment.share"
                                     t-att-title="segment.title"
                                 />
                             </div>
                             <div class="o_partner_overview_giving_legend">
                                 <t t-foreach="donations.parts" t-as="part" t-key="part.key">
-                                    <i t-att-style="'background:' + givingColor(part.key)" />
+                                    <i t-attf-class="o_partner_giving_{{ part.key }}" />
                                     <span t-esc="part.label" />
                                     <b t-esc="part.amount_label" />
                                 </t>
@@ -184,6 +186,9 @@
                         </div>
                         <div t-else="" class="text-muted">No donation in the last 12 months</div>
                         <div class="o_partner_overview_chips">
+                            <span t-if="donations.major" class="o_partner_overview_chip o_partner_overview_chip_warn">
+                                <i class="fa fa-star me-1" /> Major donor · <t t-esc="donations.major.amount" /> of one-time donations in <t t-esc="donations.major.year" />
+                            </span>
                             <span
                                 t-if="donations.payment_mode"
                                 class="o_partner_overview_chip"

@@ -34,12 +34,12 @@
                     record="props.record"
                     openContext.bind="openContext"
                 />
-                <t
+                <PartnerDonations
                     t-elif="props.contextName === 'donations'"
-                    t-call="partner_supporter_group_switzerland.PartnerContextDonations"
-                >
-                    <t t-set="data" t-value="state.data" />
-                </t>
+                    data="state.data"
+                    record="props.record"
+                    openContext.bind="openContext"
+                />
                 <PartnerInvolvement
                     t-elif="props.contextName === 'involvement'"
                     data="state.data"
@@ -48,48 +48,6 @@
                 />
             </t>
         </div>
-    </t>
-
-    <!-- Donations and major donors -->
-    <t t-name="partner_supporter_group_switzerland.PartnerContextDonations">
-        <div class="o_partner_context_actions">
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_partner_donations')">Donations</button>
-            <button class="btn btn-secondary" t-on-click="() => this.openPartnerAction('action_view_partner_invoices')">Invoices</button>
-        </div>
-        <div class="o_partner_context_cards">
-            <div class="o_partner_context_card o_partner_context_card_wide">
-                <h5><span>Donations per year</span></h5>
-                <div class="o_partner_context_bars">
-                    <div t-foreach="data.years" t-as="year" t-key="year.year" class="o_partner_context_bar">
-                        <small t-esc="year.label" />
-                        <div class="o_partner_context_bar_fill" t-att-style="'height:' + this.barHeight(year.amount)" />
-                        <small class="text-muted" t-esc="year.year" />
-                    </div>
-                </div>
-            </div>
-            <div class="o_partner_context_card">
-                <h5><span>Open invoices</span></h5>
-                <div t-if="!data.open_invoices" class="text-muted">No open invoice</div>
-                <div t-else=""><strong t-esc="data.open_invoices" /> open invoice(s): <t t-esc="data.open_amount" /></div>
-            </div>
-        </div>
-        <table class="table table-sm table-hover o_partner_context_table mt-3">
-            <thead><tr><th>Date</th><th>Donation</th><th class="text-end">Amount</th></tr></thead>
-            <tbody>
-                <tr t-if="!data.last_donations.length"><td colspan="3" class="text-muted">No donation</td></tr>
-                <tr
-                    t-foreach="data.last_donations"
-                    t-as="line"
-                    t-key="line_index"
-                    class="cursor-pointer"
-                    t-on-click="() => this.openRecord('account.move', line.id)"
-                >
-                    <td t-esc="line.date" />
-                    <td t-esc="line.label" />
-                    <td class="text-end" t-esc="line.amount" />
-                </tr>
-            </tbody>
-        </table>
     </t>
 
 </templates>

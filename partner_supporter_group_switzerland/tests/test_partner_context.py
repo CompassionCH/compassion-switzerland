@@ -157,8 +157,8 @@ class TestPartnerContext(TransactionCase):
             {"res_model": "account.move", "res_id": invoice.id},
         )
         figures = overview["figures"]
-        self.assertEqual(figures["given_amount"], 100.0)
-        self.assertEqual(figures["since"], invoice.date.year)
+        self.assertEqual(figures["given_amount"], 0.0)
+        self.assertFalse(figures["since"])
         self.assertEqual(overview["followup"]["requests"], 1)
         self.assertEqual(overview["involvement"]["events"], int(has_events))
         self.assertEqual(

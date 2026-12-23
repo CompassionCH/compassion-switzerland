@@ -5,14 +5,6 @@ import { Component } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 
-/** Colours of the kinds of donations in the bar of the donations card. */
-const GIVING_COLORS = {
-  sponsorships: "#71639e",
-  funds: "#0d9488",
-  gifts: "#e8890c",
-  other: "#9ca3af",
-};
-
 /** Selection values that mean "nothing is sent". */
 const OFF_VALUES = ["none"];
 
@@ -136,7 +128,7 @@ export class PartnerOverview extends Component {
     const method = {
       sponsorships: "action_view_sponsorships",
       letters: "action_view_sponsor_letters",
-      given: "action_view_partner_donations",
+      given: "action_view_received_donations",
     }[name];
     return this.openPartnerAction(method);
   }
@@ -152,13 +144,8 @@ export class PartnerOverview extends Component {
       .map((part) => ({
         key: part.key,
         share: part.amount,
-        color: GIVING_COLORS[part.key] || GIVING_COLORS.other,
         title: `${part.label}: ${part.amount_label}`,
       }));
-  }
-
-  givingColor(key) {
-    return GIVING_COLORS[key] || GIVING_COLORS.other;
   }
 
   /** The tiles of the preferences, from the fields of the form: only the

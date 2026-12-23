@@ -559,9 +559,9 @@ Not part of the current scope.
   - A "Full form" button in the header opens the current partner form,
     which the staff is used to.
 
-- **D8.5 Content of each context.** Open for the donations contexts; the
-  involvement context is decided in D8.8, the sponsorship context in
-  D8.9, the follow-up context in D8.10. The overview is decided and
+- **D8.5 Content of each context.** The involvement context is decided
+  in D8.8, the sponsorship context in D8.9, the follow-up context in
+  D8.10, the donations context in D8.11. The overview is decided and
   implemented (T3788, 15.12.2026), after HTML mockups:
 
   - It answers "who is this partner for us, and is there anything to
@@ -600,10 +600,10 @@ Not part of the current scope.
     or the first letter of the name; flag, age, SUB or waiting badge,
     letters of the last 6 months as dots), the survival sponsorships,
     then a "+N more" tile that opens the list.
-  - Donations card: one bar of the last 12 months split by kind
-    (sponsorships, funds, gifts to children, by product category; the
-    total is in the key figures), the largest first, the amounts aligned
-    on the right; payment mode and mandate.
+  - Donations card: one bar of the last 12 months split by kind (the
+    four kinds of D8.11; the total is in the key figures), the largest
+    first, the amounts aligned on the right; major donor, payment mode,
+    and mandate next to a direct debit.
   - Preferences card: e-mail status, phone (mobile, else phone; a click
     dials with click2dial of base_phone, so Asterisk once
     asterisk_click2dial is ported to 18), communications, mailings,
@@ -823,6 +823,48 @@ Not part of the current scope.
     Which one wins when they differ stays open (D5.4).
   - Left out, in the full form only: magazine, Christmas card, calendar,
     "CC e-mails sent to main partner" and parents' consent.
+
+- **D8.11 Donations and major donors (T3795, decided 23.12.2026, after
+  an HTML mockup).** It answers "what does this partner give, how do
+  they pay, and is anything stuck?". 58 % of the donors only give
+  through a sponsorship: their monthly payments must not bury the
+  one-time donations.
+
+  - Given means received: the paid invoices on the day of the payment,
+    and the bank transfers booked without an invoice, for the products
+    of the tax receipt. Only the income accounts count: the bank line
+    that settles an invoice holds the product too. The overview and the
+    donors of a church follow the same rule. An unpaid invoice, or one
+    billed ahead, is not given.
+  - Four kinds, here and in the overview: sponsorships (with their
+    general fund share), gifts to children, one-time donations (without
+    a contract), regular donations (contract types O and G).
+  - One row per calendar year, for five years, with its tax receipt; a
+    click shows the donations of the year. The payments of a contract
+    fold into one line. The older years are one line.
+  - Each gift and one-time donation says what became of its thank-you:
+    sent, waiting, failed, not wanted, or not thanked.
+  - How they pay: one block per payment group with a running contract.
+    The mandate shows only next to a direct debit, with the end of the
+    account number. A contract is worth its total each month: "Generate
+    every" only says how the invoices are made ahead.
+  - The open invoices show when one is due for more than a month, as in
+    the overview, with the money received that pays no invoice.
+  - Major donor: CHF 5 000 or more of one-time donations in one of the
+    last three calendar years (93 partners on swiss18). A badge says so,
+    in the overview too.
+  - Around them: the partners with a strong relation, the supporter
+    group and the group of companies, when they gave in the last 12
+    months. Their amounts are shown, never added (soft giving is open,
+    D4).
+  - Everyone who may open the partner sees the amounts. The accounting
+    lists and the print windows keep their rights: their links are
+    hidden without them.
+  - A supporter group shows what its members give, in the overview too;
+    a member shows its own, with a link to its group.
+  - Left out: giving potential (no data), refused direct debits (none
+    recorded since 12.03.2024), money raised as ambassador and the
+    income a church brings (in the involvement context).
 
 Bug Tracker
 ===========

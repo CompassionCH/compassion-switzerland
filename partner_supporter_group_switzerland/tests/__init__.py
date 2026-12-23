@@ -1,5 +1,6 @@
 from . import test_sponsorship_context
 from . import test_supporter_group
+from . import test_donations_context
 from . import test_followup_context
 from . import test_partner_context
 from . import test_exchange_history
