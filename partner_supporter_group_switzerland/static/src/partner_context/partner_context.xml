@@ -3,7 +3,15 @@
 
     <t t-name="partner_supporter_group_switzerland.PartnerContext">
         <div class="o_partner_context" t-ref="root">
-            <div t-if="!props.record.resId" class="text-muted">
+            <PartnerFollowup
+                t-if="props.contextName === 'followup'"
+                part="props.part"
+                data="loaded ? state.data : {}"
+                loaded="loaded"
+                record="props.record"
+                readonly="props.readonly"
+            />
+            <div t-elif="!props.record.resId" class="text-muted">
                 Save the partner to see this context.
             </div>
             <div t-elif="!loaded" class="text-muted">
@@ -29,12 +37,6 @@
                 <t
                     t-elif="props.contextName === 'donations'"
                     t-call="partner_supporter_group_switzerland.PartnerContextDonations"
-                >
-                    <t t-set="data" t-value="state.data" />
-                </t>
-                <t
-                    t-elif="props.contextName === 'followup'"
-                    t-call="partner_supporter_group_switzerland.PartnerContextFollowup"
                 >
                     <t t-set="data" t-value="state.data" />
                 </t>
@@ -85,29 +87,6 @@
                     <td t-esc="line.date" />
                     <td t-esc="line.label" />
                     <td class="text-end" t-esc="line.amount" />
-                </tr>
-            </tbody>
-        </table>
-    </t>
-
-    <!-- Follow-up: open requests (preferences are regular fields) -->
-    <t t-name="partner_supporter_group_switzerland.PartnerContextFollowup">
-        <h5 class="o_partner_context_title">Open requests</h5>
-        <table class="table table-sm table-hover o_partner_context_table">
-            <thead><tr><th>Request</th><th>Date</th><th>Stage</th><th>Responsible</th></tr></thead>
-            <tbody>
-                <tr t-if="!data.requests.length"><td colspan="4" class="text-muted">No open request</td></tr>
-                <tr
-                    t-foreach="data.requests"
-                    t-as="request"
-                    t-key="request.id"
-                    class="cursor-pointer"
-                    t-on-click="() => this.openRecord('crm.claim', request.id)"
-                >
-                    <td t-esc="request.name" />
-                    <td t-esc="request.date" />
-                    <td t-esc="request.stage" />
-                    <td t-esc="request.user" />
                 </tr>
             </tbody>
         </table>

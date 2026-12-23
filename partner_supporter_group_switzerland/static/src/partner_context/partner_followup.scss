@@ -1,0 +1,135 @@
+$o-partner-followup-warning: darken($warning, 25%);
+$o-partner-followup-ok: darken($success, 12%);
+
+.o_partner_context_form {
+  .o_partner_followup_columns {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(#{unquote("min(100%, 340px)")}, 1fr)
+    );
+    align-items: start;
+    gap: map-get($spacers, 3);
+    margin: map-get($spacers, 3) 0;
+  }
+
+  .o_partner_followup .o_partner_followup_columns,
+  .o_partner_followup .o_partner_overview_card {
+    margin-bottom: 0;
+  }
+
+  .o_partner_followup .o_partner_followup_columns {
+    margin-top: 0;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .o_partner_followup_notes {
+    margin-top: map-get($spacers, 3);
+  }
+
+  .o_partner_followup_contact {
+    .o_group {
+      margin: 0;
+    }
+
+    .o_inner_group {
+      width: 100%;
+    }
+  }
+
+  .o_partner_followup_waiting {
+    box-shadow: inset 4px 0 0 $warning;
+  }
+
+  .o_partner_followup_warning {
+    color: $o-partner-followup-warning;
+  }
+
+  .o_partner_followup_ok {
+    color: $o-partner-followup-ok;
+  }
+
+  .o_partner_followup_table {
+    margin-bottom: map-get($spacers, 1);
+
+    td:first-child {
+      white-space: nowrap;
+    }
+  }
+
+  .o_partner_followup_setting,
+  .o_partner_followup_email {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 1) map-get($spacers, 2);
+  }
+
+  .o_partner_followup_email {
+    grid-template-columns: minmax(0, 150px) minmax(0, 1fr);
+    align-items: start;
+    padding: map-get($spacers, 1) 0;
+    overflow-wrap: anywhere;
+
+    > :first-child {
+      font-weight: $font-weight-bold;
+    }
+  }
+
+  .o_partner_followup_setting .form-switch {
+    margin-left: map-get($spacers, 2);
+  }
+
+  .o_partner_followup_setting {
+    border-bottom: $border-width solid $gray-200;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .o_partner_followup_different {
+    background-color: rgba($o-brand-primary, 0.05);
+    box-shadow: inset 3px 0 0 $o-brand-primary;
+  }
+
+  .o_partner_followup_conflict {
+    box-shadow: inset 3px 0 0 $warning;
+  }
+
+  .o_partner_followup_value {
+    padding: map-get($spacers, 1) map-get($spacers, 2);
+    border: $border-width solid transparent;
+    border-radius: $border-radius;
+    background: none;
+    color: inherit;
+    text-align: left;
+
+    &:not(:disabled):hover,
+    &:not(:disabled):focus-visible {
+      border-color: $o-brand-primary;
+    }
+
+    .fa {
+      color: $o-brand-primary;
+    }
+
+    .fa-fw {
+      margin-right: map-get($spacers, 1);
+    }
+  }
+
+  .o_partner_followup_empties {
+    display: flex;
+    flex-wrap: wrap;
+    gap: map-get($spacers, 2);
+
+    &:empty {
+      display: none;
+    }
+  }
+}

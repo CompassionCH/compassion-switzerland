@@ -286,43 +286,57 @@
                             <widget name="partner_context" options="{'context_name': 'donations'}" />
                         </page>
                         <page name="ctx_followup" string="Preferences &amp; follow-up">
-                            <!-- E-mail aliases and addresses of a person -->
-                            <div
-                                class="o_partner_context_members"
-                                invisible="partner_kind != 'person'"
-                            >
-                                <widget name="partner_members" />
-                            </div>
-                            <group>
-                                <group string="Contact">
-                                    <field name="sponsored_child_ids" invisible="1" />
-                                    <field name="preferred_name" invisible="not sponsored_child_ids" />
-                                    <field name="address_name" />
-                                    <field name="birthdate_date" />
-                                    <field name="age" invisible="not birthdate_date" />
-                                    <field name="phone" widget="phone" />
-                                    <field name="mobile" widget="phone" />
-                                    <field
-                                        name="spoken_lang_ids"
-                                        widget="many2many_tags"
-                                        options="{'no_create_edit': True}"
+                            <field name="global_communication_delivery_preference" invisible="1" />
+                            <field name="letter_delivery_preference" invisible="1" />
+                            <field name="photo_delivery_preference" invisible="1" />
+                            <field name="thankyou_preference" invisible="1" />
+                            <field name="tax_certificate" invisible="1" />
+                            <field name="birthday_reminder" invisible="1" />
+                            <field name="sponsorship_anniversary_card" invisible="1" />
+                            <field name="opt_out" invisible="1" />
+                            <field name="email_bounced" invisible="1" />
+                            <field name="invalid_mail" invisible="1" />
+                            <widget name="partner_context" options="{'context_name': 'followup', 'part': 'summary'}" />
+                            <div class="o_partner_overview o_partner_followup_columns">
+                                <widget
+                                    name="partner_context"
+                                    options="{'context_name': 'followup', 'part': 'settings'}"
+                                />
+                                <div class="o_partner_overview_card o_partner_followup_contact">
+                                    <h5>Contact</h5>
+                                    <div
+                                        class="o_partner_context_members"
+                                        invisible="partner_kind != 'person'"
+                                    >
+                                        <widget name="partner_members" />
+                                    </div>
+                                    <widget
+                                        name="partner_context"
+                                        options="{'context_name': 'followup', 'part': 'email'}"
                                     />
-                                    <field name="opt_out" />
-                                    <field name="message_bounce" readonly="1" />
-                                </group>
-                                <group string="Communication preferences">
-                                    <field name="global_communication_delivery_preference" />
-                                    <field name="letter_delivery_preference" />
-                                    <field name="photo_delivery_preference" />
-                                    <field name="thankyou_preference" />
-                                    <field name="tax_certificate" />
-                                    <field name="birthday_reminder" />
-                                    <field name="sponsorship_anniversary_card" />
-                                </group>
-                            </group>
-                            <widget name="partner_context" options="{'context_name': 'followup'}" />
-                            <separator string="Internal notes" />
-                            <field name="comment" placeholder="Internal notes..." />
+                                    <group>
+                                        <field name="mobile" widget="phone" />
+                                        <field name="phone" widget="phone" />
+                                        <field
+                                            name="spoken_lang_ids"
+                                            widget="many2many_tags"
+                                            options="{'no_create_edit': True}"
+                                        />
+                                        <field name="birthdate_date" invisible="is_company" />
+                                        <field name="age" invisible="is_company or not birthdate_date" />
+                                        <field name="sponsored_child_ids" invisible="1" />
+                                        <field name="preferred_name" invisible="not sponsored_child_ids" />
+                                        <field name="address_name" />
+                                    </group>
+                                </div>
+                            </div>
+                            <widget name="partner_context" options="{'context_name': 'followup', 'part': 'history'}" />
+                            <div class="o_partner_overview o_partner_followup_notes">
+                                <div class="o_partner_overview_card">
+                                    <h5>Internal notes</h5>
+                                    <field name="comment" nolabel="1" placeholder="Internal notes..." />
+                                </div>
+                            </div>
                         </page>
                         <page name="ctx_involvement" string="Involvement &amp; network">
                             <!-- The network card changes the church in a dialog -->

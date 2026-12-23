@@ -1524,23 +1524,6 @@ class ResPartner(models.Model):
             ),
         }
 
-    # Preferences and follow-up
-    def _context_followup(self):
-        # Open requests: by their stage, date_closed is never set
-        requests = self._open_requests()
-        return {
-            "requests": [
-                {
-                    "id": request.id,
-                    "name": request.name or "",
-                    "date": format_date(self.env, request.date) if request.date else "",
-                    "stage": request.stage_id.name or "",
-                    "user": request.user_id.name or "",
-                }
-                for request in requests
-            ]
-        }
-
     # Involvement and network: see INVOLVEMENT AND NETWORK below
 
     ##########################################################################
@@ -2759,7 +2742,8 @@ class ResPartner(models.Model):
         field of the form."""
         return {
             "segment": self.primary_segment_id.name or "",
-            "surveys": self.survey_input_count,
+            "surveys": self._followup_survey_count(),
+            "unsubscribed": bool(self._followup_unsubscribed()),
             "requests": len(self._open_requests()),
         }
 

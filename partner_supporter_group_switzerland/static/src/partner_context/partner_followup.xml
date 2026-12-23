@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.PartnerFollowup">
+        <div class="o_partner_followup o_partner_overview">
+            <t t-if="props.part === 'settings'" t-call="partner_supporter_group_switzerland.FollowupSettings" />
+            <t t-elif="props.part === 'email'" t-call="partner_supporter_group_switzerland.FollowupEmail" />
+            <t t-elif="props.record.resId">
+                <div t-if="!props.loaded and props.part === 'summary'" class="text-muted">
+                    <i class="fa fa-spinner fa-spin me-1" />Loading...
+                </div>
+                <t t-elif="props.loaded and props.part === 'summary'" t-call="partner_supporter_group_switzerland.FollowupSummary" />
+                <t t-elif="props.loaded" t-call="partner_supporter_group_switzerland.FollowupHistory" />
+            </t>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.FollowupSummary">
+        <div t-if="list('figures').length" class="o_partner_overview_figures">
+            <div
+                t-foreach="list('figures')"
+                t-as="figure"
+                t-key="figure.key"
+                class="o_partner_overview_figure"
+                t-att-role="figure.action ? 'button' : undefined"
+                t-on-click="() => figure.action and this.openPartnerAction(figure.action)"
+            >
+                <small t-esc="figure.label" />
+                <strong t-esc="figure.value" />
+                <small t-if="figure.detail" class="text-muted" t-esc="figure.detail" />
+            </div>
+        </div>
+        <div t-if="hasFollowup" class="o_partner_overview_card o_partner_followup_waiting">
+            <h5>
+                <span>To follow up</span>
+                <a t-if="closed.can_create" href="#" t-on-click.prevent="() => this.newRequest()">+ Request</a>
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover o_partner_followup_table">
+                    <thead><tr><th>Since</th><th>What</th><th>Responsible</th><th>Status</th></tr></thead>
+                    <tbody>
+                        <tr
+                            t-foreach="list('requests')"
+                            t-as="request"
+                            t-key="request.id"
+                            class="cursor-pointer"
+                            t-on-click="() => this.openRecord('crm.claim', request.id)"
+                        >
+                            <td t-esc="request.date" />
+                            <td>
+                                <t t-esc="request.name" />
+                                <small class="d-block text-muted">Request<t t-if="request.category"> · <t t-esc="request.category" /></t></small>
+                            </td>
+                            <td>
+                                <t t-if="request.user" t-esc="request.user" />
+                                <span t-else="" class="o_partner_followup_warning">nobody</span>
+                            </td>
+                            <td><span class="o_partner_overview_chip o_partner_overview_chip_warn" t-esc="request.stage" /></td>
+                        </tr>
+                        <tr
+                            t-foreach="communications.lines"
+                            t-as="job"
+                            t-key="job.id"
+                            class="cursor-pointer"
+                            t-on-click="() => this.openRecord('partner.communication.job', job.id)"
+                        >
+                            <td t-esc="job.date" />
+                            <td>
+                                <t t-esc="job.name" />
+                                <small class="d-block text-muted">Communication<t t-if="job.send_mode"> · <t t-esc="sendModeLabel(job.send_mode)" /></t></small>
+                            </td>
+                            <td t-esc="job.user" />
+                            <td>
+                                <span t-if="job.failed" class="o_partner_overview_chip o_partner_overview_chip_warn">Failed</span>
+                                <span t-else="" class="o_partner_overview_chip">To check and send</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <a
+                t-if="communications.more"
+                href="#"
+                t-on-click.prevent="() => this.openPartnerAction('action_view_pending_communications')"
+            >+ <t t-esc="communications.more" /> more</a>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.FollowupSettings">
+        <div class="o_partner_overview_card">
+            <h5>
+                <span>What they receive</span>
+                <button
+                    t-if="!props.readonly and props.record.resId and !paperless"
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    title="Everything by e-mail only, without the anniversary card"
+                    t-on-click="() => this.setNoPaper()"
+                >No paper</button>
+            </h5>
+            <div
+                t-foreach="deliverySettings"
+                t-as="setting"
+                t-key="setting.name"
+                t-attf-class="o_partner_followup_setting {{ setting.unreachable ? 'o_partner_followup_conflict' : (setting.different ? 'o_partner_followup_different' : '') }}"
+                t-att-data-setting="setting.name"
+            >
+                <span>
+                    <t t-esc="setting.label" />
+                    <small t-if="setting.detail" class="d-block text-muted" t-esc="setting.detail" />
+                </span>
+                <span>
+                    <Dropdown disabled="props.readonly">
+                        <button type="button" class="o_partner_followup_value" t-att-disabled="props.readonly" t-att-aria-label="setting.label + ': ' + setting.option.label">
+                            <i t-attf-class="fa fa-fw {{ setting.option.icon }}" />
+                            <t t-esc="setting.option.label" />
+                            <span t-if="setting.checked" class="text-muted"> · checked first</span>
+                            <i t-if="!props.readonly" class="fa fa-caret-down ms-1" />
+                        </button>
+                        <t t-set-slot="content">
+                            <DropdownItem
+                                t-foreach="setting.options"
+                                t-as="option"
+                                t-key="option.key"
+                                class="{ 'fw-bold': option.key === setting.option.key }"
+                                onSelected="() => this.selectOption(setting, option)"
+                            >
+                                <t t-esc="option.help" />
+                            </DropdownItem>
+                            <t t-if="setting.canCheck">
+                                <div class="dropdown-divider" />
+                                <DropdownItem onSelected="() => this.toggleCheck(setting)">
+                                    <i t-attf-class="fa fa-fw {{ setting.checked ? 'fa-check-square-o' : 'fa-square-o' }}" />
+                                    We check it before it is sent
+                                </DropdownItem>
+                            </t>
+                        </t>
+                    </Dropdown>
+                    <small t-if="setting.unreachable" class="d-block o_partner_followup_warning">No e-mail address: nothing is sent</small>
+                </span>
+            </div>
+            <div
+                t-attf-class="o_partner_followup_setting {{ props.data.unsubscribed and !values.opt_out ? 'o_partner_followup_conflict' : (values.opt_out ? 'o_partner_followup_different' : '') }}"
+                data-setting="opt_out"
+            >
+                <span>Newsletter and mailings</span>
+                <span>
+                    <label class="form-check form-switch mb-0">
+                        <input
+                            type="checkbox"
+                            role="switch"
+                            class="form-check-input"
+                            aria-label="Newsletter and mailings"
+                            t-att-checked="subscribed"
+                            t-att-disabled="props.readonly"
+                            t-on-click.prevent="() => this.toggleMailings()"
+                        />
+                        <t t-if="subscribed">yes</t><t t-else="">no</t>
+                    </label>
+                    <small t-if="props.data.unsubscribed" t-attf-class="d-block {{ values.opt_out ? 'text-muted' : 'o_partner_followup_warning' }}">
+                        Unsubscribed from <t t-esc="props.data.unsubscribed.list" />
+                        <t t-if="props.data.unsubscribed.date"> on <t t-esc="props.data.unsubscribed.date" /></t>
+                        <t t-if="!values.opt_out">, but not marked as opted out</t>
+                    </small>
+                </span>
+            </div>
+            <div
+                t-foreach="switchSettings"
+                t-as="setting"
+                t-key="setting.name"
+                t-attf-class="o_partner_followup_setting {{ setting.different ? 'o_partner_followup_different' : '' }}"
+                t-att-data-setting="setting.name"
+            >
+                <span>
+                    <t t-esc="setting.label" />
+                    <small class="d-block text-muted" t-esc="setting.detail" />
+                </span>
+                <label class="form-check form-switch mb-0">
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        class="form-check-input"
+                        t-att-aria-label="setting.label"
+                        t-att-checked="setting.on"
+                        t-att-disabled="props.readonly"
+                        t-on-click.prevent="() => this.update(setting.name, !setting.on)"
+                    />
+                    <t t-if="setting.on">yes</t><t t-else="">no</t>
+                </label>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.FollowupEmail">
+        <div class="o_partner_followup_email">
+            <span>E-mail</span>
+            <span>
+                <t t-if="values.email" t-esc="values.email" />
+                <span t-else="" class="text-muted">none</span>
+                <small t-if="values.email and values.email_bounced" class="d-block o_partner_followup_warning">bounced: check it with the partner</small>
+                <small t-elif="values.email and mailings.last_opened" class="d-block o_partner_followup_ok">last mailing opened on <t t-esc="mailings.last_opened" /></small>
+                <small t-elif="!values.email and values.invalid_mail" class="d-block o_partner_followup_warning"><t t-esc="values.invalid_mail" /> was not valid</small>
+            </span>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.FollowupHistory">
+        <div t-if="list('members').length" class="o_partner_overview_card">
+            <h5><span>Settings of the members</span></h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover o_partner_followup_table">
+                    <thead><tr><th>Member</th><th>E-mail</th><th>Communications</th><th>Child letters</th><th>Newsletter</th><th>Open requests</th></tr></thead>
+                    <tbody>
+                        <tr
+                            t-foreach="list('members')"
+                            t-as="member"
+                            t-key="member.id"
+                            class="cursor-pointer"
+                            t-on-click="() => this.openRecord('res.partner', member.id)"
+                        >
+                            <td t-esc="member.name" />
+                            <td><t t-if="member.email" t-esc="member.email" /><span t-else="" class="text-muted">none</span></td>
+                            <td t-esc="channelLabel(member.communications)" />
+                            <td t-esc="channelLabel(member.letters)" />
+                            <td><b t-if="member.opted_out">no</b><t t-else="">yes</t></td>
+                            <td><span t-if="member.requests" class="o_partner_followup_warning" t-esc="member.requests" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="o_partner_followup_columns">
+            <div t-if="closed.lines.length" class="o_partner_overview_card">
+                <h5>
+                    <span>Closed requests, 12 months</span>
+                    <span class="d-flex gap-2">
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_requests')">All <t t-esc="closed.total" /> →</a>
+                        <a t-if="closed.can_create and !hasFollowup" href="#" t-on-click.prevent="() => this.newRequest()">+ Request</a>
+                    </span>
+                </h5>
+                <table class="table table-sm table-hover o_partner_followup_table">
+                    <tbody>
+                        <tr
+                            t-foreach="closed.lines"
+                            t-as="request"
+                            t-key="request.id"
+                            class="cursor-pointer"
+                            t-on-click="() => this.openRecord('crm.claim', request.id)"
+                        >
+                            <td t-esc="request.date" />
+                            <td><t t-esc="request.name" /><small t-if="request.category" class="d-block text-muted" t-esc="request.category" /></td>
+                            <td t-esc="request.user" />
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div t-if="mailings.lines.length" class="o_partner_overview_card">
+                <h5>
+                    <span>Mailings</span>
+                    <a t-if="mailings.can_open" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_mailings')">All <t t-esc="mailings.total" /> →</a>
+                </h5>
+                <table class="table table-sm o_partner_followup_table">
+                    <tbody>
+                        <tr t-foreach="mailings.lines" t-as="mailing" t-key="mailing.id">
+                            <td t-esc="mailing.date" />
+                            <td t-esc="mailing.name" />
+                            <td t-attf-class="text-end {{ mailing.status === 'opened' ? 'o_partner_followup_ok' : (mailing.status === 'bounce' ? 'o_partner_followup_warning' : 'text-muted') }}" t-esc="mailingLabel(mailing.status)" />
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div t-if="surveys.lines.length" class="o_partner_overview_card">
+                <h5>
+                    <span>Surveys answered</span>
+                    <a t-if="surveys.can_open" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_surveys')">All <t t-esc="surveys.total" /> →</a>
+                </h5>
+                <table class="table table-sm o_partner_followup_table">
+                    <tbody>
+                        <tr t-foreach="surveys.lines" t-as="survey" t-key="survey.id">
+                            <td t-esc="survey.date" />
+                            <td t-esc="survey.name" />
+                            <td class="text-end"><a t-if="surveys.can_open" href="#" t-on-click.prevent="() => this.openRecord('survey.user_input', survey.id)">answers</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div t-if="props.data.segment" class="o_partner_overview_chips">
+                    <span class="o_partner_overview_chip">Segment: <t t-esc="props.data.segment" /></span>
+                </div>
+            </div>
+        </div>
+        <div class="o_partner_followup_empties">
+            <div t-if="!closed.lines.length and part('closed_requests')" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-life-ring" />
+                <span>
+                    <b>Requests</b> · none closed in 12 months
+                    <a t-if="closed.can_create and !hasFollowup" href="#" class="ms-2" t-on-click.prevent="() => this.newRequest()">+ Request</a>
+                </span>
+            </div>
+            <div t-if="!mailings.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-bullhorn" /><span><b>Mailings</b> · none</span>
+            </div>
+            <div t-if="!surveys.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-tasks" /><span><b>Surveys</b> · none answered</span>
+            </div>
+        </div>
+    </t>
+
+</templates>

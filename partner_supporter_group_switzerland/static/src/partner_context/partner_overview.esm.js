@@ -190,11 +190,28 @@ export class PartnerOverview extends Component {
       .map((tile) => ({ ...tile, ...this.preferenceValue(tile) }));
   }
 
+  /** Unsubscribed from a mailing list, without being marked as opted out. */
+  isUnsubscribed(tile) {
+    return (
+      tile.name === "opt_out" &&
+      !this.props.record.data.opt_out &&
+      Boolean(this.followup.unsubscribed)
+    );
+  }
+
   preferenceValue(tile) {
     const record = this.props.record;
     const field = record.fields[tile.name];
     const value = record.data[tile.name];
     const editable = !this.props.readonly && !field.readonly;
+    if (this.isUnsubscribed(tile)) {
+      return {
+        value: _t("unsubscribed"),
+        status: "off",
+        editable,
+        title: _t("See the preferences"),
+      };
+    }
     if (field.type === "boolean") {
       const good = tile.inverse ? !value : value;
       return {
@@ -219,7 +236,7 @@ export class PartnerOverview extends Component {
     if (!data.email) {
       return { value: _t("none"), status: "off" };
     }
-    if (data.message_bounce) {
+    if (data.email_bounced) {
       return { value: _t("bounced"), status: "off" };
     }
     return { value: _t("valid"), status: "on" };
@@ -306,10 +323,14 @@ export class PartnerOverview extends Component {
   }
 
   /** Switch a preference: a boolean is inverted, a selection takes the next
-   * value (after the last one, the first one again). */
+   * value (after the last one, the first one again). Subscribing again a
+   * partner who unsubscribed asks for a confirmation, in the preferences. */
   async togglePreference(tile) {
     if (!tile.editable) {
       return;
+    }
+    if (this.isUnsubscribed(tile)) {
+      return this.props.openContext("ctx_followup", "opt_out");
     }
     const record = this.props.record;
     const field = record.fields[tile.name];

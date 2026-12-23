@@ -2,6 +2,7 @@
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
 import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import { PartnerFollowup } from "./partner_followup.esm";
 import { PartnerInvolvement } from "./partner_involvement.esm";
 import { PartnerOverview } from "./partner_overview.esm";
 import { PartnerSponsorship } from "./partner_sponsorship.esm";
@@ -11,7 +12,8 @@ import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
 
 /**
- * Data of the contexts already loaded, for each form: {form model: Map}. The
+ * Data of the contexts already read or being read (promises, so that the
+ * widgets of a same context read it once), for each form: {form model: Map}. The
  * notebook only renders the open page, so a context is built again each time
  * it is opened: it takes its data from here instead of reading it again. The
  * cache lives as long as the form: coming back to it (breadcrumbs) or
@@ -44,8 +46,13 @@ function cacheKey(record, contextName) {
  */
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
-  static props = { ...standardWidgetProps, contextName: String };
+  static props = {
+    ...standardWidgetProps,
+    contextName: String,
+    part: { type: String, optional: true },
+  };
   static components = {
+    PartnerFollowup,
     PartnerInvolvement,
     PartnerOverview,
     PartnerSponsorship,
@@ -98,19 +105,25 @@ export class PartnerContext extends Component {
     }
   }
 
-  /** Read the data of the context and keep it in the cache of the form. */
+  /** Read the data of the context and keep it in the cache of the form. A
+   * failed reading is not kept. */
   async fetch(key) {
     const record = this.props.record;
     if (!record.resId) {
       return {};
     }
-    const data = await this.orm.call(
-      "res.partner",
-      "get_partner_context_data",
-      [[record.resId], this.props.contextName],
-    );
-    cacheOf(record).set(key, data);
-    return data;
+    const cache = cacheOf(record);
+    const reading = this.orm.call("res.partner", "get_partner_context_data", [
+      [record.resId],
+      this.props.contextName,
+    ]);
+    cache.set(key, reading);
+    try {
+      return await reading;
+    } catch (error) {
+      cache.delete(key);
+      throw error;
+    }
   }
 
   get maxDonation() {
@@ -169,9 +182,11 @@ export class PartnerContext extends Component {
    * tab: try again for a second. */
   focusField(form, fieldName, tries = 20) {
     const field = [
-      ...form.querySelectorAll(`.o_field_widget[name="${fieldName}"]`),
+      ...form.querySelectorAll(
+        `.o_field_widget[name="${fieldName}"], [data-setting="${fieldName}"]`,
+      ),
     ].find((el) => el.offsetParent);
-    const input = field && field.querySelector("input, textarea");
+    const input = field && field.querySelector("input, textarea, button");
     if (input) {
       input.scrollIntoView({ block: "center", behavior: "smooth" });
       input.focus({ preventScroll: true });
@@ -183,5 +198,8 @@ export class PartnerContext extends Component {
 
 registry.category("view_widgets").add("partner_context", {
   component: PartnerContext,
-  extractProps: ({ options }) => ({ contextName: options.context_name }),
+  extractProps: ({ options }) => ({
+    contextName: options.context_name,
+    part: options.part,
+  }),
 });
