@@ -4,10 +4,10 @@
         <field name="model">hr.contract</field>
         <field name="inherit_id" ref="payroll_account.hr_contract_view_form" />
         <field name="arch" type="xml">
-            <field name="wage" position="before">
+            <xpath expr="//label[@for='wage']" position="before">
                 <field name="wage_fulltime" />
                 <field name="occupation_rate" />
-            </field>
+            </xpath>
             <field name="struct_id" position="after">
                 <field name="l10n_ch_thirteen_month" />
                 <field name="provision_13_salary" />
