@@ -68,13 +68,11 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(overview["attention"], [])
         figures = overview["figures"]
         self.assertEqual(figures["sponsorships"], 0)
-        # Sponsor letters: for sponsors only
         self.assertFalse(figures["letters"])
         self.assertFalse(figures["since"])
         self.assertEqual(overview["sponsorship"]["children"], [])
         self.assertEqual(overview["donations"]["parts"], [])
         self.assertEqual(overview["involvement"]["relations"], 1)
-        # A person: no church members; a church: its members
         self.assertIs(overview["involvement"]["church_members"], False)
         self.thomas.church_id = self.church
         church = self.church.get_partner_context_data("overview")
@@ -88,7 +86,6 @@ class TestPartnerContext(TransactionCase):
         request = claim_obj.create(
             {"name": "Change of address", "partner_id": self.thomas.id}
         )
-        # date_closed is never set: a resolved request is closed by its stage
         claim_obj.create(
             {
                 "name": "Old question",
@@ -127,11 +124,9 @@ class TestPartnerContext(TransactionCase):
             invoice.action_post()
             return invoice
 
-        # Overdue: due for more than a month only
         invoice = post_invoice(45)
         post_invoice(10)
         expected = [("invoices", "danger"), (f"request-{request.id}", "warning")]
-        # Events are optional (the event module is not a dependency)
         has_events = "event.registration" in self.env
         if has_events:
             event = self.env["event.event"].create(
@@ -144,7 +139,6 @@ class TestPartnerContext(TransactionCase):
             registration = self.env["event.registration"].create(
                 {"event_id": event.id, "partner_id": self.thomas.id}
             )
-            # Compassion modules may create it cancelled: confirm it
             registration.state = "open"
             expected.append((f"event-{registration.id}", "upcoming"))
         overview = self.thomas.get_partner_context_data("overview")
@@ -188,7 +182,6 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(grouped[0]["key"], "birthday")
         self.assertEqual(grouped[0]["action"]["domain"], [("id", "in", [1, 2, 3, 4])])
         self.assertEqual(grouped[0]["detail"], "Child 1, Child 2, Child 3 ...")
-        # Three entries stay as they are
         self.assertEqual(self.thomas._overview_group_entries(entries[:3]), entries[:3])
 
     def test_overview_sub_terminated(self):
@@ -219,7 +212,6 @@ class TestPartnerContext(TransactionCase):
                 "views": [[sub_form.id, "form"]],
             },
         )
-        # Out of the procedure: no longer listed
         ended.sds_state = "sub_accept"
         self.assertFalse(self.thomas._overview_sub_sponsorships())
 
@@ -254,7 +246,6 @@ class TestPartnerContext(TransactionCase):
         self.assertIn("Neema", entry["title"])
         self.assertIn("8, 8", entry["detail"])
         self.assertEqual(entry["action"]["domain"], [("id", "in", children.ids)])
-        # Grouped with other birthdays, they count as two children
         others = [
             self.thomas._overview_entry(
                 f"birthday-{day}",
@@ -327,7 +318,6 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(membership["members"][0]["name"], "Sandra")
         self.assertEqual(membership["more"], 0)
         self.assertEqual(membership["view_id"], self.form_view.id)
-        # A work contact of a church
         self.assertEqual(
             partner_obj.get_partner_membership(self.church.id)["kind"], "church"
         )
@@ -351,7 +341,6 @@ class TestPartnerContext(TransactionCase):
         members = group.get_partner_members()
         self.assertEqual(members["kind"], "supporter_group")
         self.assertEqual(members["count"], 3)
-        # The first name is enough when the last name is the one of the group
         self.assertEqual(
             {
                 (member["id"], member["type"], member["name"])
@@ -363,7 +352,6 @@ class TestPartnerContext(TransactionCase):
                 (marc.id, "contact", marc.name),
             },
         )
-        # Adding a member: same defaults as the contacts tab of the usual form
         action = group.action_add_member()
         self.assertEqual(
             action["views"],
@@ -380,12 +368,10 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(context["default_parent_id"], group.id)
         self.assertEqual(context["default_type"], "contact")
         self.assertFalse(context["default_opt_out"])
-        # A contact of a company starts empty and receives no communication
         context = self.church.action_add_member()["context"]
         self.assertEqual(context["default_type"], "contact")
         self.assertFalse(context["default_lastname"])
         self.assertTrue(context["default_opt_out"])
-        # An e-mail alias of a person copies the name of the person
         context = self.thomas.action_add_member()["context"]
         self.assertEqual(context["default_type"], "email_alias")
         self.assertEqual(context["default_firstname"], "Thomas")

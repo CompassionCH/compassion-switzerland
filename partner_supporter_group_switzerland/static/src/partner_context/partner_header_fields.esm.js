@@ -13,8 +13,9 @@ import { registry } from "@web/core/registry";
  * shown again for each partner. */
 const streetLines = new WeakMap();
 
+/** Each field gets its own reactive wrapper of the record: the raw record is the
+ * key. */
 function getStreetLines(record) {
-  // Each field gets its own reactive wrapper of the record: key on the record
   const raw = toRaw(record);
   let lines = streetLines.get(raw);
   if (!lines) {
@@ -29,7 +30,8 @@ function getStreetLines(record) {
 
 /**
  * Street lines of the address. Street 2 and street 3 are hidden while
- * empty: a "+" before the line above shows them.
+ * empty: a "+" before the line above shows them, and the line shown takes the
+ * focus.
  */
 export class PartnerStreetField extends CharField {
   static template = "partner_supporter_group_switzerland.PartnerStreetField";
@@ -39,7 +41,6 @@ export class PartnerStreetField extends CharField {
   setup() {
     super.setup();
     this.lines = useState(getStreetLines(this.props.record));
-    // A line shown with "+" takes the focus
     useEffect(
       (focus) => {
         if (focus === this.props.line && this.input.el) {

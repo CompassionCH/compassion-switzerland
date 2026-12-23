@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <!-- Overview: to deal with, key figures, one card per context (T3788) -->
     <t t-name="partner_supporter_group_switzerland.PartnerOverview">
         <div class="o_partner_overview">
 
-            <!-- Good to know: what is happening now and matters, shown only
-                 when there is something -->
             <div t-if="attention.length" class="o_partner_overview_attention">
                 <h5>Good to know</h5>
                 <div class="o_partner_overview_entries">
@@ -30,7 +27,6 @@
                 </div>
             </div>
 
-            <!-- Key figures -->
             <div class="o_partner_overview_figures">
                 <div class="o_partner_overview_figure" role="button" t-on-click="() => this.openFigure('sponsorships')">
                     <small>Sponsorships</small>
@@ -72,7 +68,6 @@
             </div>
 
             <div class="o_partner_overview_cards">
-                <!-- Sponsorship: one tile per child -->
                 <div t-if="sponsorshipEmpty" class="o_partner_overview_card o_partner_overview_empty">
                     <i class="fa fa-child" /><span><b>Sponsorship</b> · no active sponsorship</span>
                 </div>
@@ -93,7 +88,6 @@
                                 t-att-title="tile.country"
                                 t-on-click="() => this.open({ res_model: 'recurring.contract', res_id: tile.contract_id })"
                             >
-                                <!-- SUB: opens the sponsorship in the SUB form -->
                                 <a
                                     t-if="tile.sub"
                                     href="#"
@@ -153,7 +147,6 @@
                     </t>
                 </div>
 
-                <!-- Donations: the last 12 months by kind -->
                 <div t-if="donationsEmpty" class="o_partner_overview_card o_partner_overview_empty">
                     <i class="fa fa-heart" /><span><b>Donations &amp; major donors</b> · no donation in the last 12 months</span>
                 </div>
@@ -165,7 +158,6 @@
                     <div t-if="donations.no_access" class="text-muted">No access</div>
                     <t t-else="">
                         <div t-if="donations.parts.length" class="o_partner_overview_giving">
-                            <!-- One bar split by kind: the total is in the key figures -->
                             <div class="o_partner_overview_bar">
                                 <span
                                     t-foreach="bar"
@@ -200,14 +192,12 @@
                     </t>
                 </div>
 
-                <!-- Preferences: one tile per setting; a click switches it -->
                 <div class="o_partner_overview_card">
                     <h5>
                         <span>Preferences &amp; follow-up</span>
                         <a href="#" t-on-click.prevent="() => props.openContext('ctx_followup')">See →</a>
                     </h5>
                     <div class="o_partner_overview_prefs">
-                        <!-- No e-mail: a click goes to the e-mail of the header -->
                         <button
                             t-if="emailStatus.status === 'off' and !props.readonly"
                             type="button"
@@ -224,7 +214,6 @@
                             <span>E-mail</span>
                             <b t-esc="emailStatus.value" />
                         </div>
-                        <!-- The mobile, else the phone: a click dials it (click2dial) -->
                         <button
                             t-if="phone"
                             type="button"
@@ -260,7 +249,6 @@
                             <span>Age</span>
                             <b><t t-esc="age" /> years</b>
                         </div>
-                        <!-- Unknown: a click goes to the birth date in the preferences -->
                         <button
                             t-elif="!props.readonly"
                             type="button"
@@ -286,7 +274,6 @@
                     </div>
                 </div>
 
-                <!-- Involvement: badges -->
                 <div t-if="involvementEmpty" class="o_partner_overview_card o_partner_overview_empty">
                     <i class="fa fa-bullhorn" /><span><b>Involvement &amp; network</b> · nothing yet</span>
                 </div>

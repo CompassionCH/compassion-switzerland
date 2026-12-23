@@ -8,7 +8,7 @@ from ..tools.partner_dedup import clean_duplicates
 
 @tagged("post_install", "-at_install")
 class TestPartnerDedup(TransactionCase):
-    """Cleanup of the duplicates run by the install hook (roadmap D6.7)."""
+    """Cleanup of the duplicates run by the install hook."""
 
     @classmethod
     def setUpClass(cls):
@@ -151,12 +151,10 @@ class TestPartnerDedup(TransactionCase):
         self.assertFalse(double.exists())
 
     def test_no_merge(self):
-        # Both sponsor: a review activity instead of a merge
         eva = self._person("Eva", "Sponsa", street="Weg 1", zip="1200")
         double = self._person("Eva", "Sponsa", street="Weg 1", zip="1200")
         self._sponsor(eva)
         self._sponsor(double)
-        # Other birthdates: other persons
         jon = self._person(
             "Jon", "Birtho", street="Weg 1", zip="1200", birthdate_date="1980-01-01"
         )

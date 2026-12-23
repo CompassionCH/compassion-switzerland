@@ -1,6 +1,6 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
-"""Cleanup of the duplicated persons, before the kinds are set (roadmap D6.7).
+"""Cleanup of the duplicated persons, before the kinds are set.
 
 It runs after the one of T3642 (crm_request), which already merged the
 persons with the same name and e-mail, zip, birthdate or street. Only the
@@ -18,6 +18,9 @@ are not companies.
    first name (or one missing), same name and address, same name and phone.
    Partners with more than one user or running sponsorship are never merged:
    a review activity is scheduled instead.
+
+RUNNING_CONTRACT leaves out the ended sponsorships, which are moved to the kept
+partner. INFO_FIELDS are counted to keep the partner with the most information.
 """
 
 import logging
@@ -29,9 +32,7 @@ from odoo.addons.crm_request.tools import partner_cleanup as cleanup
 
 _logger = logging.getLogger(__name__)
 
-# Sponsorships still running: the ended ones are moved to the kept partner
 RUNNING_CONTRACT = "state NOT IN ('terminated', 'cancelled')"
-# Titles of the new supporter groups, by the titles of their members
 MISTER = "base.res_partner_title_mister"
 MADAM = "base.res_partner_title_madam"
 GROUP_TITLE_BY_GENDERS = {
@@ -40,7 +41,6 @@ GROUP_TITLE_BY_GENDERS = {
     frozenset({MADAM}): "partner_compassion.res_partner_title_ladies",
 }
 GROUP_TITLE_DEFAULT = "partner_compassion.res_partner_title_family"
-# Fields counted to keep the partner with the most information
 INFO_FIELDS = (
     "firstname",
     "email",
@@ -57,10 +57,11 @@ REVIEW_SUMMARY = "Review possible duplicates of this contact"
 
 def clean_duplicates(env, group_title_ids, partner_ids=None):
     """Run the cleanup. ``partner_ids`` limits it to these partners (tests).
+    The rules read the partners in SQL: the pending computations are written
+    first.
 
     :param group_title_ids: ids of the plural titles of the supporter groups
     """
-    # The rules read the partners in SQL: write the pending computations first
     env.flush_all()
     archive_redundant_children(env, partner_ids)
     attach_members(env, group_title_ids, partner_ids)
@@ -68,9 +69,6 @@ def clean_duplicates(env, group_title_ids, partner_ids=None):
     enqueue_merges(env, partner_ids)
 
 
-# ----------------------------------------------------------------------------
-# Reading the persons
-# ----------------------------------------------------------------------------
 def _key(text):
     """Lower case, without accents nor spaces at both ends."""
     text = unicodedata.normalize("NFKD", text or "")
@@ -175,9 +173,6 @@ def _set_members(env, members):
     env.invalidate_all()
 
 
-# ----------------------------------------------------------------------------
-# 1. Children without data of their own
-# ----------------------------------------------------------------------------
 def archive_redundant_children(env, partner_ids=None):
     """Archive the other addresses and e-mail aliases of a person that carry
     nothing of their own; their relations go to the person. The contacts of a
@@ -214,9 +209,6 @@ def archive_redundant_children(env, partner_ids=None):
     _logger.info("%s children without data of their own archived", len(main))
 
 
-# ----------------------------------------------------------------------------
-# 2. Separate records of the members of a supporter group
-# ----------------------------------------------------------------------------
 def attach_members(env, group_title_ids, partner_ids=None):
     """A person with the last name and address of a partner with a plural title
     becomes its member. A person matching several groups is left as it is."""
@@ -245,14 +237,12 @@ def attach_members(env, group_title_ids, partner_ids=None):
     )
 
 
-# ----------------------------------------------------------------------------
-# 3. Households: spouses sharing a mailbox or an address
-# ----------------------------------------------------------------------------
 def group_households(env, group_title_ids, partner_ids=None):
     """Persons with the same last name and other first names, sharing an
     e-mail (spouses sharing a mailbox) or an address (a household), with a
     compatible address. If one of them has a plural title, the others become
-    its members; otherwise a new supporter group gets them all as members."""
+    its members; otherwise a new supporter group gets them all as members.
+    Persons with the same first name are the same person, merged later."""
     persons = _read_persons(env.cr, partner_ids)
     keys = defaultdict(list)
     for person in persons.values():
@@ -269,7 +259,7 @@ def group_households(env, group_title_ids, partner_ids=None):
         firsts = [r["first"] for r in rows]
         if (
             not all(firsts)
-            or len(set(firsts)) < len(firsts)  # the same person: merged later
+            or len(set(firsts)) < len(firsts)
             or not _compatible_addresses(rows)
         ):
             continue
@@ -295,7 +285,9 @@ def group_households(env, group_title_ids, partner_ids=None):
 
 def _create_group(env, rows):
     """A supporter group for the persons: the last name, address, e-mail and
-    language of the person with an address, the title from their titles."""
+    language of the person with an address, the title from their titles. A member
+    without Mister or Madam makes the group a family. When the members have
+    several e-mails, none is the one of the group."""
     partners = env["res.partner"].with_context(tracking_disable=True)
     source = partners.browse(
         next((r["id"] for r in rows if r["address"]), rows[0]["id"])
@@ -306,7 +298,6 @@ def _create_group(env, rows):
         for xmlid in (MISTER, MADAM)
         if (title := env.ref(xmlid, raise_if_not_found=False))
     }
-    # A member without Mister or Madam makes the group a family
     genders = frozenset(gender_titles.get(row["title"]) for row in rows)
     group_title = env.ref(
         GROUP_TITLE_BY_GENDERS.get(genders, GROUP_TITLE_DEFAULT),
@@ -323,18 +314,16 @@ def _create_group(env, rows):
             "city": source.city,
             "state_id": source.state_id.id,
             "country_id": source.country_id.id,
-            # A mailbox of one member is not the one of the group
             "email": emails.pop() if len(emails) == 1 else False,
             "lang": source.lang,
         }
     )
 
 
-# ----------------------------------------------------------------------------
-# 4. Merge of the same person recorded several times
-# ----------------------------------------------------------------------------
 def _find_duplicate_groups(persons):
-    """Groups of ids of the same person, linked by any rule."""
+    """Groups of ids of the same person, linked by any rule: same name and
+    address, same name and phone, or same e-mail with the same first name (or one
+    missing) and a compatible address."""
     keys = defaultdict(list)
     by_email = defaultdict(list)
     for person in persons.values():
@@ -345,7 +334,6 @@ def _find_duplicate_groups(persons):
         if person["full"]:
             for phone in person["phones"]:
                 keys[("phone", person["full"], phone)].append(person["id"])
-    # Same e-mail: the same first name, or one missing, and a compatible address
     for email, rows in by_email.items():
         if len({r["first"] for r in rows if r["first"]}) <= 1 and (
             _compatible_addresses(rows)
@@ -378,7 +366,8 @@ def _clusters(keys):
 
 
 def enqueue_merges(env, partner_ids=None):
-    """One job per kept partner, merging its duplicates in it."""
+    """One job per kept partner, merging its duplicates in it. With other
+    birthdates, the same name is another person (a relative...)."""
     persons = _read_persons(env.cr, partner_ids)
     groups = _find_duplicate_groups(persons)
     involved = {pid: persons[pid] for group in groups for pid in group}
@@ -388,7 +377,7 @@ def enqueue_merges(env, partner_ids=None):
     for ids in groups:
         rows = [persons[pid] for pid in ids]
         if len({r["birthdate_date"] for r in rows if r["birthdate_date"]}) > 1:
-            different += 1  # same name, but another person (relative...)
+            different += 1
             continue
         protected = [r for r in rows if r["protected"]]
         if len(protected) > 1:

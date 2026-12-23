@@ -1,18 +1,11 @@
-// Involvement and network context of the partner form (T3797). Built on the
-// blocks of the overview (key figures, cards, chips, bar).
-
 $o-partner-involvement-sponsors: #71639e;
 $o-partner-involvement-donors: #0d9488;
 $o-partner-involvement-others: $gray-300;
-// Same values as the overview (partner_overview.scss, loaded after this file)
 $o-partner-involvement-muted: $gray-700;
 $o-partner-involvement-tile: $gray-100;
 $o-partner-involvement-tile-hover: $gray-200;
 
 .o_partner_involvement {
-  // A part with nothing to show, alone on its line: the whole width (two
-  // classes: partner_overview.scss, loaded after, aligns it to the start).
-  // In a grid it keeps its cell.
   > .o_partner_overview_card.o_partner_overview_empty {
     align-self: stretch;
   }
@@ -21,7 +14,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     grid-column: 1 / -1;
   }
 
-  // Label on the left, value on the right
   .o_partner_involvement_line {
     display: flex;
     justify-content: space-between;
@@ -42,7 +34,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     }
   }
 
-  // Relationship: the opportunity on top, then its next steps and events
   .o_partner_involvement_links {
     display: flex;
     gap: map-get($spacers, 3);
@@ -82,7 +73,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     margin-bottom: 2px;
   }
 
-  // Date, text, detail: the same columns on every row
   .o_partner_involvement_lead_row {
     display: grid;
     grid-template-columns: 6.5em minmax(0, 1fr) auto;
@@ -109,7 +99,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     color: $gray-800;
   }
 
-  // Next steps of an opportunity, coloured as the planned activities
   .o_partner_involvement_step_overdue {
     color: darken($danger, 8%) !important;
   }
@@ -118,7 +107,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     color: darken($warning, 25%) !important;
   }
 
-  // State of a role (advocate, translator, documents due)
   .o_partner_involvement_state {
     font-size: 0.75rem;
     font-weight: 500;
@@ -166,7 +154,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     }
   }
 
-  // Activities
   .o_partner_involvement_filters {
     display: flex;
     flex-wrap: wrap;
@@ -201,7 +188,6 @@ $o-partner-involvement-tile-hover: $gray-200;
       white-space: nowrap;
     }
 
-    // Phone: one block per activity, date, role and status on the first line
     @include media-breakpoint-down(sm) {
       thead {
         display: none;
@@ -247,7 +233,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     }
   }
 
-  // Coming activities: a coloured edge
   .o_partner_involvement_upcoming > td:first-child {
     box-shadow: inset 3px 0 0 $purple;
   }
@@ -324,8 +309,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     padding-top: map-get($spacers, 2);
   }
 
-  // People to know
-  // Tiles of one width, in columns
   .o_partner_involvement_people {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -360,7 +343,6 @@ $o-partner-involvement-tile-hover: $gray-200;
     box-shadow: inset 3px 0 0 #0d9488;
   }
 
-  // Members and origins: a bar, then the legend
   .o_partner_overview_bar {
     margin-bottom: map-get($spacers, 2);
   }
@@ -385,12 +367,10 @@ $o-partner-involvement-tile-hover: $gray-200;
     background-color: $o-partner-involvement-others;
   }
 
-  // Network
   .o_partner_involvement_group {
     margin-bottom: map-get($spacers, 2);
   }
 
-  // Type, partner, detail: the same columns on every row
   .o_partner_involvement_relation {
     display: grid;
     grid-template-columns: minmax(90px, 35%) minmax(0, 1fr) auto;

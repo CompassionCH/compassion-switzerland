@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <odoo noupdate="1">
-    <!-- A work contact (contact of an organisation) and the private person -->
     <record id="relation_type_work_contact" model="res.partner.relation.type">
         <field name="name">is work contact of</field>
         <field name="name_inverse">has work contact</field>

@@ -4,8 +4,9 @@ from odoo import fields, models
 
 
 class RecurringContract(models.Model):
+    """Index on the ambassador: the involvement context counts the sponsorships
+    each partner brought (crm_compassion), and would read all the contracts."""
+
     _inherit = "recurring.contract"
 
-    # The involvement context counts the sponsorships each partner brought
-    # (crm_compassion): without an index, every count reads all the contracts.
     ambassador_id = fields.Many2one(index=True)

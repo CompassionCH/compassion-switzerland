@@ -8,7 +8,6 @@
             ref="partner_compassion.view_partner_form_compassion_ch"
         />
         <field name="arch" type="xml">
-            <!-- The partner kind replaces the Individual / Company switch -->
             <field name="company_type" position="attributes">
                 <attribute name="invisible">1</attribute>
             </field>
@@ -19,7 +18,6 @@
                     options="{'horizontal': true}"
                 />
             </field>
-            <!-- Members can be attached to a supporter group -->
             <xpath
                 expr="//div[hasclass('oe_title')]//field[@name='parent_id']"
                 position="attributes"
@@ -37,9 +35,6 @@
                     invisible="partner_kind != 'supporter_group'"
                 />
             </field>
-            <!-- Adding a contact to a supporter group adds a member, not an
-                 e-mail alias: same address and language, own name, e-mail
-                 and communication preferences. -->
             <field name="child_ids" position="attributes">
                 <attribute name="context">
                     {

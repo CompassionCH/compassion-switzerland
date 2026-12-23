@@ -11,7 +11,7 @@ import { useService } from "@web/core/utils/hooks";
 const LINES_SHOWN = 8;
 
 /**
- * Sponsorship context of the partner form (roadmap D8.9): key figures, the
+ * Sponsorship context of the partner form: key figures, the
  * sponsored children, their letters and gifts, then the children sponsored
  * before. A single child shows open; from two on, each child is a line that
  * opens.

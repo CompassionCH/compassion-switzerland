@@ -13,7 +13,7 @@ OLD_VISIT = "The sponsor came to the office"
 
 @tagged("post_install", "-at_install")
 class TestExchangeHistory(TransactionCase):
-    """Exchange history panel of the partner form by context (D8.3)."""
+    """Exchange history panel of the partner form by context."""
 
     @classmethod
     def setUpClass(cls):
@@ -66,7 +66,6 @@ class TestExchangeHistory(TransactionCase):
         )["arch"]
         self.assertIn('js_class="partner_context_form"', arch)
         self.assertIn("<chatter", arch)
-        # The usual partner form keeps the standard chatter
         usual = self.env["res.partner"].get_view(
             self.env.ref("base.view_partner_form").id, "form"
         )["arch"]
@@ -94,7 +93,6 @@ class TestExchangeHistory(TransactionCase):
         self.assertEqual(line["contexts"], ["followup"])
         self.assertTrue(line["resume_id"])
         self.assertNotIn(OLD_VISIT, [line["subject"] for line in history["lines"]])
-        # The partner was created today: nothing older to load
         self.assertFalse(history["has_older"])
 
     def test_older_page(self):
@@ -107,7 +105,6 @@ class TestExchangeHistory(TransactionCase):
         self.assertEqual(line["other_type"], "Visit at the office")
         self.assertEqual(self.thomas.last_interaction_fetch_page, 1)
         self.assertNotIn("filters", history)
-        # Refreshing the first page keeps the older page loaded
         self.thomas.refresh_exchange_history()
         self.assertEqual(self.thomas.last_interaction_fetch_page, 1)
 
@@ -170,7 +167,6 @@ class TestExchangeHistory(TransactionCase):
             self.assertEqual(
                 self.thomas._history_communication_context(config), context, model
             )
-        # A rule on the partner about donations
         config = config_obj.new({"model_id": model_obj._get_id("res.partner")})
         self.assertEqual(
             self.thomas._history_communication_context(config, config), "donations"

@@ -23,25 +23,25 @@ const TYPE_ICONS = {
 };
 
 /**
- * Exchange history of the partner form by context (roadmap D8.3). It takes
+ * Exchange history of the partner form by context. It takes
  * the place of the chatter of the form, with the same props, so that it goes
  * where the chatter would go (aside or below, see web_chatter_position).
  *
  * The first page shows the cache of the interaction resume at once; when the
  * cache is old, it is refreshed in the background and the list is reloaded.
+ *
+ * The props are the ones of mail.Chatter given by the form compiler. The load
+ * token drops the answers for another partner than the one shown.
  */
 export class ExchangeHistory extends Component {
   static template = "partner_supporter_group_switzerland.ExchangeHistory";
-  // The props of mail.Chatter given by the form compiler
   static props = ["*"];
 
   setup() {
     this.orm = useService("orm");
     this.action = useService("action");
     this.state = useState(this.emptyState());
-    // Answers for another partner than the one shown are dropped
     this.loadToken = 0;
-    // The form is shown before the history is loaded
     onMounted(() => this.start(this.props.threadId));
     onWillUpdateProps((nextProps) => {
       if (nextProps.threadId !== this.props.threadId) {
@@ -55,10 +55,8 @@ export class ExchangeHistory extends Component {
       loading: true,
       updating: false,
       loadingOlder: false,
-      // The filter "All" is selected each time the form opens
       filter: "all",
       filters: [],
-      // Lines of each page loaded, the first page first
       pages: [],
       hasOlder: false,
       activities: [],
@@ -152,7 +150,8 @@ export class ExchangeHistory extends Component {
     }
   }
 
-  /** Refresh the cache of the last two years and reload the first page. */
+  /** Refresh the cache of the last two years and reload the first page. It runs
+   * in the background: when it fails, the cache stays shown with a warning. */
   async refresh() {
     const resId = this.partnerId;
     if (!resId) {
@@ -170,7 +169,6 @@ export class ExchangeHistory extends Component {
         this.applyFirstPage(data);
       }
     } catch {
-      // Runs in the background: the cache stays shown, with a warning
       if (token === this.loadToken) {
         this.state.refreshFailed = true;
       }
@@ -255,7 +253,9 @@ export class ExchangeHistory extends Component {
     );
   }
 
-  /** Open the full mail composer, as the "expand" button of the chatter. */
+  /** Open the full mail composer, as the "expand" button of the chatter. Its
+   * onClose gets no argument when it is closed with the X or Escape, and
+   * {special: true} when it is discarded: nothing was posted. */
   async openComposer(isNote) {
     const resId = await this.ensurePartner();
     if (!resId) {
@@ -278,7 +278,6 @@ export class ExchangeHistory extends Component {
         },
       },
       {
-        // No argument: closed with the X or Escape; {special: true}: discarded
         onClose: (...args) => {
           if (args.length && !args[0]?.special) {
             this.afterDialog();

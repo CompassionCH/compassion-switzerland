@@ -9,7 +9,7 @@ import { useService } from "@web/core/utils/hooks";
 const OFF_VALUES = ["none"];
 
 /**
- * Overview context of the partner form (roadmap D8.5, T3788): what to deal
+ * Overview context of the partner form (T3788): what to deal
  * with, the key figures, then one card per context. The preferences are the
  * fields of the form: a click on a tile switches the value and saves.
  */

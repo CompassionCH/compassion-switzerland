@@ -27,7 +27,7 @@ FOLLOWUP_MEDICAL_SURVEYS = (
 
 
 class ResPartner(models.Model):
-    """Preferences and follow-up context of the partner form (roadmap D8.10):
+    """Preferences and follow-up context of the partner form:
     how to reach the partner, what it wants to receive, and what we are still
     handling for it."""
 

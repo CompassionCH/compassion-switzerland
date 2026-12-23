@@ -10,7 +10,7 @@ import { useService } from "@web/core/utils/hooks";
 const ENTRIES_SHOWN = 10;
 
 /**
- * Donations context of the partner form (roadmap D8.11): key figures, what was
+ * Donations context of the partner form: key figures, what was
  * given per year, the donations of the year chosen, how the partner pays and
  * what is stuck.
  */

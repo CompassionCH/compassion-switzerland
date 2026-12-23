@@ -24,7 +24,7 @@ const PAPERLESS = {
 };
 
 /**
- * Preferences and follow-up context of the partner form (roadmap D8.10). The
+ * Preferences and follow-up context of the partner form. The
  * form shows it in several parts, around its regular fields: "summary" (key
  * figures and what to follow up), "settings", "email" and "history" (closed
  * requests, mailings and surveys). The settings are fields of the form, saved
@@ -80,8 +80,6 @@ export class PartnerFollowup extends Component {
   get hasFollowup() {
     return this.list("requests").length || this.communications.lines.length;
   }
-
-  // Settings
 
   get channels() {
     return [
@@ -258,7 +256,8 @@ export class PartnerFollowup extends Component {
   }
 
   /** A partner who unsubscribed by itself is subscribed again only after a
-   * confirmation. */
+   * confirmation. The dialog shows its Cancel button only with a cancel
+   * callback, which does nothing here. */
   toggleMailings() {
     const unsubscribed = this.props.data.unsubscribed;
     if (this.subscribed) {
@@ -275,9 +274,7 @@ export class PartnerFollowup extends Component {
       ),
       confirmLabel: _t("Subscribe again"),
       confirm: () => this.callAndReload("action_resubscribe"),
-      cancel: () => {
-        /* Only shows the Cancel button */
-      },
+      cancel: () => undefined,
     });
   }
 
@@ -296,8 +293,6 @@ export class PartnerFollowup extends Component {
     await this.orm.call("res.partner", method, [[record.resId]], { context });
     await record.load();
   }
-
-  // Lists
 
   /** Icon and label of the way a communication waiting for us is sent. */
   sendModeLabel(mode) {

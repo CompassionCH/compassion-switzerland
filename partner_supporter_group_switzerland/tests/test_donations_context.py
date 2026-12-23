@@ -14,7 +14,7 @@ TODAY = date(2026, 12, 23)
 
 @tagged("post_install", "-at_install")
 class TestDonationsContext(TransactionCase):
-    """Donations context of the partner form (roadmap D8.11), seen on
+    """Donations context of the partner form, seen on
     23.12.2026."""
 
     @classmethod

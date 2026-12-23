@@ -1,5 +1,34 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""Partner kinds, supporter groups and the partner form by context.
+
+The constants that are not obvious from their name:
+
+- HISTORY_YEARS_PER_PAGE: the pages of fetch_interactions (interaction_resume)
+  cover two years each.
+- HISTORY_REFRESH_MINUTES: the cache of the interaction resume is refreshed in
+  the background when the form opens, unless it was fetched less than this ago.
+- HISTORY_CONTEXT_OF_SOURCE, HISTORY_CONTEXT_OF_COMMUNICATION_MODEL and
+  HISTORY_DONATION_COMMUNICATIONS: context of an entry of the history, for its
+  filters: by source, by model of the rule for a communication, then the rules
+  on the partner that are about donations. Everything else is
+  HISTORY_DEFAULT_CONTEXT. An entry shown in every context has the context "all".
+- HISTORY_CALL_MONTHS: older open calls were never closed and mean nothing any
+  more.
+- OVERVIEW_TRANSLATION_STATE: the other translation states are outside of Odoo.
+- OVERVIEW_TRANSLATION_VIEWS: sbc_translation is not a dependency.
+- OVERVIEW_CLOSED_REQUEST_STAGES: Resolved and Rejected. The stage tells that a
+  request is closed: date_closed is never set.
+- OVERVIEW_DISASTER_MONTHS: older disaster alerts are no longer news.
+- OVERVIEW_SAME_ENTRIES: above this number, the entries of the same kind are
+  grouped in one.
+- OVERVIEW_LEVELS: the most urgent first.
+- CRIMINAL_RECORD_MONTHS: a criminal record is valid this long from its date.
+- CHILD_PROTECTION_MONTHS: a trip, or an event as staff, within this many months
+  asks for the child protection documents, as does being an advocate or a
+  translator.
+"""
+
 import re
 from textwrap import shorten
 
@@ -17,25 +46,15 @@ PARTNER_KINDS = [
     ("association", "Association"),
     ("church", "Church"),
 ]
-# The kinds that are companies in Odoo (is_company is set)
 COMPANY_KINDS = ("organisation", "foundation", "association", "church")
-# Partner form by context (roadmap section 8)
 ACTIVE_SPONSORSHIP_STATES = ("waiting", "active", "mandate")
 SPONSORSHIP_TYPES = ("S", "SC", "SWP", "CSP")
 B2S = "Beneficiary To Supporter"
 MEMBERS_SHOWN = 6
 
-# Exchange history panel of the partner form (roadmap D8.3)
-# Years in one page of the history: the pages of fetch_interactions
-# (interaction_resume) cover two years each.
 HISTORY_YEARS_PER_PAGE = 2
-# The cache of the interaction resume is refreshed in the background when the
-# form opens, unless it was fetched less than this many minutes ago.
 HISTORY_REFRESH_MINUTES = 5
 HISTORY_SUBJECT_LENGTH = 90
-# Context of each entry, for the filters of the history. An entry shown in
-# every context has the context "all".
-# - Sources of the interaction resume other than the communications.
 HISTORY_CONTEXT_OF_SOURCE = {
     "crm.claim": "followup",
     "crm.phonecall": "followup",
@@ -43,7 +62,6 @@ HISTORY_CONTEXT_OF_SOURCE = {
     "mailing.trace": "followup",
     "partner.log.other.interaction": "followup",
 }
-# - Communications (partner.communication.job), by the model of their rule.
 HISTORY_CONTEXT_OF_COMMUNICATION_MODEL = {
     "recurring.contract": "sponsorship",
     "correspondence": "sponsorship",
@@ -59,15 +77,11 @@ HISTORY_CONTEXT_OF_COMMUNICATION_MODEL = {
     "res.partner.zoom.attendee": "involvement",
     "advocate.details": "involvement",
 }
-# - Communication rules on the partner that are about donations.
 HISTORY_DONATION_COMMUNICATIONS = (
     "partner_communication_switzerland.tax_receipt_config",
     "partner_communication_switzerland.cc_tax_receipt_rule",
 )
-# - Everything else: communications on the partner (address change, account,
-#   mailings...) are about preferences and follow-up.
 HISTORY_DEFAULT_CONTEXT = "followup"
-# Tracking states worth showing on a line of the history
 HISTORY_PROBLEM_STATES = (
     "error",
     "deferred",
@@ -81,63 +95,36 @@ HISTORY_PROBLEM_STATES = (
 )
 HISTORY_GOOD_STATES = ("opened", "replied")
 
-# Overview context of the partner form (roadmap D8.5, T3788): a "To deal
-# with" box, the key figures, then one card per context.
 OVERVIEW_SPONSORSHIP_TYPES = ("S", "SC", "SWP")
 OVERVIEW_SURVIVAL_TYPE = "CSP"
 OVERVIEW_COMMUNITIES_TYPE = "M2M"
-# Sponsorships in the SUB procedure (the child left, a new one is proposed)
 OVERVIEW_SUB_STATES = ("sub_waiting", "sub")
-# Letters waiting for a translation in our translation platform; the other
-# translation states are outside of Odoo
 OVERVIEW_TRANSLATION_STATE = "Global Partner translation queue"
-# Views of the translation platform (sbc_translation, not a dependency)
 OVERVIEW_TRANSLATION_VIEWS = {
     "list": "sbc_translation.view_correspondence_translation_tree",
     "form": "sbc_translation.correspondence_simple_translation_form",
 }
-# Overdue invoices: due for more than this
 OVERVIEW_OVERDUE_MONTHS = 1
-# Stages of the requests that are closed: date_closed is never set
 OVERVIEW_CLOSED_REQUEST_STAGES = (
-    "crm_claim.stage_claim2",  # Resolved
-    "crm_claim.stage_claim3",  # Rejected
+    "crm_claim.stage_claim2",
+    "crm_claim.stage_claim3",
 )
 OVERVIEW_BIRTHDAY_DAYS = 30
-# Form of the SUB procedure (sponsorship_sub_management)
 OVERVIEW_SUB_VIEW = "sponsorship_sub_management.view_follow_contract_form_compassion"
-# Disaster alerts older than this are no longer news
 OVERVIEW_DISASTER_MONTHS = 3
-# Above this number, the entries of the same kind are grouped in one
 OVERVIEW_SAME_ENTRIES = 3
-# Children shown as tiles in the sponsorship card
 OVERVIEW_CHILD_TILES = 5
 OVERVIEW_LETTER_MONTHS = 6
 OVERVIEW_LETTER_DOTS = 6
-# Order of the entries of "To deal with": the most urgent first
 OVERVIEW_LEVELS = ("danger", "warning", "info", "upcoming")
 
-# Involvement and network context of the partner form (roadmap D8.2 item 4,
-# D8.5, T3797): key figures, role cards, one list of activities, then the
-# relationship (opportunities) and the network.
-#
-# Records read from each source of the activity list
 INVOLVEMENT_ACTIVITY_LIMIT = 30
-# People and origins shown before "more"
 INVOLVEMENT_PEOPLE_SHOWN = 6
 INVOLVEMENT_ORIGINS_SHOWN = 4
-# A criminal record is valid this long from its date
 CRIMINAL_RECORD_MONTHS = 36
-# A trip or an event as staff within this many months asks for the child
-# protection documents, as does being an advocate or a translator
 CHILD_PROTECTION_MONTHS = 36
-# Advocates in these states count as engaged
 ENGAGED_ADVOCATE_STATES = ("new", "active", "on_break")
-# Scheduled calls (crm.phonecall) shown with the planned activities of the
-# history panel: the open calls dated in the last months or in the future.
-# Older open calls were never closed and mean nothing any more.
 HISTORY_CALL_MONTHS = 12
-# Kinds of the activity list, in the order of its filters
 INVOLVEMENT_ACTIVITY_KINDS = ("event", "trip", "crowdfunding", "training")
 
 SPONSORSHIP_LINES = 5
@@ -184,8 +171,6 @@ class ResPartner(models.Model):
         help="Person, supporter group (a couple or a family, parent of one "
         "contact per member), or one of the kinds of companies.",
     )
-    # Hierarchy of the companies (partner_company_group): mother company and
-    # subsidiaries, denomination, regional groups and churches
     company_group_id = fields.Many2one(tracking=True)
     company_group_member_count = fields.Integer(
         "Member companies", compute="_compute_company_group_member_count"
@@ -228,9 +213,10 @@ class ResPartner(models.Model):
         return super().create([self._sync_kind_vals(vals) for vals in vals_list])
 
     def write(self, vals):
+        """When is_company changes alone, the new kind depends on the one of
+        each record: they are written one by one."""
         if "partner_kind" in vals or not ({"is_company", "company_type"} & set(vals)):
             return super().write(self._sync_kind_vals(vals))
-        # A change of is_company alone: the new kind depends on each record
         for partner in self:
             super(ResPartner, partner).write(
                 self._sync_kind_vals(vals, partner.partner_kind)
@@ -296,9 +282,9 @@ class ResPartner(models.Model):
 
     @api.depends("parent_id.partner_kind", "type")
     def _compute_commercial_partner(self):
-        # A member of a supporter group keeps its own accounting: invoices,
-        # tax receipts, thank-you letters, mandates and payment slips stay
-        # on the member, as Odoo does for a company whose parent is a company.
+        """A member of a supporter group keeps its own accounting: invoices,
+        tax receipts, thank-you letters, mandates and payment slips stay on the
+        member, as Odoo does for a company whose parent is a company."""
         members = self.filtered(
             lambda p: not p.is_company and p._is_supporter_group_member()
         )
@@ -311,11 +297,11 @@ class ResPartner(models.Model):
         return super()._compute_complete_name()
 
     def _get_complete_name(self):
+        """Name of a member: "Family Zingg, Sandra". The label is the one of the
+        partner title Family, in the language of the user, else of the member."""
         self.ensure_one()
         if not self._is_supporter_group_member():
             return super()._get_complete_name()
-        # "Family Zingg, Sandra": the label is the one of the partner title
-        # Family, in the language of the user, else of the member.
         lang = self.env.context.get("lang") or self.lang
         family = self.env.ref(
             "partner_compassion.res_partner_title_family", raise_if_not_found=False
@@ -328,8 +314,8 @@ class ResPartner(models.Model):
 
     @api.depends("partner_kind")
     def _compute_is_church(self):
-        # is_church follows the kind, so that its usages don't change. The
-        # member count has its own compute in sponsorship_compassion.
+        """is_church follows the kind, so that its usages don't change. The
+        member count has its own compute in sponsorship_compassion."""
         for partner in self:
             partner.is_church = partner.partner_kind == "church"
 
@@ -345,10 +331,12 @@ class ResPartner(models.Model):
         return units
 
     def _dedup_merge(self, duplicate_ids):
-        """Job of the cleanup of the duplicates (roadmap D6.7): merge the
-        duplicates in this partner, one at a time, then set its kind again.
-        Another e-mail of a duplicate stays as an e-mail alias of this partner,
-        as the merge wizard of partner_compassion does."""
+        """Job of the cleanup of the duplicates: merge the duplicates in this
+        partner, one at a time, then set its kind again. Another e-mail of a
+        duplicate stays as an e-mail alias of this partner, as the merge wizard
+        of partner_compassion does.
+
+        The install hook is imported here, as it imports this module."""
         self.ensure_one()
         for duplicate in self.browse(duplicate_ids).exists():
             if (
@@ -369,18 +357,10 @@ class ResPartner(models.Model):
                     }
                 )
             self._merge_duplicates(duplicate.ids)
-        # Imported here: the install hook imports this module
         from ..hooks import _set_partner_kinds
 
         _set_partner_kinds(self.env, partner_ids=self.ids)
         return True
-
-    ##########################################################################
-    #                     PARTNER FORM BY CONTEXT                          #
-    ##########################################################################
-    # Each context of the form asks the server for a small summary, read
-    # with the rights of the user. A context the user may not read returns
-    # {"no_access": True}.
 
     def action_open_full_form(self):
         """Open the partner in the usual form, with all its fields and tabs."""
@@ -548,9 +528,8 @@ class ResPartner(models.Model):
         except AccessError:
             return {"no_access": True}
 
-    # Sponsorship
     def _context_sponsorship(self):
-        """Data of the sponsorship context (roadmap D8.9): the sponsored
+        """Data of the sponsorship context: the sponsored
         children, their letters and gifts, and the children sponsored before.
         Each part is read on its own, so that a part the user may not read
         doesn't hide the others."""
@@ -1456,16 +1435,6 @@ class ResPartner(models.Model):
             self._sponsorship_gift_domain(),
         )
 
-    # Involvement and network: see INVOLVEMENT AND NETWORK below
-
-    ##########################################################################
-    #                          EXCHANGE HISTORY                            #
-    ##########################################################################
-    # The panel that replaces the chatter in the partner form by context
-    # (roadmap D8.3): the interaction resume of the partner, with the notes and
-    # messages posted on the partner, by pages of two years. The resume is a
-    # cache: the form shows what it holds and refreshes it in the background.
-
     def get_exchange_history(self, page=0):
         """One page of the exchange history, the most recent first.
 
@@ -1551,11 +1520,11 @@ class ResPartner(models.Model):
         ]
 
     def _history_lines(self, page, since, until):
+        """Lines of one page of the history. The first page also holds what is
+        dated in the future or not dated at all, so that nothing is lost."""
         if page:
             date_domain = [("date", ">=", since), ("date", "<", until)]
         else:
-            # The first page also holds what is dated in the future or not
-            # dated at all, so that nothing is lost.
             date_domain = ["|", ("date", ">=", since), ("date", "=", False)]
         resumes = self.env["interaction.resume"].search(
             [("partner_id", "=", self.id), *date_domain]
@@ -1778,12 +1747,6 @@ class ResPartner(models.Model):
             "record": record or "",
         }
 
-    ##########################################################################
-    #                                OVERVIEW                                #
-    ##########################################################################
-    # Overview context of the partner form (roadmap D8.5, T3788): a "To deal
-    # with" box, the key figures, then one card per context.
-
     def _context_overview(self):
         """Data of the overview. Each part is read on its own, so that a part
         the user may not read doesn't hide the others."""
@@ -1802,10 +1765,6 @@ class ResPartner(models.Model):
             except AccessError:
                 overview[name] = {"no_access": True}
         return overview
-
-    ##########################################################################
-    #                               HELPERS                                  #
-    ##########################################################################
 
     def _overview_sponsorships(self):
         """Active sponsorships (of a child, for survival or of Compassion
@@ -1901,10 +1860,6 @@ class ResPartner(models.Model):
             order="date desc, id desc",
         )
 
-    ##########################################################################
-    #                              TO DEAL WITH                              #
-    ##########################################################################
-
     def _overview_attention(self, sponsorships):
         entries = []
         for method in (
@@ -1926,7 +1881,8 @@ class ResPartner(models.Model):
 
     def _overview_group_entries(self, entries):
         """More than a few entries of the same kind (a company with hundreds
-        of sponsorships): one entry for them all, that opens their list."""
+        of sponsorships): one entry for them all, that opens their list. The
+        list opens the records in the form of the entries (the SUB form...)."""
         titles = {
             "sub": _("%s sponsorships in SUB procedure"),
             "suspended": _("%s children in suspended projects"),
@@ -1949,7 +1905,6 @@ class ResPartner(models.Model):
                 continue
             first = same[0]
             model = first["action"]["res_model"]
-            # The list keeps the form of the entries (the SUB form...)
             views = first["action"].get("views")
             views = {"form": views[0][0]} if views else None
             record_ids = list(
@@ -2093,7 +2048,6 @@ class ResPartner(models.Model):
                     [
                         ("child_id", "in", children.child_id.ids),
                         ("disaster_id.state", "=", "Active"),
-                        # Only the recent ones: older alerts are no longer news
                         "|",
                         (
                             "disaster_id.disaster_date",
@@ -2298,7 +2252,8 @@ class ResPartner(models.Model):
 
     def _attention_birthdays(self, sponsorships):
         """Birthdays of the next days, one entry per date: many children are
-        born on the 1st of January (the date is often unknown)."""
+        born on the 1st of January (the date is often unknown). Above a few
+        children on the same date, the entry shows their number."""
         today = fields.Date.context_today(self)
         by_date = {}
         for contract in self._overview_child_sponsorships(sponsorships):
@@ -2317,7 +2272,6 @@ class ResPartner(models.Model):
             ages = [relativedelta(birthday, c.birthdate).years for c in children]
             name = ", ".join(names)
             if len(children) > OVERVIEW_SAME_ENTRIES:
-                # Many children born that day (the 1st of January): the count
                 title = (
                     _(
                         "%(count)s birthdays in %(days)s days",
@@ -2373,9 +2327,11 @@ class ResPartner(models.Model):
 
     @staticmethod
     def _overview_next_birthday(birthdate, today):
+        """The next birthday, on the 28th of February for a child born on the
+        29th when the year has no such day."""
         try:
             birthday = birthdate.replace(year=today.year)
-        except ValueError:  # 29 February
+        except ValueError:
             birthday = birthdate.replace(year=today.year, day=28)
         if birthday < today:
             try:
@@ -2455,10 +2411,6 @@ class ResPartner(models.Model):
             for project in projects
         ]
 
-    ##########################################################################
-    #                              KEY FIGURES                               #
-    ##########################################################################
-
     def _overview_figures(self, sponsorships):
         children = self._overview_child_sponsorships(sponsorships)
         figures = {
@@ -2503,13 +2455,11 @@ class ResPartner(models.Model):
             "can_open_donations": self._can_open_donations(),
         }
 
-    ##########################################################################
-    #                                 CARDS                                  #
-    ##########################################################################
-
     def _overview_sponsorship_card(self, sponsorships):
+        """Tiles of the most recent sponsorships. For a replacement child of the
+        SUB procedure, "sub" is the sponsorship it replaces, which holds the
+        state: the badge opens it in the SUB form."""
         all_children = self._overview_child_sponsorships(sponsorships)
-        # The most recent sponsorships first
         children = all_children.sorted(
             lambda c: (c.start_date or fields.Datetime.now(), c.id), reverse=True
         )[:OVERVIEW_CHILD_TILES]
@@ -2530,9 +2480,6 @@ class ResPartner(models.Model):
                     "country": country.name or "",
                     "flag": country.image_url or "",
                     "portrait": bool(child.portrait),
-                    # A replacement child of the SUB procedure: the state is
-                    # on the sponsorship it replaces
-                    # (its id: the badge opens it in the SUB form)
                     "sub": self._sponsorship_sub(contract).id,
                     "waiting": contract.state == "waiting",
                     "dots": dots.get(child.id, []),
@@ -2551,7 +2498,6 @@ class ResPartner(models.Model):
             "more": len(all_children)
             - len(children)
             + max(len(programmes) - OVERVIEW_CHILD_TILES, 0),
-            # The SUB badge opens the sponsorship in this form
             "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
         }
 
@@ -2618,7 +2564,9 @@ class ResPartner(models.Model):
         """Badges of the involvement context, shown only when not empty: no
         Zoom (every new sponsor is invited), the opportunity that changed
         last instead of a count and an amount (seldom filled), and the child
-        protection only when something is due."""
+        protection only when something is due. A church shows its members instead
+        of its own church. The events are those where the partner is registered,
+        staff or host."""
         advocate = self.advocate_details_id
         card = {
             "advocate": False,
@@ -2633,7 +2581,6 @@ class ResPartner(models.Model):
             "protection_due": False,
             "church": self.church_id.display_name or "",
             "church_id": self.church_id.id,
-            # A church: its members instead of its own church
             "church_members": self.church_member_count
             if self.partner_kind == "church"
             else False,
@@ -2649,7 +2596,6 @@ class ResPartner(models.Model):
                 ).get(advocate.state, ""),
                 "engagements": ", ".join(advocate.engagement_ids.mapped("name")),
             }
-        # Registered, as staff, or at its place (a church hosts events)
         events = self._involvement_event_count()
         card["events"] = events["count"]
         card["next_event"] = events["detail"]
@@ -2681,10 +2627,6 @@ class ResPartner(models.Model):
             }
         return card
 
-    ##########################################################################
-    #                        INVOLVEMENT AND NETWORK                         #
-    ##########################################################################
-
     def _context_involvement(self):
         """Data of the involvement context. Each part is read on its own, so
         that a part the user may not read doesn't hide the others."""
@@ -2710,10 +2652,6 @@ class ResPartner(models.Model):
             except AccessError:
                 data[name] = {"no_access": True}
         return data
-
-    ##########################################################################
-    #                             KEY FIGURES                                #
-    ##########################################################################
 
     def _involvement_figures(self):
         """Figures shown only when not 0, each opening its list (the method
@@ -2935,10 +2873,6 @@ class ResPartner(models.Model):
             [("partner_id", "=", self.id)], order="start_date desc, id desc"
         )
 
-    ##########################################################################
-    #                               ROLES                                    #
-    ##########################################################################
-
     def _involvement_advocate(self):
         advocate = self.advocate_details_id
         if not advocate:
@@ -3047,8 +2981,13 @@ class ResPartner(models.Model):
         }
 
     def _involvement_needs_protection(self):
-        # Documents of a person: not of a company, nor of a supporter group
-        # whose members are there to sign them
+        """Whether the child protection documents are asked: they are the ones of
+        a person, not of a company, nor of a supporter group whose members are
+        there to sign them.
+
+        The translator is read as superuser: the translators are restricted to a
+        group of sbc_translation, but whether a partner translates is not a
+        secret."""
         if self.is_company:
             return False
         if self.partner_kind == "supporter_group" and self.child_ids.filtered(
@@ -3058,8 +2997,6 @@ class ResPartner(models.Model):
         advocate = self.advocate_details_id
         if advocate and advocate.state != "inactive":
             return True
-        # Whether the partner translates is not a secret: as superuser, the
-        # translators are restricted to a group of sbc_translation
         translator = self._involvement_translator_user()
         if translator and translator.sudo().active:
             return True
@@ -3083,10 +3020,6 @@ class ResPartner(models.Model):
                 limit=1,
             )
         )
-
-    ##########################################################################
-    #                             ACTIVITIES                                 #
-    ##########################################################################
 
     def _involvement_activities(self):
         """One list of what the partner took part in: events (registered, as
@@ -3211,7 +3144,8 @@ class ResPartner(models.Model):
         return lines
 
     def _involvement_event_lines(self, now):
-        """Compassion events as staff or at the partner's place (venue)."""
+        """Compassion events as staff or at the partner's place (venue). The host
+        also sees who worked at the event."""
         events = self.env["crm.event.compassion"].search(
             ["|", ("staff_ids", "=", self.id), ("partner_id", "=", self.id)],
             order="start_date desc, id desc",
@@ -3249,7 +3183,6 @@ class ResPartner(models.Model):
             if host and event.total_income:
                 results.append(format_amount(self.env, event.total_income, currency))
             line["result"] = " · ".join(results)
-            # The type, and for its host who worked at the event
             details = [types.get(event.type, "")]
             if host:
                 details.append(", ".join(event.staff_ids[:3].mapped("name")))
@@ -3381,13 +3314,6 @@ class ResPartner(models.Model):
             origin["share"] = round(100 * origin["count"] / total)
         return {"total": total, "origins": origins}
 
-    ##########################################################################
-    #                    RELATIONSHIP (OPPORTUNITIES)                        #
-    ##########################################################################
-    # The opportunities are the pipeline of the church relationship managers
-    # (stages such as "Call 2027", "Meetings held 2026"), seldom an expected
-    # amount: they live in this context, not in the donations one.
-
     def _involvement_open_leads(self):
         """Open opportunities of the partner and of its contacts, the last
         changed first. False if the user may not read them.
@@ -3467,10 +3393,6 @@ class ResPartner(models.Model):
             )
         return sorted(steps, key=lambda step: step["sort"])
 
-    ##########################################################################
-    #                               NETWORK                                  #
-    ##########################################################################
-
     def _involvement_network(self):
         """The church of a person, and the relations grouped by influence."""
         church = self.church_id
@@ -3502,7 +3424,8 @@ class ResPartner(models.Model):
     def _involvement_people(self):
         """People to know at a company: the persons with a strong relation
         (pastor, director, board member), then for a church its engaged
-        members (advocates not inactive)."""
+        members (advocates not inactive): the ones engaged for the church first,
+        then the active ones."""
         if not self.is_company:
             return False
         leaders = [
@@ -3529,7 +3452,6 @@ class ResPartner(models.Model):
                 .mapped("advocate_details_id")
                 .filtered(lambda a: a.state in ENGAGED_ADVOCATE_STATES)
             )
-            # The church engagements first, then the active ones
             church_first = advocates.sorted(
                 lambda a: (
                     not (a.engaged_church_advocate or a.engaged_church_presentation),
@@ -3627,10 +3549,6 @@ class ResPartner(models.Model):
             "others": len(members) - len(sponsors) - len(donors or []),
             "children": len(contracts.filtered("child_id").mapped("child_id")),
         }
-
-    ##########################################################################
-    #                               ACTIONS                                  #
-    ##########################################################################
 
     def action_view_involvement_events(self):
         """Compassion events of the partner: at its place (venue), as staff,
@@ -3780,10 +3698,6 @@ class ResPartner(models.Model):
             ],
             "target": "new",
         }
-
-    ##########################################################################
-    #                    HISTORY: PLANNED ACTIVITIES                         #
-    ##########################################################################
 
     def _history_scheduled_calls(self, leads=None):
         """Open phone calls (crm_phonecall) of the partner, or of the given

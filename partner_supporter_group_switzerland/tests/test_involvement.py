@@ -56,7 +56,6 @@ class TestInvolvement(TransactionCase):
     def test_person(self):
         data = self.thomas.get_partner_context_data("involvement")
         self.assertEqual(data["kind"], "person")
-        # Nothing done yet: no figure, no role, no activity
         self.assertEqual(data["figures"], [])
         self.assertFalse(data["advocate"]["id"])
         self.assertFalse(data["translator"])
@@ -65,18 +64,15 @@ class TestInvolvement(TransactionCase):
         self.assertFalse(data["zoom"])
         self.assertFalse(data["origins"])
         self.assertEqual(data["relationship"], {"count": 0})
-        # The board member relation is a strong one
         network = data["network"]
         self.assertFalse(network["church"])
         self.assertEqual(len(network["strong"]), 1)
         self.assertEqual(network["strong"][0]["other_id"], self.church.id)
         self.assertEqual(network["weak"], [])
-        # People and members are for companies and churches
         self.assertFalse(data["people"])
         self.assertFalse(data["members"])
 
     def test_church(self):
-        # An e-mail alias of the member is not counted as a member
         self.env["res.partner"].create(
             {
                 "name": "Julie Bonvin",
@@ -92,7 +88,6 @@ class TestInvolvement(TransactionCase):
         figures = {figure["key"]: figure for figure in data["figures"]}
         self.assertEqual(figures["members"]["value"], "1")
         self.assertEqual(figures["members"]["action"], "action_view_church_members")
-        # The board member is a person to know; the member is not giving
         self.assertEqual(
             [person["id"] for person in data["people"]["leaders"]], [self.thomas.id]
         )
@@ -102,7 +97,6 @@ class TestInvolvement(TransactionCase):
         self.assertEqual(members["others"], 1)
         overview = self.church.get_partner_context_data("overview")
         self.assertEqual(overview["involvement"]["church_members"], 1)
-        # An engaged member: an advocate who is not inactive
         self.env["advocate.details"].create(
             {"partner_id": self.member.id, "state": "active"}
         )
@@ -142,11 +136,9 @@ class TestInvolvement(TransactionCase):
                 "church_id": self.church.id,
             }
         )
-        # The group gives way to its member
         self.assertEqual(self.church.church_member_count, 3)
         self.assertNotIn(family, self.church._get_counted_church_members())
         self.assertIn(paul, self.church._get_counted_church_members())
-        # The sponsorship of the group makes its member a sponsor
         group = self.env["recurring.contract.group"].create({"partner_id": family.id})
         contract = self.env["recurring.contract"].create(
             {"partner_id": family.id, "group_id": group.id, "type": "S"}
@@ -192,7 +184,6 @@ class TestInvolvement(TransactionCase):
             "lines"
         ]
         keys = [line["key"] for line in lines]
-        # Coming ones first
         self.assertEqual(
             keys[:2],
             [f"compassion-event-{coming.id}", f"compassion-event-{hosted.id}"],
@@ -208,7 +199,6 @@ class TestInvolvement(TransactionCase):
             for figure in self.church.get_partner_context_data("involvement")["figures"]
         }
         self.assertEqual(figures["hosted"]["value"], "1")
-        # The events action: staff and venue (open_events only had the venue)
         for partner, event in ((self.thomas, coming), (self.church, hosted)):
             action = partner.action_view_involvement_events()
             found = self.env["crm.event.compassion"].search(action["domain"])
@@ -233,7 +223,6 @@ class TestInvolvement(TransactionCase):
         invoice = self.env["account.move"].create(
             {
                 "move_type": "out_invoice",
-                # Its own gift counts too
                 "partner_id": self.thomas.id,
                 "invoice_date": fields.Date.today(),
                 "invoice_line_ids": [
@@ -250,7 +239,6 @@ class TestInvolvement(TransactionCase):
             }
         )
         invoice.action_post()
-        # Not paid yet: not raised
         keys = [
             figure["key"]
             for figure in self.thomas.get_partner_context_data("involvement")["figures"]
@@ -288,10 +276,8 @@ class TestInvolvement(TransactionCase):
         self.assertFalse(self.thomas._involvement_protection()["record_due"])
         self.thomas.criminal_record_date = today - relativedelta(months=37)
         self.assertTrue(self.thomas._involvement_protection()["record_due"])
-        # The overview shows it only when something is due
         overview = self.thomas.get_partner_context_data("overview")
         self.assertTrue(overview["involvement"]["protection_due"])
-        # A user without the group sees the status, not the files
         status = self.thomas.with_user(self.user)._involvement_protection()
         self.assertTrue(status["record_due"])
         self.assertFalse(status["can_manage"])
@@ -371,7 +357,6 @@ class TestInvolvement(TransactionCase):
                 "state": "open",
             }
         )
-        # Older than 12 months, or held: left out
         call_obj.create(
             {
                 "name": "Forgotten call",
@@ -389,7 +374,6 @@ class TestInvolvement(TransactionCase):
             }
         )
         activities = self.church.get_exchange_history()["activities"]
-        # The soonest first
         self.assertEqual(
             [activity["name"] for activity in activities],
             ["Call the secretary", "Prepare the presentation", "Call the pastor"],

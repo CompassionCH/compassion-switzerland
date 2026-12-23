@@ -48,6 +48,8 @@ function openPartner(action, viewId, resId) {
  * Foyer or company of a person, shown as a band under the name: the parent,
  * the other members, and a link to change it with the usual field. Without a
  * parent, an empty band invites to link the person.
+ *
+ * The record keeps the same object when the parent changes: the id is watched.
  */
 export class PartnerMembershipField extends Component {
   static template =
@@ -61,11 +63,9 @@ export class PartnerMembershipField extends Component {
     this.state = useState({ editing: false, data: {} });
     this.loadedId = this.parentId;
     onWillStart(() => this.load(this.parentId));
-    // The record keeps the same object when the parent changes: watch the id
     useEffect(
       (parentId) => {
         if (parentId !== this.loadedId) {
-          // A parent was chosen in the field: show the band again
           this.loadedId = parentId;
           this.state.editing = false;
           this.load(parentId);
@@ -133,6 +133,9 @@ registry.category("fields").add("partner_membership", {
 /**
  * Members of a supporter group, or contacts and other addresses of a company,
  * shown as a band in its header, like the membership band of a person.
+ *
+ * The record keeps the same object when a new partner is saved or another one is
+ * opened: its id is watched.
  */
 export class PartnerMembers extends Component {
   static template = "partner_supporter_group_switzerland.PartnerMembers";
@@ -143,8 +146,6 @@ export class PartnerMembers extends Component {
     this.action = useService("action");
     this.state = useState({ data: {} });
     onWillStart(() => this.load(this.props.record.resId));
-    // The record keeps the same object when a new partner is saved or
-    // another one is opened: watch its id
     useEffect(
       (resId) => {
         if (resId !== this.state.data.id) {

@@ -1,13 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <!-- Involvement and network (T3797): key figures, roles, activities,
-         relationship, network. A part with nothing to show is left out or
-         shrinks to one dashed line. -->
     <t t-name="partner_supporter_group_switzerland.PartnerInvolvement">
         <div class="o_partner_involvement o_partner_overview">
 
-            <!-- Key figures: shown only when not 0, each opens its list -->
             <div t-if="figures.length" class="o_partner_overview_figures o_partner_involvement_figures">
                 <div
                     t-foreach="figures"
@@ -23,7 +19,6 @@
                 </div>
             </div>
 
-            <!-- Relationship: the opportunity that changed last -->
             <t t-set="relationship" t-value="part('relationship')" />
             <div t-if="relationship and relationship.count" class="o_partner_overview_card o_partner_involvement_relationship">
                 <h5>
@@ -36,7 +31,6 @@
                         <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_new_opportunity')">+ New</a>
                     </span>
                 </h5>
-                <!-- The opportunity that changed last -->
                 <div class="o_partner_involvement_lead_title">
                     <a
                         href="#"
@@ -87,7 +81,6 @@
                 </span>
             </div>
 
-            <!-- Roles: advocate, translator, child protection -->
             <t t-set="advocate" t-value="part('advocate')" />
             <t t-set="translator" t-value="part('translator')" />
             <t t-set="protection" t-value="part('protection')" />
@@ -179,7 +172,6 @@
                 </span>
             </div>
 
-            <!-- Activities: one list, filtered by kind -->
             <div t-if="activities.lines.length" class="o_partner_overview_card">
                 <h5>
                     <span>Activities</span>
@@ -245,8 +237,6 @@
                 </span>
             </div>
 
-            <!-- People to know and members of a company or church, brought
-                 by origin, network: one grid, two columns when there is room -->
             <t t-set="people" t-value="part('people')" />
             <div class="o_partner_overview_cards">
                 <div t-if="people and (people.leaders.length or people.engaged.length)" class="o_partner_overview_card">

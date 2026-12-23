@@ -1,9 +1,6 @@
-// Partner form by context: header and contexts
-
 .o_partner_context_form {
   .o_partner_context_header {
     display: grid;
-    // The address takes about a third of the width
     grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1fr);
     gap: $o-horizontal-padding * 2;
     align-items: start;
@@ -17,7 +14,6 @@
       }
     }
 
-    // Mobile: the photo above, the name and all fields on the full width
     @include media-breakpoint-down(md) {
       grid-template-columns: minmax(0, 1fr);
       gap: map-get($spacers, 2);
@@ -30,14 +26,12 @@
     border-radius: $border-radius-lg;
   }
 
-  // Street lines: a "+" before a line shows the next one
   .o_partner_street {
     display: flex;
     align-items: center;
     width: 100%;
   }
 
-  // The "+" hangs in the margin: the lines stay aligned with the city
   .o_partner_street_add {
     flex: none;
     width: 1.5rem;
@@ -46,12 +40,10 @@
     text-align: left;
   }
 
-  // A hidden street line takes no room
   .o_field_partner_street:empty {
     display: none;
   }
 
-  // Placeholders: the default grey is below 4.5:1 on white
   .o_field_widget input::placeholder,
   .o_field_widget textarea::placeholder {
     color: $gray-600;
@@ -68,7 +60,6 @@
       max-width: 9em;
     }
 
-    // Title, first name and last name side by side, each as wide as its text
     .o_field_widget {
       flex: 0 1 auto;
       min-width: 0;
@@ -84,7 +75,6 @@
     margin-top: map-get($spacers, 2);
   }
 
-  // E-mail and language under the address: an icon, then the field
   .o_partner_context_channel {
     display: flex;
     align-items: center;
@@ -100,13 +90,11 @@
     }
   }
 
-  // The contexts: the notebook tabs look like a row of context buttons
   .o_partner_contexts .o_notebook_headers .nav-link {
     font-weight: 500;
   }
 }
 
-// Header tags: the smart tags behind a muted "segments" chip
 .o_partner_tags_segments {
   border: 1px dashed $border-color;
   color: $text-muted;
@@ -123,7 +111,6 @@
   opacity: 0.75;
 }
 
-// Internal reference under the name
 .o_partner_context_ref {
   display: flex;
   align-items: center;

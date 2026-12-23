@@ -1,7 +1,6 @@
 // Copyright 2026 Compassion CH
 // License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-// Membership band of the header: the foyer or company of a person
 .o_partner_membership {
   display: flex;
   flex-wrap: wrap;
@@ -13,7 +12,6 @@
   border-radius: $border-radius;
   background-color: rgba($secondary, 0.08);
 
-  // Same colours as the partner kind badges of the partner list
   @each $colour in warning, info, success {
     &.o_partner_membership_#{$colour} {
       border-left-color: map-get($theme-colors, $colour);

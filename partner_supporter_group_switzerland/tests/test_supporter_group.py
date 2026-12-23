@@ -40,14 +40,12 @@ class TestSupporterGroup(TransactionCase):
         self.assertTrue(self.church.is_company)
         self.church.partner_kind = "person"
         self.assertFalse(self.church.is_company)
-        # A change of is_company alone moves the kind
         company = self.partner_obj.create({"name": "Menuiserie", "is_company": True})
         self.assertEqual(company.partner_kind, "organisation")
         company.is_company = False
         self.assertEqual(company.partner_kind, "person")
         company.company_type = "company"
         self.assertEqual(company.partner_kind, "organisation")
-        # A company kind is kept when is_company is written again
         self.church.partner_kind = "foundation"
         self.church.write({"is_company": True})
         self.assertEqual(self.church.partner_kind, "foundation")
@@ -55,12 +53,10 @@ class TestSupporterGroup(TransactionCase):
     def test_member_keeps_own_accounting(self):
         self.assertEqual(self.sandra.commercial_partner_id, self.sandra)
         self.assertEqual(self.group.commercial_partner_id, self.group)
-        # A delivery address of the member follows the member
         delivery = self.partner_obj.create(
             {"name": "Bureau", "parent_id": self.sandra.id, "type": "delivery"}
         )
         self.assertEqual(delivery.commercial_partner_id, self.sandra)
-        # A contact of a company still belongs to the company
         work = self.partner_obj.create(
             {"firstname": "Thomas", "lastname": "Zingg", "parent_id": self.church.id}
         )

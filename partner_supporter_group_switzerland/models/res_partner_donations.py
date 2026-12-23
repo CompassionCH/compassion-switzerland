@@ -43,7 +43,7 @@ TAX_RECEIPT_RULE = "partner_communication_switzerland.tax_receipt_config"
 
 
 class ResPartner(models.Model):
-    """Donations context of the partner form (roadmap D8.11): what the partner
+    """Donations context of the partner form: what the partner
     gives, how it pays, and what is stuck.
 
     Everyone who may open the partner sees it, so the accounting is read as
@@ -51,10 +51,6 @@ class ResPartner(models.Model):
     links keep their own rights."""
 
     _inherit = "res.partner"  # pylint: disable=consider-merging-classes-inherited
-
-    ##########################################################################
-    #                              MONEY GIVEN                               #
-    ##########################################################################
 
     def _given_domain(self, since=None, until=None):
         """Money received from these partners, from a day (included) to
@@ -224,10 +220,6 @@ class ResPartner(models.Model):
                 return {"year": year, "amount": self._given_label(amount)}
         return False
 
-    ##########################################################################
-    #                                CONTEXT                                 #
-    ##########################################################################
-
     def _context_donations(self):
         """Data of the donations context. The parts that come from other
         partners and from the opportunities keep the rights of the user: one
@@ -365,10 +357,6 @@ class ResPartner(models.Model):
             can_open and "action_view_one_time_donations",
         )
 
-    ##########################################################################
-    #                            GIVEN PER YEAR                              #
-    ##########################################################################
-
     def _donation_years(self, lines, summary):
         """What was given in each of the last calendar years, by kind, with the
         tax receipt of the year, then the years before in one line."""
@@ -476,10 +464,6 @@ class ResPartner(models.Model):
             "total": self._given_label(summary["total"]),
             "since": summary["first"].year,
         }
-
-    ##########################################################################
-    #                          DONATIONS OF A YEAR                           #
-    ##########################################################################
 
     def get_partner_donations(self, year):
         """The donations of one calendar year, for the list of the donations
@@ -650,10 +634,6 @@ class ResPartner(models.Model):
         )
         return {**result, "id": False, "state": "unwanted" if unwanted else "none"}
 
-    ##########################################################################
-    #                          ONE-TIME DONATIONS                            #
-    ##########################################################################
-
     def _donation_once(self, lines):
         """The one-time donations of the years shown at a glance, from two
         donations on."""
@@ -705,10 +685,6 @@ class ResPartner(models.Model):
             "count": count,
             "years": DONATION_YEARS,
         }
-
-    ##########################################################################
-    #                             HOW THEY PAY                               #
-    ##########################################################################
 
     def _donation_running_contracts(self, groups):
         return groups.contract_ids.filtered(
@@ -821,10 +797,6 @@ class ResPartner(models.Model):
             "account": account[-4:],
         }
 
-    ##########################################################################
-    #                             OPEN INVOICES                              #
-    ##########################################################################
-
     def _donation_open_invoice_domain(self):
         return [
             ("partner_id", "in", self._sponsorship_partners().ids),
@@ -915,10 +887,6 @@ class ResPartner(models.Model):
             "date": format_date(self.env, lines[0].date),
         }
 
-    ##########################################################################
-    #                              AROUND THEM                               #
-    ##########################################################################
-
     def _donation_group(self):
         """For a member of a supporter group: the group, when it gave."""
         if not self._is_supporter_group_member():
@@ -985,10 +953,6 @@ class ResPartner(models.Model):
             "lines": around[:DONATION_LINKED_PARTNERS],
             "more": max(len(around) - DONATION_LINKED_PARTNERS, 0),
         }
-
-    ##########################################################################
-    #                                ACTIONS                                 #
-    ##########################################################################
 
     def _donation_action(self, name, domain):
         return self._sponsorship_action(

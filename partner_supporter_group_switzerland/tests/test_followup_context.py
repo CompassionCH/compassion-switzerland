@@ -11,7 +11,7 @@ DELIVERY = "global_communication_delivery_preference"
 
 @tagged("post_install", "-at_install")
 class TestFollowupContext(TransactionCase):
-    """Preferences and follow-up context of the partner form (D8.10)."""
+    """Preferences and follow-up context of the partner form."""
 
     @classmethod
     def setUpClass(cls):

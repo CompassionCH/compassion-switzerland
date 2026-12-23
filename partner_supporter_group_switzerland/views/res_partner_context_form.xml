@@ -3,9 +3,6 @@
     <record id="base.view_partner_form" model="ir.ui.view">
         <field name="priority">2</field>
     </record>
-    <!-- Partner form by context (roadmap section 8). Standalone: it doesn't
-         inherit the usual partner form, which stays available with the
-         "Full form" button. -->
     <record id="view_partner_form_context" model="ir.ui.view">
         <field name="name">res.partner.form.context</field>
         <field name="model">res.partner</field>
@@ -16,18 +13,12 @@
                 class="o_partner_context_form"
                 js_class="partner_context_form"
             >
-                <!-- js_class: the exchange history takes the place of the
-                     chatter (roadmap D8.3), in this form only -->
                 <sheet>
                     <field name="active" invisible="1" />
                     <field name="is_company" invisible="1" />
                     <field name="type" invisible="1" />
                     <field name="company_type" invisible="1" />
-                    <!-- The contexts read again their summary after a save -->
                     <field name="write_date" invisible="1" />
-                    <!-- Smart buttons: the usual form, and the buttons of the
-                         usual form still useful next to the contexts. The
-                         church members are in the involvement context. -->
                     <div class="oe_button_box" name="button_box">
                         <button
                             name="action_open_full_form"
@@ -67,7 +58,6 @@
                         invisible="active"
                     />
 
-                    <!-- Header: who the partner is and how to reach them -->
                     <div class="o_partner_context_header">
                         <field
                             name="image_1920"
@@ -104,9 +94,6 @@
                                     />
                                 </div>
                             </h1>
-                            <!-- Kind of partner: a badge, changed rarely (a click
-                                 opens the kinds); internal reference, given at
-                                 creation -->
                             <div class="o_partner_context_ref">
                                 <field
                                     name="partner_kind"
@@ -121,9 +108,6 @@
                                     invisible="not ref"
                                 />
                             </div>
-                            <!-- Members of a supporter group, contacts of a company
-                                 (the e-mail aliases and addresses of a person are
-                                 in the preferences) -->
                             <div
                                 class="o_partner_context_members"
                                 invisible="partner_kind == 'person'"
@@ -142,8 +126,6 @@
                                     options="{'no_quick_create': True}"
                                 />
                             </div>
-                            <!-- Hierarchy of the companies: mother company,
-                                 denomination or group of churches -->
                             <div
                                 class="o_partner_context_company_group"
                                 invisible="not is_company"
@@ -178,8 +160,6 @@
                         </div>
                         <div class="o_partner_context_contact">
                             <div class="o_address_format">
-                                <!-- Street 2 and 3: hidden while empty, a "+"
-                                     before the line above shows them -->
                                 <field
                                     name="street"
                                     placeholder="Street..."
@@ -240,8 +220,6 @@
                                     readonly="type == 'contact' and parent_id"
                                 />
                             </div>
-                            <!-- How to reach the partner: one line per channel,
-                                 an icon instead of a label -->
                             <div class="o_partner_context_channel" title="Email">
                                 <i class="fa fa-fw fa-envelope-o" />
                                 <field name="email" widget="email" placeholder="Email" />
@@ -256,7 +234,6 @@
                         </div>
                     </div>
 
-                    <!-- Contexts -->
                     <notebook class="o_partner_contexts">
                         <page name="ctx_overview" string="Overview">
                             <widget name="partner_context" options="{'context_name': 'overview'}" />
@@ -339,21 +316,15 @@
                             </div>
                         </page>
                         <page name="ctx_involvement" string="Involvement &amp; network">
-                            <!-- The network card changes the church in a dialog -->
                             <widget name="partner_context" options="{'context_name': 'involvement'}" />
                         </page>
                     </notebook>
                 </sheet>
-                <!-- Rendered as the exchange history, where the chatter goes -->
                 <chatter />
             </form>
         </field>
     </record>
 
-    <!-- New member or contact, opened by "Add" in the members band. Copy of
-         the contact form inside the contacts tab of the usual form
-         (base.view_partner_form with the changes of the installed modules),
-         which can't be opened on its own. -->
     <record id="view_partner_member_form" model="ir.ui.view">
         <field name="name">res.partner.form.member</field>
         <field name="model">res.partner</field>
@@ -468,9 +439,6 @@
                             </div>
                         </group>
                         <group>
-                            <!-- An e-mail alias only shows its e-mail settings; the
-                                 other addresses hide the e-mail and communication
-                                 preferences. Hidden fields keep their default values. -->
                             <field
                                 name="email"
                                 widget="email"
@@ -491,7 +459,6 @@
                             <field name="letter_delivery_preference" invisible="type != 'contact'" />
                             <field name="tax_certificate" invisible="type != 'contact'" />
                             <field name="thankyou_preference" invisible="type != 'contact'" />
-                            <!-- Need to save value from parented record, cf onchange -->
                             <field name="company_id" invisible="1" />
                             <field name="fiscal_country_codes" invisible="1" />
                         </group>
@@ -499,16 +466,12 @@
                     <group invisible="type == 'email_alias'">
                         <field name="comment" placeholder="Internal notes..." nolabel="1" />
                     </group>
-                    <!-- Need to add lang to save default value from parented record -->
                     <field name="lang" invisible="1" />
                 </sheet>
             </form>
         </field>
     </record>
 
-    <!-- Child protection documents, opened from the involvement context.
-         The criminal record is restricted to its group, on the field and
-         here; the others see only whether it is there and when it is due. -->
     <record id="view_partner_child_protection_form" model="ir.ui.view">
         <field name="name">res.partner.form.child.protection</field>
         <field name="model">res.partner</field>
@@ -543,7 +506,6 @@
         </field>
     </record>
 
-    <!-- The church of a person, opened from the network card -->
     <record id="view_partner_church_form" model="ir.ui.view">
         <field name="name">res.partner.form.church</field>
         <field name="model">res.partner</field>

@@ -11,22 +11,21 @@
     "author": "Compassion CH",
     "website": "https://github.com/CompassionCH/compassion-switzerland",
     "depends": [
-        "partner_compassion",  # compassion-switzerland
-        "sponsorship_switzerland",  # compassion-switzerland, tags that warn
-        "sponsorship_compassion",  # compassion-modules
-        "partner_communication_switzerland",  # compassion-switzerland, no paper
-        "survival_sponsorship_compassion",  # compassion-modules, countries
-        "crm_request",  # compassion-modules, cleanup of the duplicates
-        "partner_firstname",  # OCA/partner-contact
-        "partner_multi_relation",  # OCA/partner-contact
-        "partner_company_group",  # OCA/partner-contact, hierarchy of companies
-        "interaction_resume",  # compassion-modules
-        "base_location",  # OCA/partner-contact
-        "contacts",  # odoo
-        # Fields of the member form, a copy of the contacts tab of the usual form
-        "account_add_gln",  # odoo
-        "account_invoice_transmit_method",  # OCA/account-invoicing
-        "partner_autocomplete",  # odoo
+        "partner_compassion",
+        "sponsorship_switzerland",
+        "sponsorship_compassion",
+        "partner_communication_switzerland",
+        "survival_sponsorship_compassion",
+        "crm_request",
+        "partner_firstname",
+        "partner_multi_relation",
+        "partner_company_group",
+        "interaction_resume",
+        "base_location",
+        "contacts",
+        "account_add_gln",
+        "account_invoice_transmit_method",
+        "partner_autocomplete",
     ],
     "data": [
         "data/res_partner_relation_type_data.xml",

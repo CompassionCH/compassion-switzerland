@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <!-- Exchange history ("Interaction resume" for the users): replaces the chatter of the partner form by context -->
     <t t-name="partner_supporter_group_switzerland.ExchangeHistory">
         <div
             class="o-mail-Chatter o_exchange_history w-100 h-100 flex-grow-1 d-flex flex-column"

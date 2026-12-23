@@ -64,7 +64,6 @@
                 >Change</a>
             </div>
         </div>
-        <!-- Not linked: a small link, as the one to add an e-mail alias -->
         <a
             t-elif="showEmpty"
             href="#"
@@ -84,7 +83,6 @@
     </t>
 
     <t t-name="partner_supporter_group_switzerland.PartnerMembers">
-        <!-- A person without e-mail alias: only a link to add one -->
         <a
             t-if="loaded and kind === 'person' and !state.data.count and !props.readonly"
             href="#"

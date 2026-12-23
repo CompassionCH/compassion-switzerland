@@ -44,6 +44,11 @@ function cacheKey(record, contextName) {
  * Content of one context of the partner form by context. The notebook only
  * renders the open page, so each context loads its data when it is first
  * opened, then keeps it while the form stays open.
+ *
+ * The record keeps the same object when a new partner is saved or another one is
+ * opened: the widget watches its id and last change (the key of the state, see
+ * cacheKey) instead of its props. The resId of the state is the partner of the
+ * data shown: after a save, the data stays shown until the new one is read.
  */
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
@@ -63,11 +68,6 @@ export class PartnerContext extends Component {
   setup() {
     this.orm = useService("orm");
     this.root = useRef("root");
-    // Key: the data shown (see cacheKey). The record keeps the same object
-    // when a new partner is saved or another one is opened, so the widget
-    // watches its id and last change instead of its props. ResId: the
-    // partner of the data shown: after a save, the data stays shown until
-    // the new one is read.
     this.state = useState({ key: false, resId: false, data: {} });
     onWillStart(() => this.load());
     useEffect(

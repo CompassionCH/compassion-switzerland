@@ -13,7 +13,7 @@ RES_PARTNER = "odoo.addons.partner_supporter_group_switzerland.models.res_partne
 
 @tagged("post_install", "-at_install")
 class TestSponsorshipContext(TransactionCase):
-    """Sponsorship context of the partner form (roadmap D8.9)."""
+    """Sponsorship context of the partner form."""
 
     @classmethod
     def setUpClass(cls):

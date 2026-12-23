@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
-    <!-- Street line: street 2 and 3 hidden while empty, "+" shows them -->
     <t t-name="partner_supporter_group_switzerland.PartnerStreetField">
         <div t-if="isShown" class="o_partner_street">
             <button
@@ -18,7 +17,6 @@
         </div>
     </t>
 
-    <!-- Partner kind: a badge, a click opens the kinds -->
     <t t-name="partner_supporter_group_switzerland.PartnerKindField">
         <span t-if="props.readonly" class="badge rounded-pill" t-att-class="kindClass(value)" t-esc="label" />
         <Dropdown t-else="">

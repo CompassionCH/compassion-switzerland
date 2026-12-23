@@ -1,5 +1,15 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+"""Install hook: cleanup of the duplicates, kinds of the existing partners and
+XML ids of the relation types created in the interface.
+
+- SUPPORTER_GROUP_TITLES: Friends of Compassion is also plural, but it is the
+  salutation of the companies.
+- KIND_NAME_PATTERNS: PostgreSQL regular expressions, matched without case.
+  "couple" is a first name holding several persons: "Karin und Martin".
+- EXISTING_RELATION_TYPES: en_US name, XML id given to it, influence.
+"""
+
 import logging
 
 from .models.res_partner import COMPANY_KINDS
@@ -9,19 +19,14 @@ _logger = logging.getLogger(__name__)
 
 MODULE = "partner_supporter_group_switzerland"
 
-# Titles of the partners that hold several persons. Friends of Compassion is
-# also plural, but it is the salutation of the companies.
 SUPPORTER_GROUP_TITLES = [
     "partner_compassion.res_partner_title_family",
     "partner_compassion.res_partner_title_mister_miss",
     "partner_compassion.res_partner_title_men",
     "partner_compassion.res_partner_title_ladies",
 ]
-# Tags (English names) of the churches and of the foundations
 CHURCH_TAGS = ["Church", "state church", "partnerchurch"]
 FOUNDATION_TAG = "Foundation"
-# Kind of a partner from its name (PostgreSQL regular expressions, matched
-# without case). A name with a legal form is a business: an organisation.
 KIND_NAME_PATTERNS = {
     "legal_form": r"\y(ag|gmbh|sa|s\.a\.|s[aà]rl|ltd|inc)(\y|$)",
     "church": r"(kirche|kirchgemeinde|church|[ée]glise|chiesa|paroisse|parrocchia"
@@ -31,12 +36,9 @@ KIND_NAME_PATTERNS = {
     "association": r"verein\y|verband\y|club\y|\y(vereinigung|association"
     r"|associazione|f[ée]d[ée]ration)\y|\ye\.\s?v\.",
     "school": r"schule\y|\y([ée]cole|scuola|school)\y",
-    # A first name holding several persons: "Karin und Martin"
     "couple": r"\s(und|u\.|et|e|and|&)\s|,\s*\w",
 }
 
-# Relation types created in the interface, without XML id: (en_US name,
-# XML id given to it, influence)
 EXISTING_RELATION_TYPES = [
     ("is director/founder of", "relation_type_director", "strong"),
     ("Is pastor of", "relation_type_pastor", "strong"),
@@ -49,7 +51,7 @@ EXISTING_RELATION_TYPES = [
 
 
 def post_init_hook(env):
-    # The duplicates go first, so that only the partners kept get a kind
+    """The duplicates go first, so that only the partners kept get a kind."""
     clean_duplicates(env, _group_title_ids(env))
     _set_partner_kinds(env)
     _recompute_members(env)
@@ -66,7 +68,12 @@ def _group_title_ids(env):
 
 def _set_partner_kinds(env, partner_ids=None):
     """Give the existing partners their kind, from their tags, title and name.
-    The first matching rule wins (roadmap D2.13 and D2.14).
+    The first matching rule wins.
+
+    - Companies: a name with a legal form is a business, an organisation.
+    - Persons: only the partners without parent can be groups or companies, the
+      others are their contacts and addresses. Without a first name, the name of
+      a company, not an e-mail, is a company recorded as a person.
 
     :param partner_ids: only these partners (the ones kept by a merge)
     """
@@ -81,7 +88,6 @@ def _set_partner_kinds(env, partner_ids=None):
         f"""
         WITH kinds AS (
             SELECT p.id, CASE
-                -- Companies
                 WHEN p.is_company AND (p.is_church OR EXISTS (
                     SELECT 1 FROM res_partner_res_partner_category_rel r
                     WHERE r.partner_id = p.id
@@ -98,12 +104,9 @@ def _set_partner_kinds(env, partner_ids=None):
                 WHEN p.is_company AND p.name ~* %(association)s
                     THEN 'association'
                 WHEN p.is_company THEN 'organisation'
-                -- Persons: only the partners without parent can be groups
-                -- or companies, the others are their contacts and addresses
                 WHEN p.parent_id IS NOT NULL THEN 'person'
                 WHEN p.title IN %(titles)s THEN 'supporter_group'
                 WHEN p.firstname ~* %(couple)s THEN 'supporter_group'
-                -- A company recorded as a person (not an e-mail as name)
                 WHEN COALESCE(p.firstname, '') = ''
                     AND position('@' IN p.name) = 0 THEN CASE
                     WHEN p.name ~* %(legal_form)s THEN 'organisation'
