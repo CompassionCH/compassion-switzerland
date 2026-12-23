@@ -75,8 +75,13 @@ class ResPartner(models.Model):
     @api.model
     def _get_bank_donation_domain(self):
         """Lines of a journal entry that are a donation received by bank
-        transfer (credited to a product, from a bank statement line)."""
+        transfer (credited to a product, from a bank statement line).
+
+        Only the income accounts count: the bank line that settles an invoice
+        holds its product too, on the receivable account, and the donation is
+        already counted with the invoice."""
         return [
+            ("account_id.account_type", "=", "income"),
             ("credit", ">", 0),
             ("product_id", "!=", False),
             ("statement_line_id", "!=", False),

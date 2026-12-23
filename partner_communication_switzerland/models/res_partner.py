@@ -459,7 +459,9 @@ class ResPartner(models.Model):
     def generate_tax_receipts(self):
         """
         Generate all tax receipts of last year.
-        Called once a year to prepare all communications
+        Called once a year to prepare all communications.
+        The bank transfers are selected as in _get_bank_donation_domain, which
+        gives the amount of the receipt.
         :return: recordset of partner.communication.job
         """
         # Select partners that made donations last year
@@ -472,11 +474,14 @@ class ResPartner(models.Model):
             -- T3753: donations paid by bank transfer without invoice are posted
             -- journal entries, without payment state. The lines are filtered
             -- first (materialized) as the planner otherwise starts from all
-            -- the entries, which is very slow.
+            -- the entries, which is very slow. Only the income accounts count:
+            -- the bank line that settles an invoice is on the receivable one.
             WITH bank_line AS MATERIALIZED (
                 SELECT aml.move_id, aml.product_id
                   FROM account_move_line aml
-                 WHERE aml.date >= %(start)s
+                  JOIN account_account aa ON aa.id = aml.account_id
+                 WHERE aa.account_type = 'income'
+                   AND aml.date >= %(start)s
                    AND aml.date <= %(end)s
                    AND aml.credit > 0
                    AND aml.product_id IS NOT NULL
