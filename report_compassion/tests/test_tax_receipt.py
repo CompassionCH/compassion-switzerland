@@ -88,3 +88,65 @@ class TestTaxReceiptLanguage(TransactionCase):
         self.assertIn("Vos dons", html)
         self.assertNotIn("Spenden", html)
         self.assertTrue(wizard.pdf_name.endswith("_2025.pdf"))
+
+
+@tagged("post_install", "-at_install")
+class TestLetterhead(TransactionCase):
+    """A letter is printed on the letterhead of its company: the Swiss one
+    for Compassion Suisse, the logo and address of the company otherwise."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.swiss = cls.env.company
+        cls.swiss.write(
+            {"country_id": cls.env.ref("base.ch").id, "commercial_city": "Yverdon"}
+        )
+        cls.polish = cls.env["res.company"].create(
+            {
+                "name": "Fundacja Compassion Polska",
+                "country_id": cls.env.ref("base.pl").id,
+                "street": "ul. Warszawska 40/2A",
+                "zip": "40-008",
+                "city": "Katowice",
+                "email": "info@compassionpolska.pl",
+                "website": "https://compassionpolska.pl",
+                # A 1x1 PNG
+                "logo": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4"
+                "nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==",
+            }
+        )
+        cls.env.user.company_ids |= cls.polish
+
+    def _render(self, partner):
+        data = {"doc_ids": partner.ids, "year": 2025, "lang": "en_US"}
+        html, _ = self.env["ir.actions.report"]._render_qweb_html(
+            "report_compassion.tax_receipt_report", partner.ids, data=data
+        )
+        return html.decode()
+
+    def _donor(self, company):
+        return self.env["res.partner"].create(
+            {"name": "Anna Nowak", "lang": "en_US", "company_id": company.id}
+        )
+
+    def test_polish_letter_has_the_polish_letterhead(self):
+        html = self._render(self._donor(self.polish))
+        self.assertIn("FUNDACJA COMPASSION POLSKA", html)
+        self.assertIn("ul. Warszawska 40/2A, 40-008 Katowice", html)
+        self.assertIn("info@compassionpolska.pl", html)
+        self.assertIn(">compassionpolska.pl<", html)
+        self.assertIn("data:image/png;base64,", html)
+        # Its city, as its commercial city is not set
+        self.assertIn("Katowice, ", html)
+        self.assertNotIn("False, ", html)
+        for swiss in ("Yverdon", "compassion.ch", "Swiss_logo", "P.P."):
+            self.assertNotIn(swiss, html)
+
+    def test_swiss_letter_keeps_the_swiss_letterhead(self):
+        html = self._render(self._donor(self.swiss))
+        self.assertIn("Swiss_logo_blue_wtagline_en.png", html)
+        self.assertIn("Rue Galilée 3, 1400 Yverdon-les-Bains", html)
+        self.assertIn("P.P.", html)
+        self.assertIn("Yverdon, ", html)
+        self.assertNotIn("Katowice", html)

@@ -234,8 +234,14 @@
             />
                     </t>
                     <img
+            t-if="swiss_letter"
             t-attf-style="width: 80%"
             t-attf-src="/report_compassion/static/img/Swiss_logo_blue_wtagline_#{logo_lang}"
+          />
+                    <img
+            t-elif="letter_company.logo"
+            t-attf-style="width: 80%"
+            t-att-src="image_data_uri(letter_company.logo)"
           />
                 </div>
             </div>
@@ -243,11 +249,36 @@
         <div id="letter">
             <div id="date" t-if="not print_header">
                 <span
-          t-out="partner.date_communication"
+          t-out="partner.sudo().with_company(letter_company).date_communication"
           style="float: left; margin-top: 10mm; min-width: 70mm;"
         />
             </div>
-            <t t-if="print_header">
+            <t t-if="print_header and not swiss_letter">
+                <div id="compassion_address" t-translation="off">
+                    <span class="blue" t-out="letter_company.name.upper()" />
+                    <span
+            t-out="', '.join(filter(None, [letter_company.street, ' '.join(filter(None, [letter_company.zip, letter_company.city]))]))"
+          />
+                    <t t-if="letter_company.phone">
+                        <br />
+                        <span class="blue">TEL</span>
+                        <span t-out="letter_company.phone" />
+                    </t>
+                    <t t-if="letter_company.email">
+                        <br />
+                        <span class="blue">MAIL</span>
+                        <span t-out="letter_company.email" />
+                    </t>
+                    <t t-if="letter_company.website">
+                        <br />
+                        <span class="blue">WWW</span>
+                        <span
+              t-out="letter_company.website.split('//')[-1].rstrip('/')"
+            />
+                    </t>
+                </div>
+            </t>
+            <t t-elif="print_header">
                 <div id="compassion_address">
                     <span class="blue" t-translation="off">COMPASSION</span>
                     <span> Rue Galilée 3, 1400 Yverdon-les-Bains</span>
@@ -289,7 +320,7 @@
           t-if="print_header"
           t-attf-style="margin-top: #{'20' if display_pp else '25'}mm;"
         >
-                    <span t-out="partner.date_communication" />
+                    <span t-out="partner.sudo().with_company(letter_company).date_communication" />
                 </div>
             </div>
 
@@ -351,6 +382,16 @@
     </template>
 
     <template id="partner_communication_document">
+        <!-- The letter is in the name of the company of the communication
+             (or of the signer of a tax receipt): its letterhead and city. -->
+        <t
+      t-set="letter_company"
+      t-value="(o and o.company_id) or signer_company or res_company"
+    />
+        <t t-set="company" t-value="letter_company" />
+        <t t-set="swiss_letter" t-value="letter_company.country_id.code == 'CH'" />
+        <!-- The P.P. franking is a Swiss Post one -->
+        <t t-set="display_pp" t-value="display_pp and swiss_letter" />
         <t t-call="web.external_layout">
             <t t-set="disable_footer" t-value="1" />
             <t t-set="disable_header" t-value="1" />
@@ -383,7 +424,10 @@
           id="letter"
           style="position: absolute; left: 95mm; top: 55mm;"
         >
-                                <div id="pp" t-if="o.display_pp">
+                                <div
+          id="pp"
+          t-if="o.display_pp and o.company_id.country_id.code == 'CH'"
+        >
                                     <div id="pp-box">
                                         <div>P.P.</div>
                                         <div>CH-1400 Yverdon-les-Bains</div>
