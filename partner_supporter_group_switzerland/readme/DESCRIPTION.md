@@ -19,4 +19,4 @@ On this base the project will:
 This module holds the foundation: the partner kind, the display name and
 the own accounting of the members of a supporter group, churches computed from
 their kind, and the relation types with their influence. See the roadmap for
-the decisions taken and the next steps.
+the open decisions and the next steps.
