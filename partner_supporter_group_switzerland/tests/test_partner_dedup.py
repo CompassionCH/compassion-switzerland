@@ -1,5 +1,7 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from unittest.mock import patch
+
 from odoo.tests import TransactionCase, tagged
 
 from ..hooks import _group_title_ids
@@ -166,3 +168,52 @@ class TestPartnerDedup(TransactionCase):
         self.assertTrue(eva.activity_ids | double.activity_ids)
         self.assertTrue(jon.exists())
         self.assertTrue(junior.exists())
+
+    def test_other_company(self):
+        """The database is shared by two offices: their partners stay apart, and
+        a new supporter group gets the company of its members."""
+        other = self.env["res.company"].create({"name": "Other office"})
+        address = {"street": "Weg 1", "zip": "1200"}
+        ours = {**address, "company_id": self.env.company.id}
+        theirs = {**address, "company_id": other.id}
+        here = self._person("Ola", "Officea", **ours)
+        there = self._person("Ola", "Officea", **theirs)
+        man = self._person("Jan", "Officeb", **ours)
+        woman = self._person("Ewa", "Officeb", **theirs)
+        paul = self._person("Paul", "Officec", **ours)
+        ruth = self._person("Ruth", "Officec", **address)
+        self._clean()
+        self.assertTrue(here.exists() and there.exists())
+        self.assertFalse(man.parent_id | woman.parent_id)
+        self.assertEqual(paul.parent_id, ruth.parent_id)
+        self.assertEqual(paul.parent_id.company_id, self.env.company)
+
+    def test_changed_before_the_job(self):
+        """The duplicate got a sponsorship, or another company, between the
+        cleanup and its job: it goes to a review, without an e-mail alias."""
+        other = self.env["res.company"].create({"name": "Other office"})
+        lisa = self._person(
+            "Lisa", "Lato", email="lisa@one.ch", company_id=self.env.company.id
+        )
+        sponsor = self._person("Lisa", "Lato", email="lisa@two.ch")
+        self._sponsor(sponsor)
+        moved = self._person("Lisa", "Lato", email="lisa@three.ch", company_id=other.id)
+        lisa._dedup_merge((sponsor | moved).ids)
+        self.assertTrue(sponsor.exists() and moved.exists())
+        self.assertFalse(lisa.child_ids)
+        (activity,) = lisa.activity_ids
+        self.assertIn("a running sponsorship", activity.note)
+        self.assertIn("another company", activity.note)
+
+    def test_failed_merge_leaves_no_alias(self):
+        lisa = self._person("Lisa", "Failo", email="lisa@one.ch")
+        double = self._person("Lisa", "Failo", email="lisa@two.ch")
+        wizard = type(self.env["base.partner.merge.automatic.wizard"])
+        with (
+            patch.object(wizard, "_merge", side_effect=ValueError("no merge")),
+            self.assertLogs("odoo.addons.crm_request.models.res_partner", "ERROR"),
+        ):
+            lisa._dedup_merge(double.ids)
+        self.assertTrue(double.exists())
+        self.assertFalse(lisa.child_ids)
+        self.assertTrue(lisa.activity_ids)

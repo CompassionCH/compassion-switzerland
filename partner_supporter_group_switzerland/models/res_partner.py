@@ -38,6 +38,10 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tools import format_amount, format_date, html2plaintext
 
+from odoo.addons.crm_request.tools.partner_cleanup import schedule_review
+
+from ..tools.partner_dedup import REVIEW_SUMMARY, merge_obstacle
+
 PARTNER_KINDS = [
     ("person", "Person"),
     ("supporter_group", "Supporter group"),
@@ -332,35 +336,44 @@ class ResPartner(models.Model):
 
     def _dedup_merge(self, duplicate_ids):
         """Job of the cleanup of the duplicates: merge the duplicates in this
-        partner, one at a time, then set its kind again. Another e-mail of a
-        duplicate stays as an e-mail alias of this partner, as the merge wizard
-        of partner_compassion does.
+        partner, one at a time, then set its kind again. A duplicate that can't be
+        merged any more (see merge_obstacle) is left for a review.
 
         The install hook is imported here, as it imports this module."""
         self.ensure_one()
+        obstacles = []
         for duplicate in self.browse(duplicate_ids).exists():
-            if (
-                self.email_normalized
-                and duplicate.email_normalized
-                and duplicate.email_normalized != self.email_normalized
-                and duplicate.email_normalized
-                not in self.child_ids.mapped("email_normalized")
-            ):
-                self.with_context(tracking_disable=True).copy(
-                    {
-                        "name": self.name,
-                        "firstname": self.firstname,
-                        "lastname": self.lastname,
-                        "parent_id": self.id,
-                        "email": duplicate.email,
-                        "type": "email_alias",
-                    }
-                )
+            obstacle = merge_obstacle(self.env, self, duplicate)
+            if obstacle:
+                obstacles.append((duplicate, f"possible duplicate, {obstacle}"))
+                continue
+            email, normalized = duplicate.email, duplicate.email_normalized
             self._merge_duplicates(duplicate.ids)
+            if not duplicate.exists():
+                self._dedup_keep_email(email, normalized)
+        if obstacles:
+            schedule_review(self.env, self, REVIEW_SUMMARY, obstacles)
         from ..hooks import _set_partner_kinds
 
         _set_partner_kinds(self.env, partner_ids=self.ids)
         return True
+
+    def _dedup_keep_email(self, email, normalized):
+        """Another e-mail of a merged duplicate stays as an e-mail alias of this
+        partner, as the merge wizard of partner_compassion does."""
+        known = [self.email_normalized, *self.child_ids.mapped("email_normalized")]
+        if not self.email_normalized or not normalized or normalized in known:
+            return
+        self.with_context(tracking_disable=True).copy(
+            {
+                "name": self.name,
+                "firstname": self.firstname,
+                "lastname": self.lastname,
+                "parent_id": self.id,
+                "email": email,
+                "type": "email_alias",
+            }
+        )
 
     def action_open_full_form(self):
         """Open the partner in the usual form, with all its fields and tabs."""

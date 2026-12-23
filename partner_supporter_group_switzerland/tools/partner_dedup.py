@@ -19,6 +19,9 @@ are not companies.
    Partners with more than one user or running sponsorship are never merged:
    a review activity is scheduled instead.
 
+The database is shared by several offices: partners of different companies are
+never put together nor merged. A partner without company goes with any other.
+
 RUNNING_CONTRACT leaves out the ended sponsorships, which are moved to the kept
 partner. INFO_FIELDS are counted to keep the partner with the most information.
 """
@@ -99,7 +102,7 @@ def _read_persons(cr, partner_ids=None):
         f"""
         SELECT p.id, p.firstname, p.lastname, p.name, p.email,
             p.email_normalized, p.phone, p.mobile, p.street, p.zip, p.city,
-            p.birthdate_date, p.title, p.lang
+            p.birthdate_date, p.title, p.lang, p.company_id
         FROM res_partner p
         WHERE p.active AND p.parent_id IS NULL
         AND NOT COALESCE(p.is_company, false){scope}
@@ -123,6 +126,11 @@ def _read_persons(cr, partner_ids=None):
 def _compatible_addresses(rows):
     """At most one address among the partners (the others have none)."""
     return len({r["address"] for r in rows if r["address"]}) <= 1
+
+
+def _compatible_companies(rows):
+    """At most one company among the partners (the others have none)."""
+    return len({r["company_id"] for r in rows if r["company_id"]}) <= 1
 
 
 def _add_usage(cr, persons):
@@ -185,6 +193,8 @@ def archive_redundant_children(env, partner_ids=None):
         JOIN res_partner p ON p.id = c.parent_id
         WHERE c.active AND p.active AND NOT COALESCE(p.is_company, false)
         AND c.type IN ('other', 'email_alias')
+        AND COALESCE(c.company_id, p.company_id, 0)
+            = COALESCE(p.company_id, c.company_id, 0)
         AND NOT EXISTS (SELECT 1 FROM res_users u WHERE u.partner_id = c.id)
         AND NOT EXISTS (
             SELECT 1 FROM recurring_contract x
@@ -222,7 +232,11 @@ def attach_members(env, group_title_ids, partner_ids=None):
     for person in persons.values():
         if person["title"] in group_title_ids or not person["first"]:
             continue
-        matching = groups.get((person["last"], person["address"]), [])
+        matching = [
+            group_id
+            for group_id in groups.get((person["last"], person["address"]), [])
+            if _compatible_companies([person, persons[group_id]])
+        ]
         if len(matching) == 1:
             members[person["id"]] = matching[0]
         elif matching:
@@ -261,6 +275,7 @@ def group_households(env, group_title_ids, partner_ids=None):
             not all(firsts)
             or len(set(firsts)) < len(firsts)
             or not _compatible_addresses(rows)
+            or not _compatible_companies(rows)
         ):
             continue
         plural = [r for r in rows if r["title"] in group_title_ids]
@@ -285,7 +300,8 @@ def group_households(env, group_title_ids, partner_ids=None):
 
 def _create_group(env, rows):
     """A supporter group for the persons: the last name, address, e-mail and
-    language of the person with an address, the title from their titles. A member
+    language of the person with an address, the company of the persons, the title
+    from their titles. A member
     without Mister or Madam makes the group a family. When the members have
     several e-mails, none is the one of the group."""
     partners = env["res.partner"].with_context(tracking_disable=True)
@@ -316,6 +332,9 @@ def _create_group(env, rows):
             "country_id": source.country_id.id,
             "email": emails.pop() if len(emails) == 1 else False,
             "lang": source.lang,
+            "company_id": next(
+                (r["company_id"] for r in rows if r["company_id"]), False
+            ),
         }
     )
 
@@ -367,17 +386,21 @@ def _clusters(keys):
 
 def enqueue_merges(env, partner_ids=None):
     """One job per kept partner, merging its duplicates in it. With other
-    birthdates, the same name is another person (a relative...)."""
+    birthdates, the same name is another person (a relative...). Partners of
+    different companies belong to different offices."""
     persons = _read_persons(env.cr, partner_ids)
     groups = _find_duplicate_groups(persons)
     involved = {pid: persons[pid] for group in groups for pid in group}
     _add_usage(env.cr, involved)
     partners = env["res.partner"]
-    jobs = merged = flagged = different = 0
+    jobs = merged = flagged = different = companies = 0
     for ids in groups:
         rows = [persons[pid] for pid in ids]
         if len({r["birthdate_date"] for r in rows if r["birthdate_date"]}) > 1:
             different += 1
+            continue
+        if not _compatible_companies(rows):
+            companies += 1
             continue
         protected = [r for r in rows if r["protected"]]
         if len(protected) > 1:
@@ -408,13 +431,29 @@ def enqueue_merges(env, partner_ids=None):
         merged += len(duplicate_ids)
     _logger.info(
         "%s groups of duplicates: %s partners to merge in %s jobs, %s flagged for "
-        "review, %s with other birthdates left as they are",
+        "review, %s with other birthdates and %s of several companies left as they "
+        "are",
         len(groups),
         merged,
         jobs,
         flagged,
         different,
+        companies,
     )
+
+
+def merge_obstacle(env, partner, duplicate):
+    """Why a duplicate can't be merged in a partner any more, or an empty text.
+    The job may run long after the cleanup: meanwhile the duplicate can have got a
+    user or a sponsorship, or another company."""
+    env.flush_all()
+    usage = {duplicate.id: {}}
+    _add_usage(env.cr, usage)
+    protected = usage[duplicate.id]["protected"]
+    if protected:
+        return "linked to " + " and ".join(protected)
+    companies = [{"company_id": p.company_id.id} for p in partner | duplicate]
+    return "" if _compatible_companies(companies) else "of another company"
 
 
 def _merge_rank(row):

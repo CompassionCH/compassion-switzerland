@@ -83,6 +83,7 @@ def _set_partner_kinds(env, partner_ids=None):
     tag_obj = env["res.partner.category"].with_context(lang="en_US")
     church_tags = tuple(tag_obj.search([("name", "in", CHURCH_TAGS)]).ids) or (0,)
     foundation_tags = tuple(tag_obj.search([("name", "=", FOUNDATION_TAG)]).ids) or (0,)
+    params = {"partner_ids": tuple(partner_ids or ()) or (0,)}
     scope = "WHERE p.id IN %(partner_ids)s" if partner_ids is not None else ""
     cr.execute(
         f"""
@@ -134,13 +135,18 @@ def _set_partner_kinds(env, partner_ids=None):
             "foundation_tags": foundation_tags,
             "titles": title_ids,
             "company_kinds": COMPANY_KINDS,
-            "partner_ids": tuple(partner_ids or ()) or (0,),
+            **params,
             **KIND_NAME_PATTERNS,
         },
     )
     _logger.info("Partner kind set on %s partners", cr.rowcount)
+    scope = "AND id IN %(partner_ids)s" if partner_ids is not None else ""
     cr.execute(
-        "SELECT id FROM res_partner WHERE is_church AND partner_kind != 'church'"
+        f"""
+        SELECT id FROM res_partner
+        WHERE is_church AND partner_kind != 'church' {scope}
+        """,
+        params,
     )
     lost = [row[0] for row in cr.fetchall()]
     if lost:
@@ -150,13 +156,17 @@ def _set_partner_kinds(env, partner_ids=None):
             lost,
         )
     cr.execute(
-        """
+        f"""
         UPDATE res_partner SET is_church = (partner_kind = 'church')
-        WHERE is_church IS DISTINCT FROM (partner_kind = 'church')
-        """
+        WHERE is_church IS DISTINCT FROM (partner_kind = 'church') {scope}
+        """,
+        params,
     )
-    cr.execute("SELECT partner_kind, count(*) FROM res_partner GROUP BY partner_kind")
-    _logger.info("Partner kinds: %s", dict(cr.fetchall()))
+    if partner_ids is None:
+        cr.execute(
+            "SELECT partner_kind, count(*) FROM res_partner GROUP BY partner_kind"
+        )
+        _logger.info("Partner kinds: %s", dict(cr.fetchall()))
     env.invalidate_all()
 
 
