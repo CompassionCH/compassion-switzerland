@@ -557,64 +557,44 @@ calendar year or the last 12 months.</li>
 <div class="section" id="tax-receipts-and-communication">
 <h2><a class="toc-backref" href="#toc-entry-6">5. Tax receipts and communication</a></h2>
 <p>To validate with finance and the communication team.</p>
-<ul>
-<li><p class="first"><strong>D5.1 Consolidated receipt.</strong> One receipt for the gifts of a couple,
+<ul class="simple">
+<li><strong>D5.1 Consolidated receipt.</strong> One receipt for the gifts of a couple,
 as an option on the supporter group. Decide whether it is the default
 for married couples and how a marriage is known (relation “married
-to”).</p>
-</li>
-<li><p class="first"><strong>D5.2 Receipt preference.</strong> tax_receipt_preference of the payer; for
-a consolidated receipt, the supporter group’s.</p>
-</li>
-<li><p class="first"><strong>D5.3 Sending level.</strong> A setting “donor or supporter group” on each
-communication configuration, applied when the jobs are created.</p>
-</li>
-<li><p class="first"><strong>D5.4 Preference levels and conflicts.</strong> Paper and magazine at
+to”).</li>
+<li><strong>D5.2 Receipt preference.</strong> tax_receipt_preference of the payer; for
+a consolidated receipt, the supporter group’s.</li>
+<li><strong>D5.3 Sending level.</strong> A setting “donor or supporter group” on each
+communication configuration, applied when the jobs are created.</li>
+<li><strong>D5.4 Preference levels and conflicts.</strong> Paper and magazine at
 supporter group level (most restrictive wins?), e-mail consent per
 individual, solicitations at supporter group level (if one member
 refuses: no appeal to the couple, or an appeal to the member who
-accepts?).</p>
-</li>
-<li><p class="first"><strong>D5.5 Segmentation tags.</strong> What becomes of “sponsor and church” (1
-954), “church and pastor” (1 777) and “Amis de Compassion” (2 627).</p>
-</li>
-<li><p class="first"><strong>D5.6 Channels.</strong> Paper once per supporter group; e-mail appeal to
+accepts?).</li>
+<li><strong>D5.5 Segmentation tags.</strong> What becomes of “sponsor and church” (1
+954), “church and pastor” (1 777) and “Amis de Compassion” (2 627).</li>
+<li><strong>D5.6 Channels.</strong> Paper once per supporter group; e-mail appeal to
 the e-mail of the supporter group; newsletter to each subscribed
 member with an own address; no second channel for the same appeal
 unless planned; optional exclusion of a director when the company is
-solicited by the same campaign.</p>
-</li>
-<li><p class="first"><strong>D5.7 Interaction resume of a supporter group (decided).</strong> The
-interaction resume (interaction_resume, compassion-modules) is a cache
-of the interactions of one partner, which already includes the
-interactions of its e-mail aliases.</p>
-<ul class="simple">
-<li>The resume of a supporter group shows its own interactions and those
-of its members and of their e-mail aliases.</li>
-<li>The resume of a member shows its own interactions and those of its
-supporter group, but not the personal interactions of the other
-members.</li>
-<li>A Contact column shows which contact each line concerns, with
-filters and a group by contact. It is hidden when the resume covers
-one person only, so nothing changes for a donor alone or for the
-Nordic offices. It needs one new field on the cache
-(interaction.resume contact_id), not on res.partner.</li>
-<li>Logging an interaction from the resume of a supporter group lets the
-user choose the supporter group or one of its members (default: the
+solicited by the same campaign.</li>
+<li><strong>D5.7 Interaction resume of a supporter group.</strong> The history panel of
+the partner form by context reads the resumes of a supporter group and
+its members together, with a filter by person; interaction_resume
+itself is unchanged. A member shows its own exchanges and those of its
+supporter group, not those of the other members. Still open:<ul>
+<li>The Interaction Resume button and its list still show one partner.
+Sharing it there needs a contact on the cache (interaction.resume
+contact_id) and two generic hooks in interaction_resume: the
+partners whose interactions build a resume, and the resumes to
+refresh when an interaction is added.</li>
+<li>Logging an interaction from a supporter group should let the user
+choose the supporter group or one of its members (default: the
 supporter group).</li>
-<li>Work contacts keep their own resume, shown on their organisation,
-and are not merged into the resume of the person.</li>
-<li>Implementation: two generic hooks in interaction_resume, one
-returning the partners whose interactions build a resume (today the
-partner and its e-mail aliases), one returning the resumes to
-refresh when an interaction is added. This module extends them for
-supporter groups and members, so that a communication sent to a
-member also refreshes the resume of its supporter group.</li>
+<li>Whether the resume of a person links to the interactions of its work
+contacts (proposal: not for now). They keep their own resume, shown
+on their organisation.</li>
 </ul>
-<p>Open: whether the resume of a member also shows the personal
-interactions of the other members (proposal: no), and whether the
-resume of a person links to the interactions of its work contacts
-(proposal: not for now).</p>
 </li>
 </ul>
 </div>

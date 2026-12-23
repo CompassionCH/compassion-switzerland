@@ -1161,6 +1161,12 @@ msgstr "Événements →"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Everyone"
+msgstr "Tous"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 msgid "Everything by e-mail only, without the anniversary card"
 msgstr "Tout par e-mail uniquement, sans la carte d'anniversaire"
@@ -1177,6 +1183,12 @@ msgstr "Échec"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Family"
 msgstr "Famille"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/exchange_history.xml:0
+msgid "Filter by person"
+msgstr "Filtrer par personne"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript

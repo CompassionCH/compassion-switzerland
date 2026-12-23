@@ -172,6 +172,130 @@ class TestExchangeHistory(TransactionCase):
             self.thomas._history_communication_context(config, config), "donations"
         )
 
+    def _create_group(self):
+        """A supporter group of two spouses sharing a mailbox, and their son."""
+        partner_obj = self.env["res.partner"]
+        group = partner_obj.create(
+            {
+                "lastname": "Keller",
+                "partner_kind": "supporter_group",
+                "email": "keller.history@example.org",
+            }
+        )
+        anna, peter, luca = partner_obj.create(
+            [
+                {
+                    "firstname": firstname,
+                    "lastname": "Keller",
+                    "parent_id": group.id,
+                    "type": "contact",
+                    "email": email,
+                }
+                for firstname, email in (
+                    ("Anna", "keller.history@example.org"),
+                    ("Peter", "keller.history@example.org"),
+                    ("Luca", "luca.history@example.org"),
+                )
+            ]
+        )
+        interaction_obj = self.env["partner.log.other.interaction"]
+        for partner in (group, anna, peter, luca):
+            interaction_obj.create(
+                {
+                    "partner_id": partner.id,
+                    "subject": f"Call of {partner.firstname or 'the group'}",
+                    "communication_type": "Phone",
+                    "direction": "in",
+                    "date": fields.Datetime.now() - relativedelta(days=5),
+                }
+            )
+        return group, anna, peter, luca
+
+    def test_group_shows_members(self):
+        """A supporter group shows the exchanges of its members once each, with
+        the person they concern, even when they share a mailbox."""
+        group, anna, peter, luca = self._create_group()
+        luca.message_post(
+            body="Wants to write himself",
+            subtype_xmlid="mail.mt_note",
+            message_type="comment",
+        )
+        luca.activity_schedule(
+            "mail.mail_activity_data_todo", summary="Call Luca", user_id=self.user.id
+        )
+        history = group.with_user(self.user).refresh_exchange_history()
+        self.assertFalse(history["stale"])
+        self.assertEqual(
+            [(contact["id"], contact["name"]) for contact in history["contacts"]],
+            [
+                (group.id, group.name),
+                *[(m.id, m.firstname) for m in group.child_ids],
+            ],
+        )
+        for partner, subject in (
+            (group, "Call of the group"),
+            (anna, "Call of Anna"),
+            (peter, "Call of Peter"),
+            (luca, "Call of Luca"),
+            (luca, "Wants to write himself"),
+        ):
+            line = self._line(history["lines"], subject)
+            self.assertEqual(line["contact_id"], partner.id, subject)
+        self.assertEqual(
+            [(a["name"], a["contact_id"]) for a in history["activities"]],
+            [("Call Luca", luca.id)],
+        )
+
+    def test_group_is_stale_with_a_member(self):
+        """A member whose resume is old makes the history of the group old."""
+        group, anna, *_others = self._create_group()
+        self.assertFalse(group.refresh_exchange_history()["stale"])
+        anna.reset_interactions()
+        self.assertTrue(group.get_exchange_history()["stale"])
+
+    def test_group_older_page(self):
+        """The older pages of the members are fetched with the group's."""
+        group, _anna, _peter, luca = self._create_group()
+        self.env["partner.log.other.interaction"].create(
+            {
+                "partner_id": luca.id,
+                "subject": OLD_VISIT,
+                "communication_type": "Phone",
+                "direction": "in",
+                "date": fields.Datetime.now() - relativedelta(years=3),
+            }
+        )
+        group.refresh_exchange_history()
+        line = self._line(group.get_exchange_history(page=1)["lines"], OLD_VISIT)
+        self.assertEqual(line["contact_id"], luca.id)
+
+    def test_member_shows_its_group(self):
+        """A member shows the exchanges of its supporter group, not the ones of
+        the other members, even through the mailbox of the group."""
+        group, _anna, _peter, luca = self._create_group()
+        history = luca.refresh_exchange_history()
+        self.assertEqual(
+            [contact["id"] for contact in history["contacts"]], [luca.id, group.id]
+        )
+        self.assertCountEqual(
+            [line["subject"] for line in history["lines"] if line.get("resume_id")],
+            ["Call of Luca", "Call of the group"],
+        )
+
+    def test_member_sharing_a_mailbox(self):
+        """A member doesn't show the exchanges of the other member who shares
+        its mailbox."""
+        _group, anna, _peter, _luca = self._create_group()
+        history = anna.refresh_exchange_history()
+        self.assertCountEqual(
+            [line["subject"] for line in history["lines"] if line.get("resume_id")],
+            ["Call of Anna", "Call of the group"],
+        )
+
+    def test_person_alone(self):
+        """Nothing to filter by for a partner without a supporter group."""
+        self.assertEqual(self.thomas.refresh_exchange_history()["contacts"], [])
+
     def test_access(self):
         """A user who can't read the partner can't read its history."""
         portal = new_test_user(

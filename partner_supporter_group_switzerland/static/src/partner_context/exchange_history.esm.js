@@ -30,6 +30,9 @@ const TYPE_ICONS = {
  * The first page shows the cache of the interaction resume at once; when the
  * cache is old, it is refreshed in the background and the list is reloaded.
  *
+ * A supporter group shows the exchanges of its members with its own, a member the
+ * ones of its supporter group: the contacts filter them by person.
+ *
  * The props are the ones of mail.Chatter given by the form compiler. The load
  * token drops the answers for another partner than the one shown.
  */
@@ -57,6 +60,8 @@ export class ExchangeHistory extends Component {
       loadingOlder: false,
       filter: "all",
       filters: [],
+      contactId: false,
+      contacts: [],
       pages: [],
       hasOlder: false,
       activities: [],
@@ -86,12 +91,36 @@ export class ExchangeHistory extends Component {
 
   get visibleLines() {
     const filter = this.state.filter;
-    if (filter === "all") {
-      return this.lines;
-    }
     return this.lines.filter(
-      (line) => line.contexts.includes(filter) || line.contexts.includes("all"),
+      (line) =>
+        this.isOfContact(line) &&
+        (filter === "all" ||
+          line.contexts.includes(filter) ||
+          line.contexts.includes("all")),
     );
+  }
+
+  get visibleActivities() {
+    return this.state.activities.filter((activity) =>
+      this.isOfContact(activity),
+    );
+  }
+
+  /** Whether the entry is of the person chosen, or of anyone. */
+  isOfContact(entry) {
+    return !this.state.contactId || entry.contact_id === this.state.contactId;
+  }
+
+  /** Name shown on an entry: only when the entries of several people are
+   * listed together. */
+  contactName(entry) {
+    if (this.state.contactId) {
+      return "";
+    }
+    const contact = this.state.contacts.find(
+      (item) => item.id === entry.contact_id,
+    );
+    return contact ? contact.name : "";
   }
 
   iconOf(line) {
@@ -141,9 +170,13 @@ export class ExchangeHistory extends Component {
   applyFirstPage(data) {
     Object.assign(this.state, {
       filters: data.filters,
+      contacts: data.contacts,
       activities: data.activities,
       attachmentCount: data.attachment_count,
     });
+    if (!data.contacts.some((contact) => contact.id === this.state.contactId)) {
+      this.state.contactId = false;
+    }
     this.state.pages[0] = data.lines;
     if (this.state.pages.length === 1) {
       this.state.hasOlder = data.has_older;
@@ -204,6 +237,10 @@ export class ExchangeHistory extends Component {
 
   setFilter(key) {
     this.state.filter = key;
+  }
+
+  setContact(contactId) {
+    this.state.contactId = contactId;
   }
 
   /**

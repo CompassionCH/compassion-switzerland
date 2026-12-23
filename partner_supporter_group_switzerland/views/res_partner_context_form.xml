@@ -29,21 +29,6 @@
                             invisible="not id"
                         />
                         <button
-                            name="%(partner_communication.action_communication_job_partner)d"
-                            context="{'default_partner_id': id, 'search_default_partner_id': id, 'search_default_pending': 1}"
-                            type="action"
-                            class="oe_stat_button"
-                            icon="fa-file-text-o"
-                            title="Communications"
-                            groups="base.group_user"
-                        >
-                            <field
-                                name="communication_count"
-                                widget="statinfo"
-                                string="Communications"
-                            />
-                        </button>
-                        <button
                             name="open_interaction"
                             string="Interaction Resume"
                             type="object"

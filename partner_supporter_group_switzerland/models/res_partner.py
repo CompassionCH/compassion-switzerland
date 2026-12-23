@@ -1436,7 +1436,9 @@ class ResPartner(models.Model):
         )
 
     def get_exchange_history(self, page=0):
-        """One page of the exchange history, the most recent first.
+        """One page of the exchange history, the most recent first: the
+        exchanges of the partner and of the people it shares them with (see
+        _history_people).
 
         The first page reads the cache of the interaction resume as it is, to
         open the form fast; "stale" tells the panel to call
@@ -1446,26 +1448,33 @@ class ResPartner(models.Model):
         self.ensure_one()
         self.check_access("read")
         page = max(int(page or 0), 0)
-        if page and (
-            not self.last_interaction_fetch_date
-            or page > self.last_interaction_fetch_page
-        ):
-            self._fetch_history_page(page)
+        people = self._history_people()
+        if page:
+            for person in people:
+                if (
+                    not person.last_interaction_fetch_date
+                    or page > person.last_interaction_fetch_page
+                ):
+                    person._fetch_history_page(page)
         since, until = self._history_window(page)
         result = {
             "page": page,
             "lines": self._history_lines(page, since, until),
-            "has_older": since > self.create_date,
+            "has_older": since > min(people.mapped("create_date")),
         }
         if not page:
-            last_fetch = self.last_interaction_fetch_date
+            fresh_since = fields.Datetime.now() - relativedelta(
+                minutes=HISTORY_REFRESH_MINUTES
+            )
             result.update(
                 {
                     "filters": self._history_filters(),
-                    "stale": not last_fetch
-                    or last_fetch
-                    < fields.Datetime.now()
-                    - relativedelta(minutes=HISTORY_REFRESH_MINUTES),
+                    "contacts": self._history_contacts(),
+                    "stale": any(
+                        not person.last_interaction_fetch_date
+                        or person.last_interaction_fetch_date < fresh_since
+                        for person in people
+                    ),
                     "activities": self._history_activities(),
                     "attachment_count": self.message_attachment_count,
                 }
@@ -1480,8 +1489,50 @@ class ResPartner(models.Model):
         """
         self.ensure_one()
         self.check_access("read")
-        self._fetch_history_page(0)
+        for person in self._history_people():
+            person._fetch_history_page(0)
         return self.get_exchange_history(0)
+
+    def _history_people(self):
+        """Partners whose exchanges the panel shows together, the partner first:
+        a supporter group with its members, a member with its supporter group
+        but not with the other members. Any other partner is alone.
+
+        Each one keeps its own interaction resume: the panel only reads them
+        together."""
+        self.ensure_one()
+        if self._is_supporter_group_member():
+            return self | self.parent_id._filtered_access("read")
+        return self._sponsorship_partners()
+
+    def _history_contacts(self):
+        """People to filter the history by, empty when the partner is alone. The
+        first name is enough, unless two members have the same."""
+        people = self._history_people()
+        if len(people) == 1:
+            return []
+        groups = people.filtered(lambda p: p.partner_kind == "supporter_group")
+        first_names = (people - groups).mapped(lambda p: p.firstname or "")
+        return [
+            {
+                "id": person.id,
+                "name": person.firstname
+                if person not in groups
+                and person.firstname
+                and first_names.count(person.firstname) == 1
+                else person.name or "",
+                "is_group": person in groups,
+            }
+            for person in people
+        ]
+
+    def _history_person_ids(self):
+        """The person each partner stands for, in the history of these people:
+        itself, or the person of an e-mail alias: {partner id: person id}."""
+        person_ids = {person.id: person.id for person in self}
+        for alias in self._get_email_aliases():
+            person_ids[alias.id] = alias.parent_id.id
+        return person_ids
 
     def _fetch_history_page(self, page):
         """Fetch one page of the interaction resume into its cache.
@@ -1527,11 +1578,59 @@ class ResPartner(models.Model):
         else:
             date_domain = ["|", ("date", ">=", since), ("date", "=", False)]
         resumes = self.env["interaction.resume"].search(
-            [("partner_id", "=", self.id), *date_domain]
+            [("partner_id", "in", self._history_people().ids), *date_domain]
         )
         lines = self._history_resume_lines(resumes)
         lines += self._history_message_lines(date_domain)
         return sorted(lines, key=lambda line: line["date"], reverse=True)
+
+    def _history_resume_people(self, resumes):
+        """Person of each entry to show: {resume id: person id}.
+
+        The sources are matched by e-mail address, so an exchange of people
+        sharing a mailbox is in the resume of each of them. It is shown once,
+        for the partner its source is linked to, or else for the first of the
+        people who holds it. In the history of a member, the exchanges of the
+        other members are left out."""
+        people = self._history_people()
+        if len(people) == 1:
+            return dict.fromkeys(resumes.ids, self.id)
+        everyone = people
+        for group in people.filtered(lambda p: p.partner_kind == "supporter_group"):
+            everyone |= group._sponsorship_partners()
+        person_ids = everyone._history_person_ids()
+        owners = self._history_source_partners(resumes)
+        order = {person.id: index for index, person in enumerate(people)}
+        shown = {}
+        for resume in resumes.sorted(lambda r: order[r.partner_id.id]):
+            holder_id = resume.partner_id.id
+            owner_id = person_ids.get(
+                owners.get((resume.res_model, resume.res_id)), holder_id
+            )
+            if owner_id not in order:
+                continue
+            identity = resume._identity()[1:]
+            if identity not in shown or holder_id == owner_id:
+                shown[identity] = (resume.id, owner_id)
+        return dict(shown.values())
+
+    @api.model
+    def _history_source_partners(self, resumes):
+        """Partner the source of each entry is linked to, read as superuser as
+        the resume does: {(model, record id): partner id}. A mass mailing has no
+        partner field, but the record it was sent to."""
+        ids_by_model = {}
+        for resume in resumes:
+            ids_by_model.setdefault(resume.res_model, set()).add(resume.res_id)
+        owners = {}
+        for model, record_ids in ids_by_model.items():
+            for source in self.env[model].sudo().browse(record_ids).exists():
+                if model == "mailing.trace":
+                    owner_id = source.model == self._name and source.res_id
+                else:
+                    owner_id = source.partner_id.id
+                owners[model, source.id] = owner_id
+        return owners
 
     def _history_resume_contexts(self, resumes):
         """Context of each entry of the resume: {resume id: context}."""
@@ -1572,6 +1671,8 @@ class ResPartner(models.Model):
 
     def _history_resume_lines(self, resumes):
         resume_obj = self.env["interaction.resume"]
+        person_ids = self._history_resume_people(resumes)
+        resumes = resumes.filtered(lambda resume: resume.id in person_ids)
         type_labels = dict(
             resume_obj._fields["communication_type"]._description_selection(self.env)
         )
@@ -1601,6 +1702,7 @@ class ResPartner(models.Model):
                 {
                     "key": f"resume-{resume.id}",
                     "resume_id": resume.id,
+                    "contact_id": person_ids[resume.id],
                     "date": fields.Datetime.to_string(resume.date) or "",
                     "subject": self._history_shorten(subject) or type_label,
                     "type": resume.communication_type or "Other",
@@ -1625,8 +1727,8 @@ class ResPartner(models.Model):
         return lines
 
     def _history_message_lines(self, date_domain):
-        """Notes, messages and activities done on the partner (and on its
-        e-mail aliases).
+        """Notes, messages and activities done on the people of the history (and
+        on their e-mail aliases).
 
         They are not in the interaction resume, but they are what the buttons
         of the panel write. They show in every context.
@@ -1634,7 +1736,8 @@ class ResPartner(models.Model):
         note = self.env.ref("mail.mt_note")
         comment = self.env.ref("mail.mt_comment")
         activity_done = self.env.ref("mail.mt_activities")
-        partners = self | self._get_email_aliases()
+        person_ids = self._history_people()._history_person_ids()
+        partners = self.browse(person_ids)
         messages = self.env["mail.message"].search(
             [
                 ("model", "=", self._name),
@@ -1670,6 +1773,7 @@ class ResPartner(models.Model):
                 {
                     "key": f"message-{message.id}",
                     "message_id": message.id,
+                    "contact_id": person_ids[message.res_id],
                     "date": fields.Datetime.to_string(message.date) or "",
                     "subject": message.subject
                     or self._history_shorten(body.split("\n", 1)[0])
@@ -1704,17 +1808,26 @@ class ResPartner(models.Model):
         return shorten(text, HISTORY_SUBJECT_LENGTH, placeholder="…") if text else ""
 
     def _history_activities(self):
-        """Planned activities, shown above the history: those of the
-        partner, those of its open opportunities, and the scheduled phone
-        calls of both (crm_phonecall), the soonest first."""
+        """Planned activities, shown above the history: those of the people of
+        the history, those of the open opportunities of the partner, and the
+        scheduled phone calls of both (crm_phonecall), the soonest first."""
+        people = self._history_people()
+        person_ids = people._history_person_ids()
         entries = [
-            self._history_activity_entry(activity) for activity in self.activity_ids
+            self._history_activity_entry(activity, person.id)
+            for person in people
+            for activity in person.activity_ids
         ]
         leads = self._involvement_open_leads()
         if leads:
             entries += [
-                self._history_activity_entry(activity, activity.res_name)
-                for activity in leads.activity_ids
+                self._history_activity_entry(
+                    activity,
+                    person_ids.get(lead.partner_id.id, self.id),
+                    activity.res_name,
+                )
+                for lead in leads
+                for activity in lead.activity_ids
             ]
         for call in self._history_scheduled_calls():
             entries.append(
@@ -1722,6 +1835,9 @@ class ResPartner(models.Model):
                     "key": f"call-{call.id}",
                     "id": call.id,
                     "res_model": "crm.phonecall",
+                    "contact_id": person_ids.get(
+                        (call.partner_id or call.opportunity_id.partner_id).id, self.id
+                    ),
                     "name": call.name or _("Call"),
                     "icon": "fa-phone",
                     "deadline": format_date(self.env, call.date),
@@ -1733,11 +1849,12 @@ class ResPartner(models.Model):
             )
         return sorted(entries, key=lambda entry: entry["sort"])
 
-    def _history_activity_entry(self, activity, record=""):
+    def _history_activity_entry(self, activity, contact_id, record=""):
         return {
             "key": f"activity-{activity.id}",
             "id": activity.id,
             "res_model": "mail.activity",
+            "contact_id": contact_id,
             "name": activity.summary or activity.activity_type_id.name or "",
             "icon": activity.icon or "fa-tasks",
             "deadline": format_date(self.env, activity.date_deadline),
@@ -3700,8 +3817,8 @@ class ResPartner(models.Model):
         }
 
     def _history_scheduled_calls(self, leads=None):
-        """Open phone calls (crm_phonecall) of the partner, or of the given
-        opportunities only, dated in the last months or later."""
+        """Open phone calls (crm_phonecall) of the people of the history, or of
+        the given opportunities only, dated in the last months or later."""
         call_obj = self.env["crm.phonecall"]
         if not call_obj.has_access("read"):
             return call_obj
@@ -3710,7 +3827,11 @@ class ResPartner(models.Model):
             leads = self._involvement_open_leads() or self.env["crm.lead"]
             target = [
                 "|",
-                ("partner_id", "in", (self | self._get_email_aliases()).ids),
+                (
+                    "partner_id",
+                    "in",
+                    list(self._history_people()._history_person_ids()),
+                ),
                 ("opportunity_id", "in", leads.ids),
             ]
         else:

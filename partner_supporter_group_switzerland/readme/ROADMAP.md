@@ -145,34 +145,20 @@ To validate with finance and the communication team.
   address; no second
   channel for the same appeal unless planned; optional exclusion of a
   director when the company is solicited by the same campaign.
-- **D5.7 Interaction resume of a supporter group (decided).** The interaction
-  resume (interaction_resume, compassion-modules) is a cache of the
-  interactions of one partner, which already includes the interactions of its
-  e-mail aliases.
-  - The resume of a supporter group shows its own interactions and those of
-    its members and of their e-mail aliases.
-  - The resume of a member shows its own interactions and those of its
-    supporter group, but not the personal interactions of the other members.
-  - A Contact column shows which contact each line concerns, with filters and
-    a group by contact. It is hidden when the resume covers one person only,
-    so nothing changes for a donor alone or for the Nordic offices. It needs
-    one new field on the cache (interaction.resume contact_id), not on
-    res.partner.
-  - Logging an interaction from the resume of a supporter group lets the user
-    choose the supporter group or one of its members (default: the supporter
-    group).
-  - Work contacts keep their own resume, shown on their organisation, and are
-    not merged into the resume of the person.
-  - Implementation: two generic hooks in interaction_resume, one returning the
-    partners whose interactions build a resume (today the partner and its
-    e-mail aliases), one returning the resumes to refresh when an interaction
-    is added. This module extends them for supporter groups and members, so
-    that a communication sent to a member also refreshes the resume of its
-    supporter group.
-
-  Open: whether the resume of a member also shows the personal interactions
-  of the other members (proposal: no), and whether the resume of a person
-  links to the interactions of its work contacts (proposal: not for now).
+- **D5.7 Interaction resume of a supporter group.** The history panel of the
+  partner form by context reads the resumes of a supporter group and its
+  members together, with a filter by person; interaction_resume itself is
+  unchanged. A member shows its own exchanges and those of its supporter
+  group, not those of the other members. Still open:
+  - The Interaction Resume button and its list still show one partner. Sharing
+    it there needs a contact on the cache (interaction.resume contact_id) and
+    two generic hooks in interaction_resume: the partners whose interactions
+    build a resume, and the resumes to refresh when an interaction is added.
+  - Logging an interaction from a supporter group should let the user choose
+    the supporter group or one of its members (default: the supporter group).
+  - Whether the resume of a person links to the interactions of its work
+    contacts (proposal: not for now). They keep their own resume, shown on
+    their organisation.
 
 ## 6. Split of the existing partners
 

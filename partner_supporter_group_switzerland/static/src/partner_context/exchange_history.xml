@@ -43,9 +43,9 @@
                 </div>
             </div>
             <div class="o-mail-Chatter-content">
-                <div t-if="state.activities.length" class="o_exchange_history_activities mb-2">
+                <div t-if="visibleActivities.length" class="o_exchange_history_activities mb-2">
                     <div
-                        t-foreach="state.activities"
+                        t-foreach="visibleActivities"
                         t-as="activity"
                         t-key="activity.key"
                         class="o_exchange_history_activity"
@@ -60,6 +60,7 @@
                         <div class="o_exchange_history_text">
                             <div class="o_exchange_history_subject" t-esc="activity.name" />
                             <div class="text-muted">
+                                <t t-if="contactName(activity)"><b t-esc="contactName(activity)" /> · </t>
                                 <t t-esc="activity.deadline" />
                                 <t t-if="activity.user"> · <t t-esc="activity.user" /></t>
                                 <t t-if="activity.record"> · <t t-esc="activity.record" /></t>
@@ -77,6 +78,32 @@
                         Not up to date
                     </small>
                 </h5>
+                <div
+                    t-if="state.contacts.length"
+                    class="o_exchange_history_filters"
+                    role="group"
+                    aria-label="Filter by person"
+                >
+                    <button
+                        type="button"
+                        class="btn btn-sm"
+                        t-att-class="{ 'active': !state.contactId }"
+                        t-att-aria-pressed="state.contactId ? 'false' : 'true'"
+                        t-on-click="() => this.setContact(false)"
+                    >Everyone</button>
+                    <button
+                        t-foreach="state.contacts"
+                        t-as="contact"
+                        t-key="contact.id"
+                        type="button"
+                        class="btn btn-sm"
+                        t-att-class="{ 'active': state.contactId === contact.id }"
+                        t-att-aria-pressed="state.contactId === contact.id ? 'true' : 'false'"
+                        t-on-click="() => this.setContact(contact.id)"
+                    >
+                        <i t-attf-class="fa {{ contact.is_group ? 'fa-users' : 'fa-user' }} me-1" /><t t-esc="contact.name" />
+                    </button>
+                </div>
                 <div
                     t-if="state.filters.length"
                     class="o_exchange_history_filters"
@@ -130,7 +157,10 @@
                                     title="Attachment"
                                 />
                             </div>
-                            <div class="text-muted" t-esc="line.info" />
+                            <div class="text-muted">
+                                <t t-if="contactName(line)"><b t-esc="contactName(line)" /> · </t>
+                                <t t-esc="line.info" />
+                            </div>
                             <div t-if="line.other_type" class="o_exchange_history_tag" t-esc="line.other_type" />
                             <div
                                 t-if="line.status"
