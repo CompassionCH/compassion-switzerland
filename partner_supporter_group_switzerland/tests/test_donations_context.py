@@ -1,6 +1,7 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from datetime import date, datetime
+from unittest.mock import patch
 
 from dateutil.relativedelta import relativedelta
 from freezegun import freeze_time
@@ -615,24 +616,62 @@ class TestDonationsContext(TransactionCase):
         self._donation(self.donor, date(2026, 11, 1), 70)
         self.assertEqual(church._involvement_members()["donors"], 1)
 
-    def test_everyone_sees_the_amounts(self):
-        """A user without the accounting rights sees the context; the links to
-        the accounting lists are hidden."""
+    def test_without_the_accounting_rights(self):
+        """The amounts are hidden, and the form tells it: nothing says that the
+        partner gave nothing."""
         self._donation(self.donor, date(2026, 5, 1), 100)
-        with self.assertRaises(AccessError):
-            self.env["account.move.line"].with_user(self.plain_user).check_access(
-                "read"
-            )
         data = self._data(user=self.plain_user)
-        self.assertEqual(self._years(data), {2026: {"once": 100.0}})
-        self.assertFalse(data["can_open_donations"])
-        self.assertFalse(data["can_print_receipt"])
-        self.assertEqual(
-            {key: figure["action"] for key, figure in self._figures(data).items()},
-            {"given": False, "once": False, "total": False},
+        self.assertTrue(data["no_access"])
+        self.assertNotIn("years", data)
+        self.assertIn("Donations and invoices", data["hidden"])
+        donor = self.donor.with_user(self.plain_user)
+        overview = donor.get_partner_context_data("overview")
+        self.assertEqual(overview["donations"], {"no_access": True})
+        self.assertNotIn("given", overview["figures"])
+        self.assertIn("Donations and invoices", overview["hidden"])
+        with self.assertRaises(AccessError):
+            donor.get_partner_donations(2026)
+
+    def test_with_the_sponsorship_rights_only(self):
+        """The sponsorship team reads the donations, but not the contracts without
+        a child: the money of these contracts still shows, named by its product,
+        and a note tells that they are hidden."""
+        user = new_test_user(
+            self.env,
+            login="donations_context_sponsorship",
+            groups="base.group_user,child_compassion.group_sponsorship",
         )
-        entries = self.donor.with_user(self.plain_user).get_partner_donations(2026)
-        self.assertEqual(entries["entries"][0]["amount"], 100.0)
+        regular = self._contract(self.donor, "O", 25)
+        self._donation(self.donor, date(2026, 5, 1), 25, self.general, regular)
+        survival = self._contract(self.donor, "CSP", 40)
+        programme = self._product("Survival sponsorship", self.water.categ_id)
+        programme.default_code = "csp_TEST"
+        self._donation(self.donor, date(2026, 5, 1), 40, programme, survival)
+        with self.assertRaises(AccessError):
+            regular.with_user(user).check_access("read")
+        data = self._data(user=user)
+        self.assertEqual(
+            self._years(data), {2026: {"sponsorships": 40.0, "regular": 25.0}}
+        )
+        self.assertEqual(
+            {entry["name"] for entry in data["donations"]["entries"]},
+            {"General fund", "Survival sponsorship"},
+        )
+        self.assertIn("Survival sponsorships and regular donations", data["hidden"])
+        self.assertNotIn("Donations and invoices", data["hidden"])
+
+    def test_church_donors_hidden(self):
+        """Without the donations, a donor is not counted as not giving."""
+        church = self.env["res.partner"].create(
+            {"name": "Church of Bochud", "partner_kind": "church"}
+        )
+        self.donor.church_id = church
+        self._donation(self.donor, date(2026, 11, 1), 70)
+        line_model = type(self.env["account.move.line"])
+        with patch.object(line_model, "has_access", return_value=False):
+            members = church._involvement_members()
+        self.assertEqual((members["donors"], members["others"]), (False, False))
+        self.assertEqual(members["total"], 1)
 
     def test_partner_rights_apply_to_the_donations_of_a_year(self):
         self._donation(self.donor, date(2026, 5, 1), 100)

@@ -3,7 +3,6 @@
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, fields, models
-from odoo.exceptions import AccessError
 from odoo.tools import format_date
 
 FOLLOWUP_MONTHS = 12
@@ -35,27 +34,23 @@ class ResPartner(models.Model):
 
     def _context_followup(self):
         """Data of the context. The settings are fields of the form: only
-        their default values come from here. Each part is read on its own, so
-        that a part the user may not read doesn't hide the others."""
-        data = {
+        their default values come from here."""
+        return {
             "defaults": self.default_get(FOLLOWUP_SETTINGS),
-            "unsubscribed": self._followup_unsubscribed(),
             "segment": self.primary_segment_id.name or "",
+            **self._context_parts(
+                {
+                    "unsubscribed": self._followup_unsubscribed,
+                    "requests": self._followup_open_requests,
+                    "closed_requests": self._followup_closed_requests,
+                    "communications": self._followup_communications,
+                    "mailings": self._followup_mailings,
+                    "surveys": self._followup_surveys,
+                    "members": self._followup_members,
+                    "figures": self._followup_figures,
+                }
+            ),
         }
-        for name, method in (
-            ("requests", self._followup_open_requests),
-            ("closed_requests", self._followup_closed_requests),
-            ("communications", self._followup_communications),
-            ("mailings", self._followup_mailings),
-            ("surveys", self._followup_surveys),
-            ("members", self._followup_members),
-            ("figures", self._followup_figures),
-        ):
-            try:
-                data[name] = method()
-            except AccessError:
-                data[name] = {"no_access": True}
-        return data
 
     def _followup_since(self):
         return fields.Datetime.now() - relativedelta(months=FOLLOWUP_MONTHS)
@@ -70,19 +65,14 @@ class ResPartner(models.Model):
 
     def _followup_unsubscribed(self):
         """The last mailing list the partner unsubscribed from, or False. Such
-        a partner gets no newsletter, even when it is not marked as opted out.
-        Read as superuser: only the users of the mailings may read the
-        subscriptions, and everyone needs the warning."""
-        subscriptions = (
-            self.env["mailing.subscription"]
-            .sudo()
-            .search(
-                [
-                    ("contact_id.partner_id", "=", self.id),
-                    ("opt_out", "=", True),
-                    ("list_id.active", "=", True),
-                ]
-            )
+        a partner gets no newsletter, even when it is not marked as opted out."""
+        self.env["mailing.list"].check_access("read")
+        subscriptions = self.env["mailing.subscription"].search(
+            [
+                ("contact_id.partner_id", "=", self.id),
+                ("opt_out", "=", True),
+                ("list_id.active", "=", True),
+            ]
         )
         if not subscriptions:
             return False
@@ -176,9 +166,8 @@ class ResPartner(models.Model):
         ]
 
     def _followup_mailings(self):
-        """The last mailings. Read as superuser: the history panel already
-        shows them to everyone, only their list needs the mailing rights."""
-        trace_obj = self.env["mailing.trace"].sudo()
+        """The last mailings."""
+        trace_obj = self.env["mailing.trace"]
         domain = self._followup_mailing_domain()
         traces = trace_obj.search(
             domain, order="create_date desc, id desc", limit=FOLLOWUP_LINES
@@ -204,7 +193,6 @@ class ResPartner(models.Model):
             ],
             "total": trace_obj.search_count(domain),
             "last_opened": self._followup_date(last_opened.open_datetime),
-            "can_open": self.env["mailing.trace"].has_access("read"),
         }
 
     def _followup_survey_domain(self):
@@ -225,23 +213,16 @@ class ResPartner(models.Model):
         ]
 
     def _followup_survey_count(self):
-        return (
-            self.env["survey.user_input"]
-            .sudo()
-            .search_count(self._followup_survey_domain())
+        return self.env["survey.user_input"].search_count(
+            self._followup_survey_domain()
         )
 
     def _followup_surveys(self):
-        """The surveys answered: everyone sees which ones, the answers open
-        only for the users who may read them."""
-        answers = (
-            self.env["survey.user_input"]
-            .sudo()
-            .search(
-                self._followup_survey_domain(),
-                order="create_date desc, id desc",
-                limit=FOLLOWUP_LINES,
-            )
+        """The last surveys answered."""
+        answers = self.env["survey.user_input"].search(
+            self._followup_survey_domain(),
+            order="create_date desc, id desc",
+            limit=FOLLOWUP_LINES,
         )
         return {
             "lines": [
@@ -255,18 +236,18 @@ class ResPartner(models.Model):
                 for answer in answers
             ],
             "total": self._followup_survey_count(),
-            "can_open": self.env["survey.user_input"].has_access("read"),
         }
 
     def _followup_members(self):
         """Settings of each member of a supporter group, as they are: which
-        one wins over the group is open (roadmap D5.4)."""
+        one wins over the group is open (roadmap D5.4). The newsletter is yes, no,
+        or hidden when the user may not read the subscriptions; the requests are
+        False when they are hidden."""
         if self.partner_kind != "supporter_group":
             return []
         members = self.child_ids.filtered(
             lambda child: child._is_supporter_group_member()
         )
-        requests_shown = self.env["crm.claim"].has_access("read")
         return [
             {
                 "id": member.id,
@@ -274,31 +255,47 @@ class ResPartner(models.Model):
                 "email": member.email or "",
                 "communications": member.global_communication_delivery_preference,
                 "letters": member.letter_delivery_preference,
-                "opted_out": bool(member.opt_out or member._followup_unsubscribed()),
-                "requests": len(member._open_requests()) if requests_shown else 0,
+                "newsletter": member._followup_newsletter(),
+                "requests": self._if_readable(member._followup_open_request_count),
             }
             for member in members
         ]
 
+    def _followup_newsletter(self):
+        if self.opt_out:
+            return "no"
+        unsubscribed = self._if_readable(self._followup_unsubscribed, default=None)
+        if unsubscribed is None:
+            return "hidden"
+        return "no" if unsubscribed else "yes"
+
+    def _followup_open_request_count(self):
+        return len(self._open_requests())
+
     def _followup_figures(self):
         """Key figures of the last 12 months, shown only when not 0."""
-        figures = [self._followup_communication_figure()]
-        figures.append(self._followup_mailing_figure())
-        if self.env["crm.claim"].has_access("read"):
-            figures.append(self._followup_request_figure())
-        surveys = self._followup_survey_count()
-        if surveys:
-            figures.append(
-                self._involvement_figure(
-                    "surveys",
-                    _("Surveys answered"),
-                    surveys,
-                    "",
-                    self.env["survey.user_input"].has_access("read")
-                    and "action_view_followup_surveys",
-                )
+        figures = [
+            self._if_readable(method)
+            for method in (
+                self._followup_communication_figure,
+                self._followup_mailing_figure,
+                self._followup_request_figure,
+                self._followup_survey_figure,
             )
+        ]
         return [figure for figure in figures if figure]
+
+    def _followup_survey_figure(self):
+        surveys = self._followup_survey_count()
+        if not surveys:
+            return False
+        return self._involvement_figure(
+            "surveys",
+            _("Surveys answered"),
+            surveys,
+            "",
+            "action_view_followup_surveys",
+        )
 
     def _followup_sent_communication_domain(self):
         return [
@@ -337,9 +334,7 @@ class ResPartner(models.Model):
 
     def _followup_mailing_figure(self):
         groups = dict(
-            self.env["mailing.trace"]
-            .sudo()
-            ._read_group(
+            self.env["mailing.trace"]._read_group(
                 self._followup_mailing_domain()
                 + [("create_date", ">=", self._followup_since())],
                 ["trace_status"],
@@ -355,8 +350,7 @@ class ResPartner(models.Model):
             _("Mailings, 12 months"),
             total,
             _("%s opened", opened) if opened else _("none opened"),
-            self.env["mailing.trace"].has_access("read")
-            and "action_view_followup_mailings",
+            "action_view_followup_mailings",
         )
 
     def _followup_request_figure(self):

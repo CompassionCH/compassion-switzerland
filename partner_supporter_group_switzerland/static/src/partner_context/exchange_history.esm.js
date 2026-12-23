@@ -65,6 +65,7 @@ export class ExchangeHistory extends Component {
       pages: [],
       hasOlder: false,
       activities: [],
+      hidden: [],
       attachmentCount: 0,
       openLines: {},
       refreshFailed: false,
@@ -178,6 +179,7 @@ export class ExchangeHistory extends Component {
       filters: data.filters,
       contacts: data.contacts,
       activities: data.activities,
+      hidden: data.hidden,
       attachmentCount: data.attachment_count,
     });
     if (!data.contacts.some((contact) => contact.id === this.state.contactId)) {

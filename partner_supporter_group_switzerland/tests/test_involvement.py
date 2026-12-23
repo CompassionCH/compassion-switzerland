@@ -385,3 +385,30 @@ class TestInvolvement(TransactionCase):
             a for a in activities if a["name"] == "Prepare the presentation"
         )
         self.assertEqual(lead_activity["record"], "Visit")
+
+    def test_activities_without_the_event_rights(self):
+        """The registrations show to a user who may read neither their stage nor
+        their tasks; the note names the tasks."""
+        user = new_test_user(
+            self.env,
+            login="involvement_sponsorship",
+            groups="base.group_user,child_compassion.group_sponsorship",
+        )
+        now = fields.Datetime.now()
+        event = self.env["event.event"].create(
+            {
+                "name": "Concert",
+                "date_begin": now + relativedelta(days=5),
+                "date_end": now + relativedelta(days=6),
+            }
+        )
+        registration = self.env["event.registration"].create(
+            {"event_id": event.id, "partner_id": self.thomas.id}
+        )
+        registration.state = "open"
+        data = self.thomas.with_user(user).get_partner_context_data("involvement")
+        self.assertEqual(
+            [line["name"] for line in data["activities"]["lines"]], ["Concert"]
+        )
+        self.assertIn("Event tasks", data["hidden"])
+        self.assertNotIn("Activities", data["hidden"])

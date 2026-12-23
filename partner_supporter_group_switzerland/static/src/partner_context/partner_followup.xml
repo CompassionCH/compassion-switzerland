@@ -140,7 +140,7 @@
                 </span>
             </div>
             <div
-                t-attf-class="o_partner_followup_setting {{ props.data.unsubscribed and !values.opt_out ? 'o_partner_followup_conflict' : (values.opt_out ? 'o_partner_followup_different' : '') }}"
+                t-attf-class="o_partner_followup_setting {{ unsubscribed and !values.opt_out ? 'o_partner_followup_conflict' : (values.opt_out ? 'o_partner_followup_different' : '') }}"
                 data-setting="opt_out"
             >
                 <span>Newsletter and mailings</span>
@@ -157,10 +157,13 @@
                         />
                         <t t-if="subscribed">yes</t><t t-else="">no</t>
                     </label>
-                    <small t-if="props.data.unsubscribed" t-attf-class="d-block {{ values.opt_out ? 'text-muted' : 'o_partner_followup_warning' }}">
-                        Unsubscribed from <t t-esc="props.data.unsubscribed.list" />
-                        <t t-if="props.data.unsubscribed.date"> on <t t-esc="props.data.unsubscribed.date" /></t>
+                    <small t-if="unsubscribed" t-attf-class="d-block {{ values.opt_out ? 'text-muted' : 'o_partner_followup_warning' }}">
+                        Unsubscribed from <t t-esc="unsubscribed.list" />
+                        <t t-if="unsubscribed.date"> on <t t-esc="unsubscribed.date" /></t>
                         <t t-if="!values.opt_out">, but not marked as opted out</t>
+                    </small>
+                    <small t-elif="props.data.unsubscribed and !values.opt_out" class="d-block text-muted">
+                        <i class="fa fa-lock me-1" />You can't see if they unsubscribed by themselves
                     </small>
                 </span>
             </div>
@@ -222,8 +225,12 @@
                             <td><t t-if="member.email" t-esc="member.email" /><span t-else="" class="text-muted">none</span></td>
                             <td t-esc="channelLabel(member.communications)" />
                             <td t-esc="channelLabel(member.letters)" />
-                            <td><b t-if="member.opted_out">no</b><t t-else="">yes</t></td>
-                            <td><span t-if="member.requests" class="o_partner_followup_warning" t-esc="member.requests" /></td>
+                            <td>
+                                <b t-if="member.newsletter === 'no'">no</b>
+                                <t t-elif="member.newsletter === 'yes'">yes</t>
+                                <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
+                            </td>
+                            <td><t t-if="member.requests === false" t-call="partner_supporter_group_switzerland.NoAccessFigure" /><span t-elif="member.requests" class="o_partner_followup_warning" t-esc="member.requests" /></td>
                         </tr>
                     </tbody>
                 </table>
@@ -257,7 +264,7 @@
             <div t-if="mailings.lines.length" class="o_partner_overview_card">
                 <h5>
                     <span>Mailings</span>
-                    <a t-if="mailings.can_open" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_mailings')">All <t t-esc="mailings.total" /> →</a>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_mailings')">All <t t-esc="mailings.total" /> →</a>
                 </h5>
                 <table class="table table-sm o_partner_followup_table">
                     <tbody>
@@ -272,14 +279,14 @@
             <div t-if="surveys.lines.length" class="o_partner_overview_card">
                 <h5>
                     <span>Surveys answered</span>
-                    <a t-if="surveys.can_open" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_surveys')">All <t t-esc="surveys.total" /> →</a>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_followup_surveys')">All <t t-esc="surveys.total" /> →</a>
                 </h5>
                 <table class="table table-sm o_partner_followup_table">
                     <tbody>
                         <tr t-foreach="surveys.lines" t-as="survey" t-key="survey.id">
                             <td t-esc="survey.date" />
                             <td t-esc="survey.name" />
-                            <td class="text-end"><a t-if="surveys.can_open" href="#" t-on-click.prevent="() => this.openRecord('survey.user_input', survey.id)">answers</a></td>
+                            <td class="text-end"><a href="#" t-on-click.prevent="() => this.openRecord('survey.user_input', survey.id)">answers</a></td>
                         </tr>
                     </tbody>
                 </table>
@@ -296,10 +303,10 @@
                     <a t-if="closed.can_create and !hasFollowup" href="#" class="ms-2" t-on-click.prevent="() => this.newRequest()">+ Request</a>
                 </span>
             </div>
-            <div t-if="!mailings.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+            <div t-if="part('mailings') and !mailings.lines.length" class="o_partner_overview_card o_partner_overview_empty">
                 <i class="fa fa-bullhorn" /><span><b>Mailings</b> · none</span>
             </div>
-            <div t-if="!surveys.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+            <div t-if="part('surveys') and !surveys.lines.length" class="o_partner_overview_card o_partner_overview_empty">
                 <i class="fa fa-tasks" /><span><b>Surveys</b> · none answered</span>
             </div>
         </div>

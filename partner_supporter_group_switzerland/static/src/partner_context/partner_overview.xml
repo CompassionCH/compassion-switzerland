@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
+    <t t-name="partner_supporter_group_switzerland.NoAccessFigure">
+        <span class="text-muted"><i class="fa fa-lock me-1" />No access</span>
+    </t>
+
     <t t-name="partner_supporter_group_switzerland.PartnerOverview">
         <div class="o_partner_overview">
 
@@ -28,9 +32,10 @@
             </div>
 
             <div class="o_partner_overview_figures">
-                <div class="o_partner_overview_figure" role="button" t-on-click="() => this.openFigure('sponsorships')">
+                <div class="o_partner_overview_figure" t-att-role="figures.sponsorships !== undefined ? 'button' : undefined" t-on-click="() => figures.sponsorships !== undefined and this.openFigure('sponsorships')">
                     <small>Sponsorships</small>
-                    <strong t-esc="figures.sponsorships or 0" />
+                    <strong t-if="figures.sponsorships !== undefined" t-esc="figures.sponsorships" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
                     <small t-if="figures.survival" class="text-muted">
                         + <t t-esc="figures.survival" /> survival
                     </small>
@@ -48,11 +53,12 @@
                 </div>
                 <div
                     class="o_partner_overview_figure"
-                    t-att-role="figures.can_open_donations ? 'button' : undefined"
-                    t-on-click="() => figures.can_open_donations and this.openFigure('given')"
+                    t-att-role="figures.given ? 'button' : undefined"
+                    t-on-click="() => figures.given and this.openFigure('given')"
                 >
                     <small>Given, last 12 months</small>
-                    <strong t-esc="figures.given" />
+                    <strong t-if="figures.given" t-esc="figures.given" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
                     <small
                         t-if="figures.trend !== false and figures.trend !== undefined"
                         t-att-class="figures.trend >= 0 ? 'text-success' : 'text-danger'"
@@ -62,21 +68,22 @@
                 </div>
                 <div class="o_partner_overview_figure">
                     <small>Supporter since</small>
-                    <strong t-esc="figures.since or '–'" />
+                    <strong t-if="figures.given" t-esc="figures.since or '–'" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
                     <small t-if="figures.since" class="text-muted"><t t-esc="figures.total" /> in total</small>
                 </div>
             </div>
 
             <div class="o_partner_overview_cards">
                 <div t-if="sponsorshipEmpty" class="o_partner_overview_card o_partner_overview_empty">
-                    <i class="fa fa-child" /><span><b>Sponsorship</b> · no active sponsorship</span>
+                    <i class="fa fa-child" /><span><b>Sponsorship</b> · <t t-if="sponsorship.partial">no active sponsorship that you may see</t><t t-else="">no active sponsorship</t></span>
                 </div>
                 <div t-else="" class="o_partner_overview_card">
                     <h5>
                         <span>Sponsorship</span>
                         <a href="#" t-on-click.prevent="() => props.openContext('ctx_sponsorship')">See →</a>
                     </h5>
-                    <div t-if="sponsorship.no_access" class="text-muted">No access</div>
+                    <div t-if="sponsorship.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
                     <t t-else="">
                         <div class="o_partner_overview_kids">
                             <div
@@ -139,7 +146,7 @@
                                 <small class="text-muted">see all</small>
                             </div>
                         </div>
-                        <div t-if="sponsorship.children.length" class="o_partner_overview_legend">
+                        <div t-if="sponsorship.children.length and sponsorship.children[0].dots.length" class="o_partner_overview_legend">
                             <span><i class="in" />letter received</span>
                             <span><i class="out" />letter written</span>
                             <span>(last 6 months)</span>
@@ -155,7 +162,7 @@
                         <span>Donations &amp; major donors</span>
                         <a href="#" t-on-click.prevent="() => props.openContext('ctx_donations')">See →</a>
                     </h5>
-                    <div t-if="donations.no_access" class="text-muted">No access</div>
+                    <div t-if="donations.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
                     <t t-else="">
                         <div t-if="donations.parts.length" class="o_partner_overview_giving">
                             <div class="o_partner_overview_bar">
@@ -275,14 +282,14 @@
                 </div>
 
                 <div t-if="involvementEmpty" class="o_partner_overview_card o_partner_overview_empty">
-                    <i class="fa fa-bullhorn" /><span><b>Involvement &amp; network</b> · nothing yet</span>
+                    <i class="fa fa-bullhorn" /><span><b>Involvement &amp; network</b> · <t t-if="involvement.partial">nothing that you may see</t><t t-else="">nothing yet</t></span>
                 </div>
                 <div t-else="" class="o_partner_overview_card">
                     <h5>
                         <span>Involvement &amp; network</span>
                         <a href="#" t-on-click.prevent="() => props.openContext('ctx_involvement')">See →</a>
                     </h5>
-                    <div t-if="involvement.no_access" class="text-muted">No access</div>
+                    <div t-if="involvement.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
                     <t t-else="">
                         <div class="o_partner_overview_badges">
                             <div

@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
 
+    <t t-name="partner_supporter_group_switzerland.HiddenNotice">
+        <div class="o_partner_hidden_notice text-muted" role="note">
+            <i class="fa fa-lock me-1" />Not shown, you don't have the rights to see: <b t-esc="hidden.join(', ')" />
+        </div>
+    </t>
+
     <t t-name="partner_supporter_group_switzerland.PartnerContext">
         <div class="o_partner_context" t-ref="root">
+            <t t-if="hidden.length" t-call="partner_supporter_group_switzerland.HiddenNotice" />
             <PartnerFollowup
                 t-if="props.contextName === 'followup'"
                 part="props.part"
@@ -17,10 +24,7 @@
             <div t-elif="!loaded" class="text-muted">
                 <i class="fa fa-spinner fa-spin me-1" />Loading...
             </div>
-            <div t-elif="state.data.no_access" class="text-muted">
-                You don't have access to this information.
-            </div>
-            <t t-else="">
+            <t t-elif="!state.data.no_access">
                 <PartnerOverview
                     t-if="props.contextName === 'overview'"
                     data="state.data"

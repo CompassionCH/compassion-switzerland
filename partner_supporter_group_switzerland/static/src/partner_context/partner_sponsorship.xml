@@ -162,11 +162,11 @@
                     t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')"
                 >+ <t t-esc="children.more" /> more</a>
             </div>
-            <div t-elif="data.children.no_access" class="o_partner_overview_card text-muted">No access</div>
-            <div t-elif="!programmes.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+            <div t-elif="data.children.no_access" class="o_partner_overview_card text-muted"><i class="fa fa-lock me-1" />No access</div>
+            <div t-elif="part('programmes') and !programmes.lines.length" class="o_partner_overview_card o_partner_overview_empty">
                 <i class="fa fa-child" />
                 <span>
-                    <b>No active sponsorship</b>
+                    <b><t t-if="data.partial">No active sponsorship that you may see</t><t t-else="">No active sponsorship</t></b>
                     <t t-if="former.last_end"> · the last one ended on <t t-esc="former.last_end" /></t>
                     <t t-if="data.can_create"> · <a href="#" t-on-click.prevent="() => this.openPartnerAction('create_contract')">+ New sponsorship</a></t>
                 </span>

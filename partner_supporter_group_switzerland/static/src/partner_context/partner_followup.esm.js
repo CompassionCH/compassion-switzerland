@@ -219,8 +219,12 @@ export class PartnerFollowup extends Component {
     }));
   }
 
+  get unsubscribed() {
+    return this.part("unsubscribed");
+  }
+
   get subscribed() {
-    return !this.values.opt_out && !this.props.data.unsubscribed;
+    return !this.values.opt_out && !this.unsubscribed;
   }
 
   /** Nothing to change: every setting is already without paper. */
@@ -259,7 +263,7 @@ export class PartnerFollowup extends Component {
    * confirmation. The dialog shows its Cancel button only with a cancel
    * callback, which does nothing here. */
   toggleMailings() {
-    const unsubscribed = this.props.data.unsubscribed;
+    const unsubscribed = this.unsubscribed;
     if (this.subscribed) {
       return this.update("opt_out", true);
     }

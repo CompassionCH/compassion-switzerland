@@ -390,7 +390,8 @@ class TestSponsorshipContext(TransactionCase):
 
     def test_programmes(self):
         """Survival with its country, Compassion Communities with the project
-        of its product, both with their payment."""
+        of its product, both with their payment. The sponsorship team may not read
+        them: the form tells it."""
         kenya = self.env.ref("base.ke")
         office = self.env["compassion.field.office"].create(
             {"name": "Test office", "field_office_id": "ZZ", "country_id": kenya.id}
@@ -404,6 +405,17 @@ class TestSponsorshipContext(TransactionCase):
         communities = self._programme("M2M", {"default_code": "m2m_ZZ1234_fr"})
         self._invoice(communities, -2)
         data = self._data()
+        self.assertEqual(data["programmes"]["lines"], [])
+        self.assertTrue(data["partial"])
+        accountant = new_test_user(
+            self.env,
+            login="sponsorship_context_accountant",
+            groups="base.group_user,child_compassion.group_sponsorship,"
+            "account.group_account_invoice",
+        )
+        data = self._data(user=accountant)
+        self.assertFalse(data["partial"])
+        self.assertEqual(data["hidden"], [])
         self.assertEqual(data["children"]["lines"], [])
         late, paid = data["programmes"]["lines"]
         self.assertEqual(late["contract_id"], communities.id)
@@ -456,16 +468,41 @@ class TestSponsorshipContext(TransactionCase):
         self.assertEqual((data["group"]["id"], data["group"]["count"]), (group.id, 1))
 
     def test_no_access(self):
-        """Without the sponsorship group, the letters and gifts are hidden;
-        the children still show, without what comes from the letters."""
+        """Without the sponsorship group, everything is hidden, and the form tells
+        what: a sponsor doesn't look like someone without a child."""
         contract = self._sponsorship(self.sponsor, self._child("Luz", 1))
         self._letter(contract, True, 320, "Published to Global Partner")
         (line,) = self._data()["children"]["lines"]
         self.assertEqual([alert["key"] for alert in line["alerts"]], ["silent"])
         data = self._data(user=self.other_user)
-        self.assertEqual(data["letters"], {"no_access": True})
-        self.assertEqual(data["gifts"], {"no_access": True})
-        (line,) = data["children"]["lines"]
-        self.assertEqual(line["contract_id"], contract.id)
-        self.assertEqual(line["alerts"], [])
-        self.assertEqual(set(self._figures(data)), {"sponsorships", "since"})
+        self.assertTrue(data["no_access"])
+        self.assertNotIn("children", data)
+        self.assertIn("Sponsorships", data["hidden"])
+        self.assertIn("Letters", data["hidden"])
+        overview = self.sponsor.with_user(self.other_user).get_partner_context_data(
+            "overview"
+        )
+        self.assertEqual(overview["sponsorship"], {"no_access": True})
+        self.assertNotIn("sponsorships", overview["figures"])
+        self.assertTrue(overview["involvement"]["partial"])
+
+    def test_sponsorship_rights(self):
+        """The sponsorship team sees the children sponsored now and before, with
+        the reason of the end, which only the managers may open."""
+        self._sponsorship(self.sponsor, self._child("Luz", 1))
+        reason = self.env.ref("sponsorship_compassion.end_reason_depart")
+        self._sponsorship(
+            self.sponsor,
+            self._child("Putri", 2),
+            state="terminated",
+            end_reason_id=reason.id,
+            end_date=self.now,
+        )
+        data = self._data(user=self.sds_user)
+        self.assertEqual(len(data["children"]["lines"]), 1)
+        ((link,),) = (series["links"] for series in data["former"]["series"])
+        self.assertEqual(link["reason"], reason.name)
+        self.assertTrue(link["by_child"])
+        self.assertEqual(
+            data["hidden"], ["Survival sponsorships and regular donations"]
+        )

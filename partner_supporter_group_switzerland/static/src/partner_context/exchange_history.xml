@@ -43,6 +43,9 @@
                 </div>
             </div>
             <div class="o-mail-Chatter-content">
+                <t t-if="state.hidden.length" t-call="partner_supporter_group_switzerland.HiddenNotice">
+                    <t t-set="hidden" t-value="state.hidden" />
+                </t>
                 <div t-if="visibleActivities.length" class="o_exchange_history_activities mb-2">
                     <div
                         t-foreach="visibleActivities"

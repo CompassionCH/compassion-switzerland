@@ -4,6 +4,7 @@ from . import crm_claim
 from . import mailing_contact
 from . import mailing_trace
 from . import res_partner
+from . import res_partner_access
 from . import res_partner_donations
 from . import res_partner_followup
 from . import res_partner_relation_type

@@ -279,6 +279,9 @@ class ResPartner(models.Model):
         }
 
     def _is_supporter_group_member(self):
+        """The kind of the parent is read as superuser: the stored name and the
+        accounting partner of a member depend on it, whoever computes them and
+        whether or not this user may read the supporter group."""
         self.ensure_one()
         return self.sudo().parent_id.partner_kind == "supporter_group" and (
             self.type == "contact"
@@ -302,7 +305,9 @@ class ResPartner(models.Model):
 
     def _get_complete_name(self):
         """Name of a member: "Family Zingg, Sandra". The label is the one of the
-        partner title Family, in the language of the user, else of the member."""
+        partner title Family, in the language of the user, else of the member. The
+        name is stored, the same for everyone: the one of the group is read as
+        superuser."""
         self.ensure_one()
         if not self._is_supporter_group_member():
             return super()._get_complete_name()
@@ -524,16 +529,16 @@ class ResPartner(models.Model):
         }
 
     def _check_context_access(self):
-        """The contexts of the form read a part of their data as superuser, for
-        the staff only: a portal user may read its own partner, but not what the
-        staff sees about it."""
+        """The contexts of the form are for the staff only: a portal user may read
+        its own partner, but not what the staff sees about it."""
         self.ensure_one()
         if not self.env.user._is_internal():
             raise AccessError(_("The partner form by context is for the staff."))
         self.check_access("read")
 
     def get_partner_context_data(self, context_name):
-        """Summary shown by one context of the partner form."""
+        """Summary shown by one context of the partner form, read with the rights of
+        the user. "hidden" names what these rights leave out."""
         self._check_context_access()
         method = {
             "overview": self._context_overview,
@@ -544,35 +549,32 @@ class ResPartner(models.Model):
         }.get(context_name)
         if not method:
             return {}
-        try:
-            return method()
-        except AccessError:
-            return {"no_access": True}
+        data = self._if_readable(method, default={"no_access": True})
+        return self._context_with_hidden(context_name, data)
 
     def _context_sponsorship(self):
         """Data of the sponsorship context: the sponsored
-        children, their letters and gifts, and the children sponsored before.
-        Each part is read on its own, so that a part the user may not read
-        doesn't hide the others."""
+        children, their letters and gifts, and the children sponsored before."""
         sponsorships = self._overview_sponsorships()
         ended = self._sponsorship_ended(sponsorships)
         data = {
             "can_create": self.env["recurring.contract"].has_access("create"),
             "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
+            "partial": not self._can_read_childless_contracts(),
         }
-        for name, method in (
-            ("children", self._sponsorship_children),
-            ("leaving", self._sponsorship_leaving),
-            ("letters", self._sponsorship_letters),
-            ("gifts", self._sponsorship_gifts),
-            ("programmes", self._sponsorship_programmes),
-            ("former", self._sponsorship_former),
-            ("group", self._sponsorship_group),
-        ):
-            try:
-                data[name] = method(sponsorships, ended)
-            except AccessError:
-                data[name] = {"no_access": True}
+        data |= self._context_parts(
+            {
+                "children": self._sponsorship_children,
+                "leaving": self._sponsorship_leaving,
+                "letters": self._sponsorship_letters,
+                "gifts": self._sponsorship_gifts,
+                "programmes": self._sponsorship_programmes,
+                "former": self._sponsorship_former,
+                "group": self._sponsorship_group,
+            },
+            sponsorships,
+            ended,
+        )
         data["figures"] = self._sponsorship_figures(sponsorships, ended, data)
         return data
 
@@ -632,10 +634,8 @@ class ResPartner(models.Model):
         """Gifts to the children the partners sponsor or sponsored. The
         partner of a gift is the correspondent: the gifts of a sponsorship
         the partner only pays are found by the sponsorship."""
-        sponsorships = (
-            self.env["recurring.contract"]
-            .sudo()
-            .search(self._sponsorship_partner_domain())
+        sponsorships = self.env["recurring.contract"].search(
+            self._sponsorship_partner_domain()
         )
         return [
             "|",
@@ -649,12 +649,11 @@ class ResPartner(models.Model):
         )
 
     def _sponsorship_ended(self, sponsorships):
-        """Ended sponsorships, read as superuser as the running ones are. A
-        child sponsored again by the partner is not a former child."""
+        """Ended sponsorships. A child sponsored again by the partner is not a
+        former child."""
         children = self._overview_child_sponsorships(sponsorships).child_id
         return (
             self.env["recurring.contract"]
-            .sudo()
             .search(self._sponsorship_ended_domain(), order="end_date desc, id desc")
             .filtered(lambda contract: contract.child_id not in children)
         )
@@ -1175,10 +1174,11 @@ class ResPartner(models.Model):
             sources = dict(letter._fields["source"]._description_selection(self.env))
             letter_type = sources.get(letter.source, "")
         reading = ""
+        communication = letter.communication_id._filtered_access("read")
         if received and kind == "done":
             if letter.email_read:
                 reading = _("read on %s", format_date(self.env, letter.email_read))
-            elif letter.communication_id.sudo().send_mode == "digital":
+            elif communication.send_mode == "digital":
                 reading = _("not opened")
         in_translation = letter.state in LETTER_TRANSLATION_STATES
         return {
@@ -1291,7 +1291,7 @@ class ResPartner(models.Model):
         is in the reference of the product)."""
         products = contract.contract_line_ids.product_id
         country = products.survival_sponsorship_field_office_id.country_id[:1]
-        project = self.env["compassion.project"].sudo()
+        project = self.env["compassion.project"]
         if contract.type == OVERVIEW_COMMUNITIES_TYPE:
             codes = [
                 match[1]
@@ -1344,7 +1344,7 @@ class ResPartner(models.Model):
         (or themselves): each one shows only once."""
         running = self._overview_child_sponsorships(sponsorships)
         known = ended | running
-        replaced = self.env["recurring.contract"].sudo()
+        replaced = self.env["recurring.contract"]
         for contract in known:
             if contract.parent_id != contract:
                 replaced |= contract.parent_id
@@ -1384,16 +1384,21 @@ class ResPartner(models.Model):
 
     def _sponsorship_former_link(self, contract, running):
         """One sponsorship of a series, with the reason of its end. The end is
-        "by_child" when the child left, not the sponsor."""
-        reason = contract.end_reason_id
+        "by_child" when the child left, not the sponsor. The reasons themselves are
+        for the managers: read() gives their name, as in the form of the
+        sponsorship."""
+        ((reason_id, reason),) = (
+            line["end_reason_id"] or (False, "")
+            for line in contract.read(["end_reason_id"])
+        )
         return {
             **self._sponsorship_child_card(contract),
             "running": running,
             "start": contract.start_date.year if contract.start_date else "",
             "end": contract.end_date.year if contract.end_date and not running else "",
-            "reason": reason.name or "" if not running else "",
-            "by_child": reason
-            == self.env.ref("sponsorship_compassion.end_reason_depart").sudo(),
+            "reason": reason if not running else "",
+            "by_child": reason_id
+            == self.env.ref("sponsorship_compassion.end_reason_depart").id,
         }
 
     def _sponsorship_group(self, sponsorships, ended):
@@ -1402,12 +1407,8 @@ class ResPartner(models.Model):
         if not self._is_supporter_group_member():
             return False
         group = self.parent_id
-        others = (
-            self.env["recurring.contract"]
-            .sudo()
-            .search_count(
-                group._sponsorship_domain() + [("id", "not in", sponsorships.ids)]
-            )
+        others = self.env["recurring.contract"].search_count(
+            group._sponsorship_domain() + [("id", "not in", sponsorships.ids)]
         )
         if not others:
             return False
@@ -1497,6 +1498,7 @@ class ResPartner(models.Model):
                     ),
                     "activities": self._history_activities(),
                     "attachment_count": self.message_attachment_count,
+                    "hidden": self._hidden_sources("history"),
                 }
             )
         return result
@@ -1633,8 +1635,10 @@ class ResPartner(models.Model):
 
     @api.model
     def _history_source_partners(self, resumes):
-        """Partner the source of each entry is linked to, read as superuser as
-        the resume does: {(model, record id): partner id}."""
+        """Partner the source of each entry is linked to: {(model, record id):
+        partner id}. Read as superuser, but nothing of the source is shown: the
+        user already reads the entry, and without its partner, the exchanges of
+        other members would show in the history of this one."""
         ids_by_model = {}
         for resume in resumes:
             ids_by_model.setdefault(resume.res_model, set()).add(resume.res_id)
@@ -1654,11 +1658,8 @@ class ResPartner(models.Model):
                 rule = self.env.ref(xmlid, raise_if_not_found=False)
                 if rule:
                     donation_rules |= rule
-            for job in (
-                self.env["partner.communication.job"]
-                .sudo()
-                .browse(jobs.mapped("res_id"))
-                .exists()
+            for job in self.env["partner.communication.job"].search(
+                [("id", "in", jobs.mapped("res_id"))]
             ):
                 job_context[job.id] = self._history_communication_context(
                     job.config_id, donation_rules
@@ -1877,47 +1878,39 @@ class ResPartner(models.Model):
         }
 
     def _context_overview(self):
-        """Data of the overview. Each part is read on its own, so that a part
-        the user may not read doesn't hide the others."""
-        sponsorships = self._overview_sponsorships()
-        overview = {}
-        for name, method in (
-            ("attention", self._overview_attention),
-            ("figures", self._overview_figures),
-            ("sponsorship", self._overview_sponsorship_card),
-            ("donations", self._overview_donations_card),
-            ("followup", self._overview_followup_card),
-            ("involvement", self._overview_involvement_card),
-        ):
-            try:
-                overview[name] = method(sponsorships)
-            except AccessError:
-                overview[name] = {"no_access": True}
-        return overview
+        """Data of the overview. Without the rights on the sponsorships, the parts
+        about them get none, and tell it themselves."""
+        sponsorships = self._if_readable(
+            self._overview_sponsorships, default=self.env["recurring.contract"]
+        )
+        return self._context_parts(
+            {
+                "attention": self._overview_attention,
+                "figures": self._overview_figures,
+                "sponsorship": self._overview_sponsorship_card,
+                "donations": self._overview_donations_card,
+                "followup": self._overview_followup_card,
+                "involvement": self._overview_involvement_card,
+            },
+            sponsorships,
+        )
 
     def _overview_sponsorships(self):
         """Active sponsorships (of a child, for survival or of Compassion
         Communities) of the partner, or of a supporter group and its members,
-        as payer or correspondent. Read as superuser: the user only sees what
-        this returns."""
-        return (
-            self.env["recurring.contract"]
-            .sudo()
-            .search(self._sponsorship_domain(), order="start_date, id")
+        as payer or correspondent."""
+        return self.env["recurring.contract"].search(
+            self._sponsorship_domain(), order="start_date, id"
         )
 
     def _overview_sub_sponsorships(self):
         """Sponsorships in the SUB procedure. The SUB state stays on the
         sponsorship of the child who left, which is terminated: the
         replacement is a new sponsorship (its parent_id)."""
-        return (
-            self.env["recurring.contract"]
-            .sudo()
-            .search(
-                self._sponsorship_partner_domain()
-                + [("sds_state", "in", OVERVIEW_SUB_STATES)],
-                order="sds_state_date, id",
-            )
+        return self.env["recurring.contract"].search(
+            self._sponsorship_partner_domain()
+            + [("sds_state", "in", OVERVIEW_SUB_STATES)],
+            order="sds_state_date, id",
         )
 
     @staticmethod
@@ -1993,6 +1986,7 @@ class ResPartner(models.Model):
         entries = []
         for method in (
             self._attention_sponsorships,
+            self._attention_disasters,
             self._attention_invoices,
             self._attention_requests,
             self._attention_communications,
@@ -2001,10 +1995,7 @@ class ResPartner(models.Model):
             self._attention_birthdays,
             self._attention_involvement,
         ):
-            try:
-                entries += method(sponsorships)
-            except AccessError:
-                continue
+            entries += self._if_readable(method, sponsorships, default=[])
         entries = self._overview_group_entries(entries)
         return sorted(entries, key=lambda e: OVERVIEW_LEVELS.index(e["level"]))
 
@@ -2078,8 +2069,8 @@ class ResPartner(models.Model):
         )
 
     def _attention_sponsorships(self, sponsorships):
-        """SUB procedure, project suspended, disaster alert, waiting for the
-        first payment and invoices suspended."""
+        """SUB procedure, project suspended, waiting for the first payment and
+        invoices suspended."""
         entries = []
         children = self._overview_child_sponsorships(sponsorships)
         sds_labels = dict(
@@ -2098,16 +2089,12 @@ class ResPartner(models.Model):
                 details.append(
                     _("since %s", format_date(self.env, contract.sds_state_date))
                 )
-            replacement = (
-                self.env["recurring.contract"]
-                .sudo()
-                .search(
-                    [
-                        ("parent_id", "=", contract.id),
-                        ("state", "not in", ("terminated", "cancelled")),
-                    ],
-                    limit=1,
-                )
+            replacement = self.env["recurring.contract"].search(
+                [
+                    ("parent_id", "=", contract.id),
+                    ("state", "not in", ("terminated", "cancelled")),
+                ],
+                limit=1,
             )
             if replacement.child_id:
                 details.append(
@@ -2169,52 +2156,6 @@ class ResPartner(models.Model):
                         name,
                     )
                 )
-        if "child.disaster.impact" in self.env and children:
-            impacts = (
-                self.env["child.disaster.impact"]
-                .sudo()
-                .search(
-                    [
-                        ("child_id", "in", children.child_id.ids),
-                        ("disaster_id.state", "=", "Active"),
-                        "|",
-                        (
-                            "disaster_id.disaster_date",
-                            ">=",
-                            today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
-                        ),
-                        "&",
-                        ("disaster_id.disaster_date", "=", False),
-                        (
-                            "disaster_id.create_date",
-                            ">=",
-                            today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
-                        ),
-                    ]
-                )
-            )
-            for alert in impacts.disaster_id:
-                alert_children = impacts.filtered(
-                    lambda i, alert=alert: i.disaster_id == alert
-                ).child_id
-                details = [
-                    ", ".join(self._overview_child_name(c) for c in alert_children)
-                ]
-                if alert.disaster_date:
-                    details.append(
-                        _("since %s", format_date(self.env, alert.disaster_date))
-                    )
-                entries.append(
-                    self._overview_entry(
-                        f"disaster-{alert.id}",
-                        "danger",
-                        "fa-bolt",
-                        _("Disaster alert: %s", alert.name or alert.disaster_type),
-                        " · ".join(details),
-                        {"res_model": "fo.disaster.alert", "res_id": alert.id},
-                        alert.name or alert.disaster_type,
-                    )
-                )
         for group in sponsorships.group_id.filtered(
             lambda g: g.invoice_suspended_until and g.invoice_suspended_until >= today
         ):
@@ -2230,6 +2171,54 @@ class ResPartner(models.Model):
                     group.display_name,
                     {"res_model": "recurring.contract.group", "res_id": group.id},
                     group.display_name,
+                )
+            )
+        return entries
+
+    def _attention_disasters(self, sponsorships):
+        """Recent disaster alerts about the sponsored children."""
+        children = self._overview_child_sponsorships(sponsorships)
+        if "child.disaster.impact" not in self.env or not children:
+            return []
+        entries = []
+        today = fields.Date.context_today(self)
+        impacts = self.env["child.disaster.impact"].search(
+            [
+                ("child_id", "in", children.child_id.ids),
+                ("disaster_id.state", "=", "Active"),
+                "|",
+                (
+                    "disaster_id.disaster_date",
+                    ">=",
+                    today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
+                ),
+                "&",
+                ("disaster_id.disaster_date", "=", False),
+                (
+                    "disaster_id.create_date",
+                    ">=",
+                    today - relativedelta(months=OVERVIEW_DISASTER_MONTHS),
+                ),
+            ]
+        )
+        for alert in impacts.disaster_id:
+            alert_children = impacts.filtered(
+                lambda i, alert=alert: i.disaster_id == alert
+            ).child_id
+            details = [", ".join(self._overview_child_name(c) for c in alert_children)]
+            if alert.disaster_date:
+                details.append(
+                    _("since %s", format_date(self.env, alert.disaster_date))
+                )
+            entries.append(
+                self._overview_entry(
+                    f"disaster-{alert.id}",
+                    "danger",
+                    "fa-bolt",
+                    _("Disaster alert: %s", alert.name or alert.disaster_type),
+                    " · ".join(details),
+                    {"res_model": "fo.disaster.alert", "res_id": alert.id},
+                    alert.name or alert.disaster_type,
                 )
             )
         return entries
@@ -2541,6 +2530,15 @@ class ResPartner(models.Model):
         ]
 
     def _overview_figures(self, sponsorships):
+        """The key figures. The ones the user may not read are left out: the form
+        shows "No access" in their place."""
+        figures = {"letters": False}
+        if self.env["recurring.contract"].has_access("read"):
+            figures.update(self._overview_sponsorship_figures(sponsorships))
+        figures.update(self._if_readable(self._overview_giving_figures, default={}))
+        return figures
+
+    def _overview_sponsorship_figures(self, sponsorships):
         children = self._overview_child_sponsorships(sponsorships)
         figures = {
             "sponsorships": len(children),
@@ -2550,10 +2548,9 @@ class ResPartner(models.Model):
             "communities": len(
                 self._sponsorships_of_type(sponsorships, OVERVIEW_COMMUNITIES_TYPE)
             ),
-            "letters": False,
         }
-        if children:
-            letter_obj = self.env["correspondence"]
+        letter_obj = self.env["correspondence"]
+        if children and letter_obj.has_access("read"):
             last_year = self._sponsorship_letter_domain() + [
                 ("create_date", ">=", self._sponsorship_year_ago()),
             ]
@@ -2564,7 +2561,6 @@ class ResPartner(models.Model):
                 "received": received,
                 "written": written,
             }
-        figures.update(self._overview_giving_figures())
         return figures
 
     def _overview_giving_figures(self):
@@ -2581,19 +2577,21 @@ class ResPartner(models.Model):
             "trend": last_year["trend"],
             "since": summary["first"].year if summary["first"] else False,
             "total": self._given_label(summary["total"]) if summary["first"] else "",
-            "can_open_donations": self._can_open_donations(),
         }
 
     def _overview_sponsorship_card(self, sponsorships):
         """Tiles of the most recent sponsorships. For a replacement child of the
         SUB procedure, "sub" is the sponsorship it replaces, which holds the
         state: the badge opens it in the SUB form."""
+        self.env["recurring.contract"].check_access("read")
         all_children = self._overview_child_sponsorships(sponsorships)
         children = all_children.sorted(
             lambda c: (c.start_date or fields.Datetime.now(), c.id), reverse=True
         )[:OVERVIEW_CHILD_TILES]
         today = fields.Date.context_today(self)
-        dots = self._overview_letter_dots(children.child_id)
+        dots = self._if_readable(
+            self._overview_letter_dots, children.child_id, default={}
+        )
         tiles = []
         for contract in children:
             child = contract.child_id.with_context(bin_size=True)
@@ -2628,6 +2626,7 @@ class ResPartner(models.Model):
             - len(children)
             + max(len(programmes) - OVERVIEW_CHILD_TILES, 0),
             "sub_view_id": self.env.ref(OVERVIEW_SUB_VIEW).id,
+            "partial": not self._can_read_childless_contracts(),
         }
 
     def _overview_letter_dots(self, children):
@@ -2665,8 +2664,7 @@ class ResPartner(models.Model):
         """The last 12 months by kind of giving, the largest first. The
         mandate only shows with a direct debit."""
         lines = self._sponsorship_partners()._given_lines(self._giving_year_ago())
-        payer = self.sudo()
-        payment_mode = payer.customer_payment_mode_id
+        payment_mode = self.customer_payment_mode_id
         return {
             "parts": sorted(
                 (part for part in self._giving_parts(lines) if part["amount"] > 0),
@@ -2676,7 +2674,7 @@ class ResPartner(models.Model):
             "major": self._major_donor(),
             "payment_mode": payment_mode.name or "",
             "mandate": payment_mode.payment_method_id.mandate_required
-            and bool(payer.valid_mandate_id),
+            and bool(self.valid_mandate_id),
         }
 
     def _overview_followup_card(self, sponsorships):
@@ -2684,9 +2682,8 @@ class ResPartner(models.Model):
         field of the form."""
         return {
             "segment": self.primary_segment_id.name or "",
-            "surveys": self._followup_survey_count(),
-            "unsubscribed": bool(self._followup_unsubscribed()),
-            "requests": len(self._open_requests()),
+            "surveys": self._if_readable(self._followup_survey_count),
+            "unsubscribed": bool(self._if_readable(self._followup_unsubscribed)),
         }
 
     def _overview_involvement_card(self, sponsorships):
@@ -2695,15 +2692,14 @@ class ResPartner(models.Model):
         last instead of a count and an amount (seldom filled), and the child
         protection only when something is due. A church shows its members instead
         of its own church. The events are those where the partner is registered,
-        staff or host."""
+        staff or host. "partial" tells that the user may not read everything: a
+        card without a badge doesn't mean that nothing happened."""
         advocate = self.advocate_details_id
         card = {
             "advocate": False,
             "events": 0,
             "next_event": "",
-            "brought": self.env["recurring.contract"]
-            .sudo()
-            .search_count(self._brought_sponsorship_domain()),
+            "brought": self._if_readable(self._involvement_brought_count),
             "crowdfundings": 0,
             "crowdfunding_amount": "",
             "translator": bool(self._involvement_translator_user()),
@@ -2716,6 +2712,7 @@ class ResPartner(models.Model):
             "opportunity": False,
             "group": False,
             "relations": len(self.relation_all_ids),
+            "partial": bool(self._hidden_sources("involvement")),
         }
         if advocate:
             card["advocate"] = {
@@ -2725,9 +2722,10 @@ class ResPartner(models.Model):
                 ).get(advocate.state, ""),
                 "engagements": ", ".join(advocate.engagement_ids.mapped("name")),
             }
-        events = self._involvement_event_count()
-        card["events"] = events["count"]
-        card["next_event"] = events["detail"]
+        events = self._if_readable(self._involvement_event_count)
+        if events:
+            card["events"] = events["count"]
+            card["next_event"] = events["detail"]
         crowdfundings = self._overview_crowdfundings()
         if crowdfundings:
             card["crowdfundings"] = len(crowdfundings)
@@ -2736,7 +2734,7 @@ class ResPartner(models.Model):
                 sum(project.amount_reached for project, _role in crowdfundings),
                 self.env.company.currency_id,
             )
-        protection = self._involvement_protection()
+        protection = self._if_readable(self._involvement_protection)
         card["protection_due"] = bool(protection and protection["record_due"])
         leads = self._involvement_open_leads()
         if leads:
@@ -2757,121 +2755,138 @@ class ResPartner(models.Model):
         return card
 
     def _context_involvement(self):
-        """Data of the involvement context. Each part is read on its own, so
-        that a part the user may not read doesn't hide the others."""
-        data = {
+        """Data of the involvement context."""
+        return {
             "kind": self.partner_kind,
             "is_company": self.is_company,
+            **self._context_parts(
+                {
+                    "figures": self._involvement_figures,
+                    "advocate": self._involvement_advocate,
+                    "translator": self._involvement_translator,
+                    "protection": self._involvement_protection,
+                    "activities": self._involvement_activities,
+                    "zoom": self._involvement_zoom,
+                    "origins": self._involvement_origins,
+                    "relationship": self._involvement_relationship,
+                    "network": self._involvement_network,
+                    "people": self._involvement_people,
+                    "members": self._involvement_members,
+                }
+            ),
         }
-        for name, method in (
-            ("figures", self._involvement_figures),
-            ("advocate", self._involvement_advocate),
-            ("translator", self._involvement_translator),
-            ("protection", self._involvement_protection),
-            ("activities", self._involvement_activities),
-            ("zoom", self._involvement_zoom),
-            ("origins", self._involvement_origins),
-            ("relationship", self._involvement_relationship),
-            ("network", self._involvement_network),
-            ("people", self._involvement_people),
-            ("members", self._involvement_members),
-        ):
-            try:
-                data[name] = method()
-            except AccessError:
-                data[name] = {"no_access": True}
-        return data
 
     def _involvement_figures(self):
         """Figures shown only when not 0, each opening its list (the method
         of the partner given as "action"). A company shows first what
-        happened at its place, a person what it did."""
-        figures = []
+        happened at its place, a person what it did. The user may read only some
+        of them."""
+        methods = (
+            [
+                self._involvement_member_figures,
+                self._involvement_hosted_figures,
+                self._involvement_brought_figures,
+                self._involvement_raised_figures,
+            ]
+            if self.is_company
+            else [
+                self._involvement_brought_figures,
+                self._involvement_raised_figures,
+                self._involvement_event_figures,
+                self._involvement_translator_figures,
+            ]
+        )
         year_ago = fields.Datetime.now() - relativedelta(years=1)
-        if self.is_company:
-            if self.partner_kind == "church" and self.church_member_count:
-                figures.append(
-                    self._involvement_figure(
-                        "members",
-                        _("Members"),
-                        self.church_member_count,
-                        "",
-                        "action_view_church_members",
-                    )
-                )
-            hosted = self._involvement_hosted_events()
-            if hosted:
-                recent = hosted.filtered(lambda e: e.start_date >= year_ago)
-                figures.append(
-                    self._involvement_figure(
-                        "hosted",
-                        _("Events hosted"),
-                        len(hosted),
-                        _("%s in the last 12 months", len(recent)),
-                        "action_view_involvement_events",
-                    )
-                )
-                won = sum(hosted.mapped("won_sponsorships"))
-                if won:
-                    figures.append(
-                        self._involvement_figure(
-                            "won",
-                            _("Sponsorships from its events"),
-                            won,
-                            _(
-                                "%s in the last 12 months",
-                                sum(recent.mapped("won_sponsorships")),
-                            ),
-                            "action_view_involvement_events",
-                        )
-                    )
-                income = sum(hosted.mapped("total_income"))
-                if income:
-                    figures.append(
-                        self._involvement_figure(
-                            "income",
-                            _("Raised at its events"),
-                            format_amount(
-                                self.env, income, self.env.company.currency_id
-                            ),
-                            _("income of the events"),
-                            "action_view_involvement_events",
-                        )
-                    )
-        figures += self._involvement_ambassador_figures(year_ago)
-        if not self.is_company:
-            events = self._involvement_event_count()
-            if events["count"]:
-                figures.append(
-                    self._involvement_figure(
-                        "events",
-                        _("Events"),
-                        events["count"],
-                        events["detail"],
-                        "action_view_involvement_events",
-                    )
-                )
-            figures += self._involvement_translator_figures()
+        figures = []
+        for method in methods:
+            figures += self._if_readable(method, year_ago, default=[])
         return figures
 
-    def _involvement_translator_figures(self):
+    def _involvement_member_figures(self, year_ago):
+        if self.partner_kind != "church" or not self.church_member_count:
+            return []
+        return [
+            self._involvement_figure(
+                "members",
+                _("Members"),
+                self.church_member_count,
+                "",
+                "action_view_church_members",
+            )
+        ]
+
+    def _involvement_hosted_figures(self, year_ago):
+        """The events at the place of a company, and what they brought."""
+        hosted = self._involvement_hosted_events()
+        if not hosted:
+            return []
+        recent = hosted.filtered(lambda e: e.start_date >= year_ago)
+        action = "action_view_involvement_events"
+        figures = [
+            self._involvement_figure(
+                "hosted",
+                _("Events hosted"),
+                len(hosted),
+                _("%s in the last 12 months", len(recent)),
+                action,
+            )
+        ]
+        won = sum(hosted.mapped("won_sponsorships"))
+        if won:
+            figures.append(
+                self._involvement_figure(
+                    "won",
+                    _("Sponsorships from its events"),
+                    won,
+                    _(
+                        "%s in the last 12 months",
+                        sum(recent.mapped("won_sponsorships")),
+                    ),
+                    action,
+                )
+            )
+        income = sum(hosted.mapped("total_income"))
+        if income:
+            figures.append(
+                self._involvement_figure(
+                    "income",
+                    _("Raised at its events"),
+                    format_amount(self.env, income, self.env.company.currency_id),
+                    _("income of the events"),
+                    action,
+                )
+            )
+        return figures
+
+    def _involvement_event_figures(self, year_ago):
+        events = self._involvement_event_count()
+        if not events["count"]:
+            return []
+        return [
+            self._involvement_figure(
+                "events",
+                _("Events"),
+                events["count"],
+                events["detail"],
+                "action_view_involvement_events",
+            )
+        ]
+
+    def _involvement_translator_figures(self, year_ago):
         """Letters translated, for a user allowed to read the translators
         (a group of sbc_translation)."""
         translator = self._involvement_translator_user()
-        try:
-            if not translator or not translator.nb_translated_letters:
-                return []
-            return [
-                self._involvement_figure(
-                    "translated",
-                    _("Letters translated"),
-                    translator.nb_translated_letters,
-                    _("%s this year", translator.nb_translated_letters_this_year),
-                    "action_view_translated_letters",
-                )
-            ]
-        except AccessError:
+        if not translator or not translator.nb_translated_letters:
             return []
+        return [
+            self._involvement_figure(
+                "translated",
+                _("Letters translated"),
+                translator.nb_translated_letters,
+                _("%s this year", translator.nb_translated_letters_this_year),
+                "action_view_translated_letters",
+            )
+        ]
 
     @staticmethod
     def _involvement_figure(key, label, value, detail, action):
@@ -2883,42 +2898,38 @@ class ResPartner(models.Model):
             "action": action,
         }
 
-    def _involvement_ambassador_figures(self, year_ago):
-        """Sponsorships brought and money raised as ambassador."""
-        figures = []
-        contract_obj = self.env["recurring.contract"].sudo()
-        brought = contract_obj.search_count(self._brought_sponsorship_domain())
-        if brought:
-            figures.append(
-                self._involvement_figure(
-                    "brought",
-                    _("Sponsorships brought"),
-                    brought,
-                    _(
-                        "%s in the last 12 months",
-                        contract_obj.search_count(
-                            self._brought_sponsorship_domain()
-                            + [("create_date", ">=", year_ago)]
-                        ),
-                    ),
-                    "action_view_brought_sponsorships",
-                )
-            )
-        try:
-            raised = self._involvement_raised(year_ago)
-        except AccessError:
-            raised = False
-        if raised:
-            figures.append(raised)
-        return figures
+    def _involvement_brought_count(self, since=None):
+        """Number of sponsorships brought as ambassador."""
+        domain = self._brought_sponsorship_domain()
+        if since:
+            domain += [("create_date", ">=", since)]
+        return self.env["recurring.contract"].search_count(domain)
 
-    def _involvement_raised(self, year_ago):
+    def _involvement_brought_figures(self, year_ago):
+        brought = self._involvement_brought_count()
+        if not brought:
+            return []
+        return [
+            self._involvement_figure(
+                "brought",
+                _("Sponsorships brought"),
+                brought,
+                _(
+                    "%s in the last 12 months",
+                    self._involvement_brought_count(year_ago),
+                ),
+                "action_view_brought_sponsorships",
+            )
+        ]
+
+    def _involvement_raised_figures(self, year_ago):
+        """Money raised as ambassador."""
         line_obj = self.env["account.move.line"]
         domain = self._raised_as_ambassador_domain()
         currency = self.env.company.currency_id
         total = -(line_obj._read_group(domain, aggregates=["balance:sum"])[0][0] or 0)
         if not total:
-            return False
+            return []
         recent = -(
             line_obj._read_group(
                 domain + [("date", ">=", year_ago.date())],
@@ -2926,13 +2937,18 @@ class ResPartner(models.Model):
             )[0][0]
             or 0
         )
-        return self._involvement_figure(
-            "raised",
-            _("Raised as ambassador"),
-            format_amount(self.env, total, currency),
-            _("%s in the last 12 months", format_amount(self.env, recent, currency)),
-            "action_view_raised_as_ambassador",
-        )
+        return [
+            self._involvement_figure(
+                "raised",
+                _("Raised as ambassador"),
+                format_amount(self.env, total, currency),
+                _(
+                    "%s in the last 12 months",
+                    format_amount(self.env, recent, currency),
+                ),
+                "action_view_raised_as_ambassador",
+            )
+        ]
 
     def _brought_sponsorship_domain(self):
         """Sponsorships whose ambassador is the partner: the partner who
@@ -3112,11 +3128,8 @@ class ResPartner(models.Model):
     def _involvement_needs_protection(self):
         """Whether the child protection documents are asked: they are the ones of
         a person, not of a company, nor of a supporter group whose members are
-        there to sign them.
-
-        The translator is read as superuser: the translators are restricted to a
-        group of sbc_translation, but whether a partner translates is not a
-        secret."""
+        there to sign them. The translators and the events count only for a user
+        who may read them: the note of the context names them otherwise."""
         if self.is_company:
             return False
         if self.partner_kind == "supporter_group" and self.child_ids.filtered(
@@ -3127,14 +3140,17 @@ class ResPartner(models.Model):
         if advocate and advocate.state != "inactive":
             return True
         translator = self._involvement_translator_user()
-        if translator and translator.sudo().active:
+        if translator and translator._filtered_access("read").active:
             return True
         since = fields.Datetime.now() - relativedelta(months=CHILD_PROTECTION_MONTHS)
-        if self.env["crm.event.compassion"].search_count(
+        event_obj = self.env["crm.event.compassion"]
+        if event_obj.has_access("read") and event_obj.search_count(
             [("staff_ids", "=", self.id), ("end_date", ">=", since)], limit=1
         ):
             return True
-        if "event.registration" not in self.env:
+        if "event.registration" not in self.env or not self.env[
+            "event.registration"
+        ].has_access("read"):
             return False
         registration_obj = self.env["event.registration"]
         return bool(
@@ -3216,6 +3232,8 @@ class ResPartner(models.Model):
         return line
 
     def _involvement_registration_lines(self, now):
+        """Registrations to events, trips and Muskathlons. The stages are for the
+        event team: read() gives their name, as in the form of the registration."""
         if "event.registration" not in self.env:
             return []
         registrations = self.env["event.registration"].search(
@@ -3257,17 +3275,15 @@ class ResPartner(models.Model):
                     f"{format_amount(self.env, raised, currency)}"
                     f" / {format_amount(self.env, objective, currency)}"
                 )
-            if (
-                "incomplete_task_count" in fields_
-                and registration.incomplete_task_count
-            ):
-                results.append(_("%s tasks to do", registration.incomplete_task_count))
-            line["result"] = " · ".join(results)
-            stage = (
-                registration.stage_id.name
-                if "stage_id" in fields_ and registration.stage_id
-                else ""
+            tasks = "incomplete_task_count" in fields_ and self._if_readable(
+                registration.mapped, "incomplete_task_count", default=[0]
             )
+            if tasks and tasks[0]:
+                results.append(_("%s tasks to do", tasks[0]))
+            line["result"] = " · ".join(results)
+            stage = ""
+            if "stage_id" in fields_ and registration.stage_id:
+                stage = registration.read(["stage_id"])[0]["stage_id"][1]
             upcoming = bool(event.date_end and event.date_end >= now)
             lines.append(self._involvement_status(line, upcoming, stage))
         return lines
@@ -3419,15 +3435,11 @@ class ResPartner(models.Model):
     def _involvement_origins(self):
         """Sponsorships brought, by origin: the raw data of the soft giving
         (roadmap D4.5), without deciding the credit."""
-        groups = (
-            self.env["recurring.contract"]
-            .sudo()
-            ._read_group(
-                self._brought_sponsorship_domain(),
-                groupby=["origin_id"],
-                aggregates=["__count"],
-                order="__count desc",
-            )
+        groups = self.env["recurring.contract"]._read_group(
+            self._brought_sponsorship_domain(),
+            groupby=["origin_id"],
+            aggregates=["__count"],
+            order="__count desc",
         )
         total = sum(count for _origin, count in groups)
         if not total:
@@ -3633,7 +3645,9 @@ class ResPartner(models.Model):
         """Members of a church by what they give: sponsors (an active
         sponsorship, as payer or correspondent), donors of the last 12 months
         without sponsorship, and the others. A member of a supporter group
-        gives through the group: its sponsorships and gifts are the group's."""
+        gives through the group: its sponsorships and gifts are the group's. For a
+        user who may not read the donations, the donors and the others are both
+        False: a donor must not count as not giving."""
         members = self._get_counted_church_members()
         if self.partner_kind != "church" or not members:
             return False
@@ -3644,38 +3658,33 @@ class ResPartner(models.Model):
 
         givers = {member: member | giver(member) for member in members}
         partners = self.browse().union(*givers.values())
-        contracts = (
-            self.env["recurring.contract"]
-            .sudo()
-            .search(
-                [
-                    "|",
-                    ("partner_id", "in", partners.ids),
-                    ("correspondent_id", "in", partners.ids),
-                    ("state", "in", ACTIVE_SPONSORSHIP_STATES),
-                    ("type", "in", SPONSORSHIP_TYPES),
-                ]
-            )
+        contracts = self.env["recurring.contract"].search(
+            [
+                "|",
+                ("partner_id", "in", partners.ids),
+                ("correspondent_id", "in", partners.ids),
+                ("state", "in", ACTIVE_SPONSORSHIP_STATES),
+                ("type", "in", SPONSORSHIP_TYPES),
+            ]
         )
         paying = contracts.mapped("partner_id") | contracts.mapped("correspondent_id")
         sponsors = members.filtered(lambda m: givers[m] & paying)
-        donors = self.browse()
-        try:
-            others = members - sponsors
+        others = members - sponsors
+        donors = False
+        line_obj = self.env["account.move.line"]
+        if line_obj.has_access("read"):
             other_givers = self.browse().union(*[givers[m] for m in others])
-            groups = self.env["account.move.line"]._read_group(
+            groups = line_obj._read_group(
                 other_givers._given_domain(self._giving_year_ago()),
                 groupby=["partner_id"],
             )
             giving = self.browse([partner.id for (partner,) in groups])
-            donors = others.filtered(lambda m: givers[m] & giving)
-        except AccessError:
-            donors = False
+            donors = len(others.filtered(lambda m: givers[m] & giving))
         return {
             "total": len(members),
             "sponsors": len(sponsors),
-            "donors": len(donors) if donors is not False else False,
-            "others": len(members) - len(sponsors) - len(donors or []),
+            "donors": donors,
+            "others": len(others) - donors if donors is not False else False,
             "children": len(contracts.filtered("child_id").mapped("child_id")),
         }
 

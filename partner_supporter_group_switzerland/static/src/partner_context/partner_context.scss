@@ -141,3 +141,10 @@
     display: inline;
   }
 }
+
+.o_partner_hidden_notice {
+  margin-bottom: map-get($spacers, 2);
+  padding: map-get($spacers, 1) map-get($spacers, 2);
+  border-left: 3px solid $o-gray-400;
+  background-color: $o-gray-100;
+}

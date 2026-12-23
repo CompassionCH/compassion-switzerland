@@ -229,7 +229,7 @@
                     <span class="text-success">attended on <t t-esc="data.zoom.date" /></span>
                 </div>
             </div>
-            <div t-else="" class="o_partner_overview_card o_partner_overview_empty">
+            <div t-elif="part('activities')" class="o_partner_overview_card o_partner_overview_empty">
                 <i class="fa fa-calendar" />
                 <span>
                     <b>No activity</b> · no event, trip or crowdfunding
@@ -292,7 +292,8 @@
                     <div t-if="members.donors !== false" class="o_partner_involvement_line">
                         <span><i class="o_partner_involvement_swatch o_partner_involvement_donors" />Donors without sponsorship (12 months)</span><span t-esc="members.donors" />
                     </div>
-                    <div class="o_partner_involvement_line"><span><i class="o_partner_involvement_swatch o_partner_involvement_others" />Not giving</span><span t-esc="members.others" /></div>
+                    <div t-if="members.others !== false" class="o_partner_involvement_line"><span><i class="o_partner_involvement_swatch o_partner_involvement_others" />Not giving</span><span t-esc="members.others" /></div>
+                    <div t-else="" class="o_partner_involvement_line text-muted"><span><i class="fa fa-lock me-1" />Donors without sponsorship</span><span>No access</span></div>
                     <div class="o_partner_involvement_line"><span>Sponsored children through the members</span><span t-esc="members.children" /></div>
                 </div>
                 <div t-if="origins.length" class="o_partner_overview_card">
@@ -314,7 +315,7 @@
                         <span t-esc="origin.count" />
                     </div>
                 </div>
-                <div t-if="networkEmpty" class="o_partner_overview_card o_partner_overview_empty">
+                <div t-if="networkEmpty and part('network')" class="o_partner_overview_card o_partner_overview_empty">
                     <i class="fa fa-exchange" />
                     <span>
                         <b>No relation</b> · <a href="#" t-on-click.prevent="() => this.openRelations()">+ Relation</a>
@@ -323,7 +324,7 @@
                         </t>
                     </span>
                 </div>
-                <div t-else="" class="o_partner_overview_card">
+                <div t-elif="!networkEmpty" class="o_partner_overview_card">
                     <h5>
                         <span>Network</span>
                         <a href="#" t-on-click.prevent="() => this.openRelations()">Relations →</a>

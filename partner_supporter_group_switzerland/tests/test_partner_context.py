@@ -6,7 +6,7 @@ from unittest.mock import patch
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, fields
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, new_test_user, tagged
 
 
 @tagged("post_install", "-at_install")
@@ -45,6 +45,22 @@ class TestPartnerContext(TransactionCase):
         arch = partner_obj.get_view(self.form_view.id, "form")["arch"]
         self.assertIn("ctx_overview", arch)
 
+    def test_form_opens_without_other_rights(self):
+        """Every employee opens a partner, also without the sponsorship rights."""
+        user = new_test_user(
+            self.env, login="partner_context_plain", groups="base.group_user"
+        )
+        form = Form(self.thomas.with_user(user), view=self.form_view)
+        self.assertEqual(form.firstname, "Thomas")
+
+    def test_refused_part_is_named(self):
+        """A part refused by a record rule is named too, once."""
+        refused = {"no_access": True}
+        data = self.thomas._context_with_hidden(
+            "involvement", {"activities": refused, "origins": refused, "zoom": False}
+        )
+        self.assertEqual(data["hidden"], ["Activities", "Sponsorships"])
+
     def test_full_form(self):
         action = self.thomas.action_open_full_form()
         self.assertEqual(action["res_id"], self.thomas.id)
@@ -57,6 +73,7 @@ class TestPartnerContext(TransactionCase):
         self.assertEqual(
             set(overview),
             {
+                "hidden",
                 "attention",
                 "figures",
                 "sponsorship",
@@ -153,7 +170,6 @@ class TestPartnerContext(TransactionCase):
         figures = overview["figures"]
         self.assertEqual(figures["given_amount"], 0.0)
         self.assertFalse(figures["since"])
-        self.assertEqual(overview["followup"]["requests"], 1)
         self.assertEqual(overview["involvement"]["events"], int(has_events))
         self.assertEqual(
             [

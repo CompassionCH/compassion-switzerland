@@ -286,8 +286,9 @@
                                         />
                                         <field name="birthdate_date" invisible="is_company" />
                                         <field name="age" invisible="is_company or not birthdate_date" />
-                                        <field name="sponsored_child_ids" invisible="1" />
-                                        <field name="preferred_name" invisible="not sponsored_child_ids" />
+                                        <field name="sponsored_child_ids" invisible="1" groups="child_compassion.group_sponsorship" />
+                                        <field name="preferred_name" invisible="not sponsored_child_ids" groups="child_compassion.group_sponsorship" />
+                                        <field name="preferred_name" invisible="not preferred_name" groups="!child_compassion.group_sponsorship" />
                                         <field name="address_name" />
                                     </group>
                                 </div>

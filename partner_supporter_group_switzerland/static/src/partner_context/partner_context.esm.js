@@ -88,6 +88,15 @@ export class PartnerContext extends Component {
     return this.state.resId === this.props.record.resId;
   }
 
+  /** What the user may not see in this context. The follow-up shows in several
+   * parts of the form: only the first one tells it. */
+  get hidden() {
+    const { part, record } = this.props;
+    return record.resId && this.loaded && (!part || part === "summary")
+      ? this.state.data.hidden || []
+      : [];
+  }
+
   async load() {
     const key = this.key;
     const data = cacheOf(this.props.record).get(key) || (await this.fetch(key));

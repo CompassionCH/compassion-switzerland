@@ -49,8 +49,8 @@
                     <t t-call="partner_supporter_group_switzerland.DonationEntries" />
                 </div>
                 <div class="o_partner_donations_column">
-                    <t t-if="data.payment.lines.length" t-call="partner_supporter_group_switzerland.DonationPayment" />
-                    <t t-if="data.invoices" t-call="partner_supporter_group_switzerland.DonationInvoices" />
+                    <t t-if="part('payment') and data.payment.lines.length" t-call="partner_supporter_group_switzerland.DonationPayment" />
+                    <t t-if="part('invoices')" t-call="partner_supporter_group_switzerland.DonationInvoices" />
                     <t t-if="data.once" t-call="partner_supporter_group_switzerland.DonationOnce" />
                     <t t-if="part('around') and data.around.lines.length" t-call="partner_supporter_group_switzerland.DonationAround" />
                     <div t-if="part('relationship') and data.relationship.count" class="o_partner_overview_card">
@@ -151,7 +151,7 @@
         <div class="o_partner_overview_card">
             <h5>
                 <span t-esc="donationsTitle" />
-                <a t-if="data.can_open_donations" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_received_donations')">All donations →</a>
+                <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_received_donations')">All donations →</a>
             </h5>
             <div t-if="!donations" class="text-muted"><i class="fa fa-spinner fa-spin me-1" />Loading...</div>
             <div t-elif="!donations.entries.length" class="text-muted">No donation this year</div>
@@ -280,7 +280,7 @@
                 </div>
             </div>
             <small t-if="data.payment.more" class="d-block text-muted">+ <t t-esc="data.payment.more" /> more</small>
-            <div t-if="!data.invoices" class="o_partner_donations_fact">
+            <div t-if="data.invoices === false" class="o_partner_donations_fact">
                 <span>Invoices</span><span class="o_partner_sponsorship_text_success">nothing overdue</span>
             </div>
         </div>

@@ -6,7 +6,6 @@ from datetime import date
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, fields, models
-from odoo.exceptions import AccessError
 from odoo.osv import expression
 from odoo.tools import format_amount, format_date
 
@@ -18,6 +17,7 @@ from .res_partner import (
 
 GIVING_KINDS = ("sponsorships", "gifts", "once", "regular")
 GIVING_REGULAR_TYPES = ("O", "G")
+GIVING_PROGRAMME_CODES = ("csp", "survival", "m2m_")
 GIVING_FOLDED_KINDS = ("sponsorships", "regular")
 GIVEN_FIELDS = (
     "date",
@@ -46,9 +46,10 @@ class ResPartner(models.Model):
     """Donations context of the partner form: what the partner
     gives, how it pays, and what is stuck.
 
-    Everyone who may open the partner sees it, so the accounting is read as
-    superuser: only what these methods return is shown. The lists behind the
-    links keep their own rights."""
+    The accounting is read with the rights of the user: without them the form says
+    that the donations are hidden, never that there is none. A user of the
+    sponsorships only may read a donation but not its contract, when it has no
+    child: the product then tells what it is for."""
 
     _inherit = "res.partner"  # pylint: disable=consider-merging-classes-inherited
 
@@ -88,12 +89,8 @@ class ResPartner(models.Model):
         )
 
     def _given_lines(self, since=None, until=None):
-        return (
-            self.env["account.move.line"]
-            .sudo()
-            .search_fetch(
-                self._given_domain(since, until), GIVEN_FIELDS, order="id desc"
-            )
+        return self.env["account.move.line"].search_fetch(
+            self._given_domain(since, until), GIVEN_FIELDS, order="id desc"
         )
 
     @staticmethod
@@ -114,20 +111,16 @@ class ResPartner(models.Model):
     def _given_summary(self):
         """Everything these partners ever gave: {total, first, last}, the days
         are False when they never gave."""
-        groups = (
-            self.env["account.move.line"]
-            .sudo()
-            ._read_group(
-                self._given_domain(),
-                groupby=["payment_state"],
-                aggregates=[
-                    "balance:sum",
-                    "last_payment:min",
-                    "last_payment:max",
-                    "date:min",
-                    "date:max",
-                ],
-            )
+        groups = self.env["account.move.line"]._read_group(
+            self._given_domain(),
+            groupby=["payment_state"],
+            aggregates=[
+                "balance:sum",
+                "last_payment:min",
+                "last_payment:max",
+                "date:min",
+                "date:max",
+            ],
         )
         first, last, total = [], [], 0.0
         for state, balance, paid_min, paid_max, date_min, date_max in groups:
@@ -153,8 +146,10 @@ class ResPartner(models.Model):
         """The lines of each kind of giving, only the kinds with a line, in the
         order they show. A gift to a child is known by its product, the others
         by their contract: the general fund share of a sponsorship belongs to
-        the sponsorship."""
-        gifts = self.env.ref("sponsorship_compassion.product_category_gift").sudo()
+        the sponsorship. For a contract the user may not read, the code of the
+        product tells the survival and Compassion Communities ones."""
+        gifts = self.env.ref("sponsorship_compassion.product_category_gift")
+        readable = lines.contract_id._filtered_access("read")
 
         def kind(line):
             path = line.product_id.categ_id.parent_path or ""
@@ -162,9 +157,12 @@ class ResPartner(models.Model):
                 return "gifts"
             if not line.contract_id:
                 return "once"
-            if line.contract_id.type in GIVING_REGULAR_TYPES:
-                return "regular"
-            return "sponsorships"
+            if line.contract_id in readable:
+                regular = line.contract_id.type in GIVING_REGULAR_TYPES
+            else:
+                code = line.product_id.default_code or ""
+                regular = not code.startswith(GIVING_PROGRAMME_CODES)
+            return "regular" if regular else "sponsorships"
 
         groups = lines.grouped(kind)
         return {key: groups[key] for key in GIVING_KINDS if key in groups}
@@ -221,9 +219,8 @@ class ResPartner(models.Model):
         return False
 
     def _context_donations(self):
-        """Data of the donations context. The parts that come from other
-        partners and from the opportunities keep the rights of the user: one
-        it may not read doesn't hide the others."""
+        """Data of the donations context. Without the rights on the donations, there
+        is nothing else to show."""
         today = fields.Date.context_today(self)
         partners = self._sponsorship_partners()
         lines = partners._given_lines(date(today.year - DONATION_YEARS + 1, 1, 1))
@@ -233,9 +230,6 @@ class ResPartner(models.Model):
             "years": self._donation_years(lines, summary),
             "last": self._donation_last(partners, summary),
             "once": self._donation_once(lines),
-            "payment": self._donation_payment(),
-            "invoices": self._donation_invoices(),
-            "can_open_donations": self._can_open_donations(),
             "can_open_invoices": self.env["account.move"].has_access("read"),
             "can_open_thanks": self.env["partner.communication.job"].has_access("read"),
             "can_print_receipt": self.env["print.tax_receipt"].has_access("create"),
@@ -246,27 +240,24 @@ class ResPartner(models.Model):
             selected,
             lines.filtered(lambda line: self._given_date(line).year == selected),
         )
-        for name, method in (
-            ("around", self._donation_around),
-            ("relationship", self._involvement_relationship),
-            ("group", self._donation_group),
-        ):
-            try:
-                data[name] = method()
-            except AccessError:
-                data[name] = {"no_access": True}
+        data |= self._context_parts(
+            {
+                "payment": self._donation_payment,
+                "invoices": self._donation_invoices,
+                "around": self._donation_around,
+                "relationship": self._involvement_relationship,
+                "group": self._donation_group,
+            }
+        )
         data["figures"] = self._donation_figures(lines, summary, data)
         return data
-
-    def _can_open_donations(self):
-        return self.env["account.move.line"].has_access("read")
 
     def _donation_figures(self, lines, summary, data):
         """Key figures. What is overdue takes the place of the one-time
         donations. A partner who gave nothing for a year has no figure on what
         it gave: one line says when it last did."""
         figures = []
-        opens = data["can_open_donations"] and "action_view_received_donations"
+        opens = "action_view_received_donations"
         if not data["last"] and summary["last"]:
             last_year = self._giving_last_year(lines)
             figures.append(
@@ -283,8 +274,8 @@ class ResPartner(models.Model):
             )
         figures.append(self._donation_regular_figure(data["payment"]))
         figures.append(
-            self._donation_overdue_figure(data["invoices"], data["can_open_invoices"])
-            or self._donation_once_figure(lines, data["can_open_donations"])
+            self._donation_overdue_figure(data["invoices"])
+            or self._donation_once_figure(lines)
         )
         if not data["last"] and summary["last"]:
             figures.append(
@@ -300,7 +291,7 @@ class ResPartner(models.Model):
 
     def _donation_regular_figure(self, payment):
         """What the running contracts are worth a month."""
-        if not payment["monthly"]:
+        if payment.get("no_access") or not payment["monthly"]:
             return False
         details = []
         if payment["sponsorships"]:
@@ -315,8 +306,8 @@ class ResPartner(models.Model):
             False,
         )
 
-    def _donation_overdue_figure(self, invoices, can_open):
-        if not invoices:
+    def _donation_overdue_figure(self, invoices):
+        if not invoices or invoices.get("no_access"):
             return False
         overdue = invoices["overdue"]
         return {
@@ -329,12 +320,12 @@ class ResPartner(models.Model):
                     count=overdue["count"],
                     date=overdue["since"],
                 ),
-                can_open and "action_view_open_invoices",
+                "action_view_open_invoices",
             ),
             "danger": True,
         }
 
-    def _donation_once_figure(self, lines, can_open):
+    def _donation_once_figure(self, lines):
         """The one-time donations of the last 12 months, for a partner who made
         one in the years shown."""
         once = self._giving_by_kind(lines).get("once")
@@ -354,7 +345,7 @@ class ResPartner(models.Model):
             )
             if recent
             else _("the last on %s", last),
-            can_open and "action_view_one_time_donations",
+            "action_view_one_time_donations",
         )
 
     def _donation_years(self, lines, summary):
@@ -412,17 +403,13 @@ class ResPartner(models.Model):
     def _donation_receipts(self):
         """What became of the tax receipt of each year: {year: text}. A receipt
         made again replaces the one before."""
-        jobs = (
-            self.env["partner.communication.job"]
-            .sudo()
-            .search(
-                [
-                    ("config_id", "=", self.env.ref(TAX_RECEIPT_RULE).id),
-                    ("partner_id", "=", self.id),
-                    ("state", "!=", "cancel"),
-                ],
-                order="date, id",
-            )
+        jobs = self.env["partner.communication.job"].search(
+            [
+                ("config_id", "=", self.env.ref(TAX_RECEIPT_RULE).id),
+                ("partner_id", "=", self.id),
+                ("state", "!=", "cancel"),
+            ],
+            order="date, id",
         )
         receipts = {}
         for job in jobs:
@@ -584,7 +571,7 @@ class ResPartner(models.Model):
         return f"{name} ({place})" if place else name
 
     def _donation_name(self, kind, line):
-        contract = line.contract_id
+        contract = line.contract_id._filtered_access("read")
         product = line.product_id.name or line.name or ""
         child = self._overview_child_name(contract.child_id)
         if kind == "gifts" and child:
@@ -598,7 +585,7 @@ class ResPartner(models.Model):
     def _donation_detail(self, line):
         """Where a donation comes from, how it was paid and by whom."""
         move = line.move_id
-        parts = [line.event_id.name]
+        parts = [line.event_id._filtered_access("read").name]
         if not line.event_id and "campaign_id" in move._fields:
             parts.append(move.campaign_id.title or move.campaign_id.name)
         if line.user_id and line.user_id != line.partner_id:
@@ -611,12 +598,16 @@ class ResPartner(models.Model):
         return " · ".join(part for part in parts if part)
 
     def _donation_thanks(self, move):
-        """What became of the thank-you of a donation, in plain words."""
+        """What became of the thank-you of a donation, in plain words. False when
+        the user may not read it: it must not show as not thanked."""
         job = move.communication_id
+        if not job.has_access("read"):
+            return False
         result = {"id": job.id, "date": "", "mode": ""}
         if job.state == "done":
             mode = self._donation_send_mode(job.send_mode)
-            opened = job.email_id.mail_tracking_ids[:1].state == "opened"
+            email = job.email_id._filtered_access("read")
+            opened = email.mail_tracking_ids[:1].state == "opened"
             return {
                 **result,
                 "state": "done",
@@ -693,18 +684,14 @@ class ResPartner(models.Model):
     def _donation_payment(self):
         """How the partners pay their running contracts, by payment group: what
         is late first, then what is suspended, then the largest."""
-        groups = (
-            self.env["recurring.contract.group"]
-            .sudo()
-            .search(
-                [
-                    ("partner_id", "in", self._sponsorship_partners().ids),
-                    ("contract_ids.state", "in", ACTIVE_SPONSORSHIP_STATES),
-                ]
-            )
+        groups = self.env["recurring.contract.group"].search(
+            [
+                ("partner_id", "in", self._sponsorship_partners().ids),
+                ("contract_ids.state", "in", ACTIVE_SPONSORSHIP_STATES),
+            ]
         )
         contracts = self._donation_running_contracts(groups)
-        paid_until = self.sudo()._sponsorship_paid_until(contracts)
+        paid_until = self._sponsorship_paid_until(contracts)
         late = self._donation_late_months(contracts)
         lines = [
             self._donation_payment_group(group, paid_until, late.get(group, 0))
@@ -730,16 +717,12 @@ class ResPartner(models.Model):
 
     def _donation_late_months(self, contracts):
         """Months overdue of each payment group, gifts left out."""
-        invoice_lines = (
-            self.env["account.move.line"]
-            .sudo()
-            .search(
-                [
-                    ("contract_id", "in", contracts.ids),
-                    ("move_id.invoice_category", "!=", "gift"),
-                ]
-                + self._overdue_invoice_domain("move_id.")
-            )
+        invoice_lines = self.env["account.move.line"].search(
+            [
+                ("contract_id", "in", contracts.ids),
+                ("move_id.invoice_category", "!=", "gift"),
+            ]
+            + self._overdue_invoice_domain("move_id.")
         )
         months = defaultdict(set)
         for line in invoice_lines:
@@ -781,13 +764,13 @@ class ResPartner(models.Model):
 
     def _donation_mandate(self, partner):
         """The mandate the invoices of a direct debit take, without the
-        account number: only its end shows."""
-        mandate = (
-            self.env["account.banking.mandate"]
-            .sudo()
-            .search([("partner_id", "=", partner.id), ("state", "=", "valid")], limit=1)
+        account number: only its end shows, and not the one of a colleague, that
+        Odoo keeps for the human resources and the accounting."""
+        mandate = self.env["account.banking.mandate"].search(
+            [("partner_id", "=", partner.id), ("state", "=", "valid")], limit=1
         )
-        account = mandate.partner_bank_id.sanitized_acc_number or ""
+        bank = mandate.partner_bank_id._filtered_access("read")
+        account = bank.sanitized_acc_number or ""
         return {
             "valid": bool(mandate),
             "since": format_date(self.env, mandate.signature_date)
@@ -808,10 +791,8 @@ class ResPartner(models.Model):
     def _donation_invoices(self):
         """The invoices to pay, only when one is overdue: nearly everyone has
         an open one, billed ahead."""
-        invoices = (
-            self.env["account.move"]
-            .sudo()
-            .search(self._donation_open_invoice_domain(), order="invoice_date_due, id")
+        invoices = self.env["account.move"].search(
+            self._donation_open_invoice_domain(), order="invoice_date_due, id"
         )
         overdue = invoices.filtered_domain(self._overdue_invoice_domain())
         if not overdue:
@@ -865,7 +846,6 @@ class ResPartner(models.Model):
         """Money received that pays no invoice yet."""
         lines = (
             self.env["account.move.line"]
-            .sudo()
             .search(
                 [
                     ("partner_id", "in", self._sponsorship_partners().ids),
@@ -929,10 +909,8 @@ class ResPartner(models.Model):
         )
         around = []
         for partner, link in links.items():
-            lines = (
-                self.env["account.move.line"]
-                .sudo()
-                .union(*(by_partner[p] for p in givers[partner] if p in by_partner))
+            lines = self.env["account.move.line"].union(
+                *(by_partner[p] for p in givers[partner] if p in by_partner)
             )
             if not lines:
                 continue

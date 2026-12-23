@@ -241,23 +241,55 @@ class TestFollowupContext(TransactionCase):
         self.assertFalse(self._data()["unsubscribed"])
 
     def test_plain_user(self):
-        """Without the rights on the requests, the mailings and the surveys:
-        the names show, nothing opens, and the requests are hidden."""
+        """Without the rights on the requests, the mailings and the surveys, they
+        are hidden and named in the note."""
         self._request("Secret")
         self._mailing("sent", days=10)
         self._survey_answer(self.env["survey.survey"].create({"title": "Feedback"}))
         self._subscription(opt_out=True)
         data = self._data(user=self.plain_user)
-        self.assertEqual(data["requests"], {"no_access": True})
-        self.assertEqual(data["closed_requests"], {"no_access": True})
-        self.assertEqual(len(data["mailings"]["lines"]), 1)
-        self.assertFalse(data["mailings"]["can_open"])
-        self.assertEqual(data["surveys"]["lines"][0]["name"], "Feedback")
-        self.assertFalse(data["surveys"]["can_open"])
-        self.assertTrue(data["unsubscribed"])
-        self.assertNotIn("requests", {figure["key"] for figure in data["figures"]})
+        for part in (
+            "requests",
+            "closed_requests",
+            "mailings",
+            "surveys",
+            "unsubscribed",
+        ):
+            self.assertEqual(data[part], {"no_access": True}, part)
+        self.assertEqual(
+            data["hidden"],
+            ["Requests", "Mailings", "Newsletter subscriptions", "Surveys"],
+        )
+        self.assertEqual(data["figures"], [])
         with self.assertRaises(AccessError):
             self.paul.with_user(self.plain_user).action_resubscribe()
+
+    def test_nothing_hidden(self):
+        """No note for a user who may read everything."""
+        user = new_test_user(
+            self.env,
+            login="followup_context_reader",
+            groups="base.group_user,sales_team.group_sale_salesman,"
+            "mass_mailing.group_mass_mailing_user,survey.group_survey_user",
+        )
+        self._mailing("sent", days=10)
+        self._subscription(opt_out=True)
+        data = self._data(user=user)
+        self.assertEqual(data["hidden"], [])
+        self.assertEqual(len(data["mailings"]["lines"]), 1)
+        self.assertTrue(data["unsubscribed"]["list"])
+
+    def test_members_of_a_plain_user(self):
+        """The members show without what the user may not read, never as "yes"
+        nor as no request."""
+        group = self.env["res.partner"].create(
+            {"name": "Rochat", "partner_kind": "supporter_group"}
+        )
+        self.paul.parent_id = group
+        self._subscription(opt_out=True)
+        (member,) = self._data(partner=group, user=self.plain_user)["members"]
+        self.assertEqual(member["newsletter"], "hidden")
+        self.assertIs(member["requests"], False)
 
     def test_supporter_group(self):
         """A supporter group shows the settings of its members."""
@@ -271,7 +303,7 @@ class TestFollowupContext(TransactionCase):
         (member,) = data["members"]
         self.assertEqual(member["id"], self.paul.id)
         self.assertEqual(member["communications"], "physical")
-        self.assertTrue(member["opted_out"])
+        self.assertEqual(member["newsletter"], "no")
         self.assertEqual(member["requests"], 1)
 
     def test_lists(self):
