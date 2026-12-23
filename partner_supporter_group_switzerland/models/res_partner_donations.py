@@ -468,8 +468,7 @@ class ResPartner(models.Model):
     def get_partner_donations(self, year):
         """The donations of one calendar year, for the list of the donations
         context."""
-        self.ensure_one()
-        self.check_access("read")
+        self._check_context_access()
         year = int(year)
         lines = self._sponsorship_partners()._given_lines(
             date(year, 1, 1), date(year + 1, 1, 1)

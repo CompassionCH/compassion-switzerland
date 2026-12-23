@@ -870,7 +870,6 @@ msgstr "Communication"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
-#: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 msgid "Communications"
 msgstr "Communications"
 
@@ -2770,6 +2769,12 @@ msgid ""
 " for it."
 msgstr ""
 "Ce partenaire s'est désinscrit de %s. Ne le réinscrire que s'il l'a demandé."
+
+#. module: partner_supporter_group_switzerland
+#. odoo-python
+#: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
+msgid "The partner form by context is for the staff."
+msgstr "La fiche partenaire par contexte est réservée au personnel."
 
 #. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context

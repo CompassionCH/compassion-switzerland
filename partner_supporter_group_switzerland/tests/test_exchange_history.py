@@ -292,6 +292,85 @@ class TestExchangeHistory(TransactionCase):
             ["Call of Anna", "Call of the group"],
         )
 
+    def test_request_without_partner(self):
+        """An exchange linked to no partner, received from the shared mailbox,
+        is shown once, for the supporter group."""
+        group, *_members = self._create_group()
+        claim = self.env["crm.claim"].create(
+            {
+                "name": "Question about the magazine",
+                "email_from": group.email,
+                "date": fields.Datetime.now() - relativedelta(days=2),
+            }
+        )
+        claim.partner_id = False
+        lines = group.refresh_exchange_history()["lines"]
+        found = [line for line in lines if "about the magazine" in line["subject"]]
+        self.assertEqual([line["contact_id"] for line in found], [group.id])
+
+    def test_mailing_to_a_mailing_contact(self):
+        """A mailing sent to the mailing contact of a member is the one of this
+        member, not of the other who shares its mailbox."""
+        group, anna, peter, _luca = self._create_group()
+        contact = self.env["mailing.contact"].create(
+            {"name": peter.name, "email": peter.email, "partner_id": peter.id}
+        )
+        mailing = self.env["mailing.mailing"].create(
+            {
+                "subject": "News of December",
+                "mailing_model_id": self.env["ir.model"]._get_id("mailing.contact"),
+            }
+        )
+        trace = self.env["mailing.trace"].create(
+            {
+                "mass_mailing_id": mailing.id,
+                "model": "mailing.contact",
+                "res_id": contact.id,
+                "email": peter.email,
+                "sent_datetime": fields.Datetime.now() - relativedelta(days=1),
+                "trace_status": "sent",
+            }
+        )
+        self.assertEqual(trace.partner_id, peter)
+        line = self._line(group.refresh_exchange_history()["lines"], mailing.subject)
+        self.assertEqual(line["contact_id"], peter.id)
+        self.assertNotIn(
+            mailing.subject,
+            [line["subject"] for line in anna.refresh_exchange_history()["lines"]],
+        )
+
+    def test_member_of_an_unreadable_group(self):
+        """A member keeps its own history when the user can't read its group."""
+        group, _anna, _peter, luca = self._create_group()
+        self.env["ir.rule"].create(
+            {
+                "name": "Hide one supporter group",
+                "model_id": self.env["ir.model"]._get_id("res.partner"),
+                "domain_force": [("id", "!=", group.id)],
+            }
+        )
+        history = luca.with_user(self.user).refresh_exchange_history()
+        self.assertEqual(history["contacts"], [])
+        self._line(history["lines"], "Call of Luca")
+
+    def test_portal_own_partner(self):
+        """A portal user can read its own partner, but not what the form shows
+        to the staff about it."""
+        portal = new_test_user(
+            self.env, login="context_portal_own", groups="base.group_portal"
+        )
+        partner = portal.partner_id.with_user(portal)
+        partner.check_access("read")
+        for method, args in (
+            ("get_partner_context_data", ["overview"]),
+            ("get_partner_context_data", ["donations"]),
+            ("get_partner_donations", [2026]),
+            ("get_exchange_history", []),
+            ("refresh_exchange_history", []),
+        ):
+            with self.subTest(method=method, args=args), self.assertRaises(AccessError):
+                getattr(partner, method)(*args)
+
     def test_person_alone(self):
         """Nothing to filter by for a partner without a supporter group."""
         self.assertEqual(self.thomas.refresh_exchange_history()["contacts"], [])

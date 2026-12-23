@@ -134,14 +134,20 @@ export class ExchangeHistory extends Component {
       this.state.loading = false;
       return;
     }
-    const data = await this.orm.call("res.partner", "get_exchange_history", [
-      [resId],
-    ]);
+    let data = false;
+    try {
+      data = await this.orm.call("res.partner", "get_exchange_history", [
+        [resId],
+      ]);
+    } finally {
+      if (token === this.loadToken) {
+        this.state.loading = false;
+      }
+    }
     if (token !== this.loadToken) {
       return;
     }
     this.applyFirstPage(data);
-    this.state.loading = false;
     if (data.stale) {
       await this.refresh();
     }

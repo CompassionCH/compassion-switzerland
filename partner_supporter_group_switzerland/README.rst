@@ -289,8 +289,8 @@ Not part of the current scope.
 8. Partner form by context
 --------------------------
 
-- **D8.6 Smart buttons.** Communications and Interaction Resume may go
-  once the contexts show the same information.
+- **D8.6 Smart buttons.** Interaction Resume may go once the contexts
+  show the same information.
 - **D8.7 Cleanup of the tags (to decide with marketing, not code).** On
   the anonymised copy, an active partner has 5 tags on median, 14 at the
   90th percentile and up to 35. 95 % of the links come from the smart

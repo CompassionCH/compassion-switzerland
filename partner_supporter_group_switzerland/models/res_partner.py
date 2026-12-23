@@ -276,7 +276,7 @@ class ResPartner(models.Model):
 
     def _is_supporter_group_member(self):
         self.ensure_one()
-        return self.parent_id.partner_kind == "supporter_group" and (
+        return self.sudo().parent_id.partner_kind == "supporter_group" and (
             self.type == "contact"
         )
 
@@ -510,10 +510,18 @@ class ResPartner(models.Model):
             "target": "current",
         }
 
+    def _check_context_access(self):
+        """The contexts of the form read a part of their data as superuser, for
+        the staff only: a portal user may read its own partner, but not what the
+        staff sees about it."""
+        self.ensure_one()
+        if not self.env.user._is_internal():
+            raise AccessError(_("The partner form by context is for the staff."))
+        self.check_access("read")
+
     def get_partner_context_data(self, context_name):
         """Summary shown by one context of the partner form."""
-        self.ensure_one()
-        self.check_access("read")
+        self._check_context_access()
         method = {
             "overview": self._context_overview,
             "sponsorship": self._context_sponsorship,
@@ -1445,8 +1453,7 @@ class ResPartner(models.Model):
         refresh_exchange_history next. An older page is fetched first if the
         cache doesn't hold it yet.
         """
-        self.ensure_one()
-        self.check_access("read")
+        self._check_context_access()
         page = max(int(page or 0), 0)
         people = self._history_people()
         if page:
@@ -1487,8 +1494,7 @@ class ResPartner(models.Model):
         Called in the background when the form opens on a stale cache, and
         after a message, a note or an activity was written from the panel.
         """
-        self.ensure_one()
-        self.check_access("read")
+        self._check_context_access()
         for person in self._history_people():
             person._fetch_history_page(0)
         return self.get_exchange_history(0)
@@ -1604,32 +1610,25 @@ class ResPartner(models.Model):
         shown = {}
         for resume in resumes.sorted(lambda r: order[r.partner_id.id]):
             holder_id = resume.partner_id.id
-            owner_id = person_ids.get(
-                owners.get((resume.res_model, resume.res_id)), holder_id
-            )
-            if owner_id not in order:
+            owner_id = person_ids.get(owners.get((resume.res_model, resume.res_id)))
+            if owner_id and owner_id not in order:
                 continue
             identity = resume._identity()[1:]
             if identity not in shown or holder_id == owner_id:
-                shown[identity] = (resume.id, owner_id)
+                shown[identity] = (resume.id, owner_id or holder_id)
         return dict(shown.values())
 
     @api.model
     def _history_source_partners(self, resumes):
         """Partner the source of each entry is linked to, read as superuser as
-        the resume does: {(model, record id): partner id}. A mass mailing has no
-        partner field, but the record it was sent to."""
+        the resume does: {(model, record id): partner id}."""
         ids_by_model = {}
         for resume in resumes:
             ids_by_model.setdefault(resume.res_model, set()).add(resume.res_id)
         owners = {}
         for model, record_ids in ids_by_model.items():
             for source in self.env[model].sudo().browse(record_ids).exists():
-                if model == "mailing.trace":
-                    owner_id = source.model == self._name and source.res_id
-                else:
-                    owner_id = source.partner_id.id
-                owners[model, source.id] = owner_id
+                owners[model, source.id] = source.partner_id.id
         return owners
 
     def _history_resume_contexts(self, resumes):
