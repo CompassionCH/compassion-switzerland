@@ -251,27 +251,29 @@
                             <span t-esc="tile.label" />
                             <b t-esc="tile.value" />
                         </button>
-                        <div t-if="age" class="o_partner_overview_pref o_partner_overview_pref_set">
-                            <i class="fa fa-user-o" />
-                            <span>Age</span>
-                            <b><t t-esc="age" /> years</b>
-                        </div>
-                        <button
-                            t-elif="!props.readonly"
-                            type="button"
-                            class="o_partner_overview_pref o_partner_overview_pref_off"
-                            t-att-title="addTitle"
-                            t-on-click="() => props.openContext('ctx_followup', 'birthdate_date')"
-                        >
-                            <i class="fa fa-user-o" />
-                            <span>Age</span>
-                            <b>unknown</b>
-                        </button>
-                        <div t-else="" class="o_partner_overview_pref o_partner_overview_pref_off">
-                            <i class="fa fa-user-o" />
-                            <span>Age</span>
-                            <b>unknown</b>
-                        </div>
+                        <t t-if="!props.record.data.is_company">
+                            <div t-if="age" class="o_partner_overview_pref o_partner_overview_pref_set">
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b><t t-esc="age" /> years</b>
+                            </div>
+                            <button
+                                t-elif="!props.readonly"
+                                type="button"
+                                class="o_partner_overview_pref o_partner_overview_pref_off"
+                                t-att-title="addTitle"
+                                t-on-click="() => props.openContext('ctx_followup', 'birthdate_date')"
+                            >
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b>unknown</b>
+                            </button>
+                            <div t-else="" class="o_partner_overview_pref o_partner_overview_pref_off">
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b>unknown</b>
+                            </div>
+                        </t>
                     </div>
                     <div t-if="!followup.no_access" class="o_partner_overview_chips">
                         <span t-if="followup.segment" class="o_partner_overview_chip">Segment: <t t-esc="followup.segment" /></span>
@@ -331,9 +333,10 @@
                             >
                                 <span class="o_partner_overview_badge_icon"><i class="fa fa-flag" /></span>
                                 <b t-esc="involvement.crowdfundings" />
-                                <small class="text-muted">
+                                <small t-if="involvement.crowdfunding_amount" class="text-muted">
                                     crowdfunding · <t t-esc="involvement.crowdfunding_amount" />
                                 </small>
+                                <small t-else="" class="text-muted">crowdfunding</small>
                             </div>
                             <div
                                 t-if="involvement.church_members"

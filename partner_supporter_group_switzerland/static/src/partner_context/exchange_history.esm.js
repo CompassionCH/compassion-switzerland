@@ -5,6 +5,7 @@ import { Component, onMounted, onWillUpdateProps, useState } from "@odoo/owl";
 import { FormRenderer } from "@web/views/form/form_renderer";
 import { _t } from "@web/core/l10n/translation";
 import { formView } from "@web/views/form/form_view";
+import { readOrReport } from "./reading.esm";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 
@@ -69,6 +70,7 @@ export class ExchangeHistory extends Component {
       attachmentCount: 0,
       openLines: {},
       refreshFailed: false,
+      loadFailed: false,
     };
   }
 
@@ -128,6 +130,8 @@ export class ExchangeHistory extends Component {
     return TYPE_ICONS[line.type] || TYPE_ICONS.Other;
   }
 
+  /** Read the first page. When it fails, the panel says so: an empty list would
+   * look like a partner without exchanges. */
   async start(resId) {
     const token = ++this.loadToken;
     Object.assign(this.state, this.emptyState());
@@ -135,17 +139,14 @@ export class ExchangeHistory extends Component {
       this.state.loading = false;
       return;
     }
-    let data = false;
-    try {
-      data = await this.orm.call("res.partner", "get_exchange_history", [
-        [resId],
-      ]);
-    } finally {
-      if (token === this.loadToken) {
-        this.state.loading = false;
-      }
-    }
+    const data = await readOrReport(
+      this.orm.call("res.partner", "get_exchange_history", [[resId]]),
+    );
     if (token !== this.loadToken) {
+      return;
+    }
+    Object.assign(this.state, { loading: false, loadFailed: !data });
+    if (!data) {
       return;
     }
     this.applyFirstPage(data);
@@ -176,6 +177,7 @@ export class ExchangeHistory extends Component {
 
   applyFirstPage(data) {
     Object.assign(this.state, {
+      loadFailed: false,
       filters: data.filters,
       contacts: data.contacts,
       activities: data.activities,

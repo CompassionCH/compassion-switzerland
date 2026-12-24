@@ -161,13 +161,53 @@ class TestPartnerDedup(TransactionCase):
         self.assertEqual(alias.type, "email_alias")
         self.assertEqual(alias.partner_kind, "person")
 
-    def _church_with_a_couple(self):
+    def test_family_is_not_one_of_its_persons(self):
+        """A family sharing the e-mail of a person is not merged with it, while two
+        records of the person still are."""
+        family = self._person(
+            False,
+            "Mixo",
+            title=self.env.ref("partner_compassion.res_partner_title_family").id,
+            email="mixo@example.ch",
+            street="Weg 1",
+            zip="1200",
+        )
+        sandra = self._person("Sandra", "Mixo", email="mixo@example.ch")
+        double = self._person("Sandra", "Mixo", email="mixo@example.ch", zip="1200")
+        self._clean()
+        self.assertTrue(family.exists())
+        self.assertEqual(len((sandra | double).exists()), 1)
+
+    def test_people_linked_by_a_record_without_first_name(self):
+        """Two persons are not merged through a record that matches both."""
+        phone = "+41 79 123 45 67"
+        unnamed = self._person(False, "Linko", email="one@linko.ch", phone=phone)
+        other = self._person(False, "Linko", email="two@linko.ch", phone=phone)
+        anna = self._person("Anna", "Linko", email="one@linko.ch")
+        lea = self._person("Lea", "Linko", email="two@linko.ch")
+        self._clean()
+        partners = unnamed | other | anna | lea
+        self.assertEqual(partners.exists(), partners)
+
+    def test_members_of_several_companies(self):
+        """A group without company doesn't bring together the persons of two
+        offices."""
+        other = self.env["res.company"].create({"name": "Other office"})
+        address = {"street": "Weg 1", "zip": "1200"}
+        title = self.env.ref("partner_compassion.res_partner_title_family")
+        self._person(False, "Officed", title=title.id, **address)
+        jan = self._person("Jan", "Officed", company_id=self.env.company.id, **address)
+        ewa = self._person("Ewa", "Officed", company_id=other.id, **address)
+        self._clean()
+        self.assertFalse(jan.parent_id | ewa.parent_id)
+
+    def _church_with_a_couple(self, firstname="Karin und Martin"):
         """A church counting a couple still recorded as a person, and its child
         contact. The cleanup is about to make it a supporter group."""
         church = self.env["res.partner"].create(
             {"name": "Church of Countwil", "partner_kind": "church"}
         )
-        couple = self._person("Karin und Martin", "Counto", church_id=church.id)
+        couple = self._person(firstname, "Counto", church_id=church.id)
         karin = self._person(
             "Karin", "Counto", parent_id=couple.id, church_id=church.id, type="contact"
         )
@@ -183,11 +223,64 @@ class TestPartnerDedup(TransactionCase):
         self.env.invalidate_all()
         self.assertEqual(church.church_member_count, 1)
 
+    def test_fields_of_the_kind_after_the_install(self):
+        """The stored fields that depend on the kind follow it: a person renamed a
+        church or an organisation, and its contact."""
+        firm = self._person(False, "Menuiserie Kindo SA")
+        contact = self._person("Karin", "Kindo", parent_id=firm.id)
+        self.assertFalse(firm.plural)
+        with patch.object(hooks, "clean_duplicates"):
+            post_init_hook(self.env)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(firm.partner_kind, "organisation")
+        self.assertTrue(firm.plural)
+        self.assertEqual(contact.commercial_company_name, firm.name)
+
+    def test_church_of_a_church_after_the_install(self):
+        """A person that becomes a church loses its own church, whose members are
+        counted again."""
+        church = self.env["res.partner"].create(
+            {"name": "Church of Countwil", "partner_kind": "church"}
+        )
+        chapel = self._person(False, "Chiesa", church_id=church.id)
+        self.assertEqual(church.church_member_count, 1)
+        with patch.object(hooks, "clean_duplicates"):
+            post_init_hook(self.env)
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(chapel.partner_kind, "church")
+        self.assertFalse(chapel.church_id)
+        self.assertEqual(church.church_member_count, 0)
+
+    def _family_double(self):
+        title = self.env.ref("partner_compassion.res_partner_title_family")
+        return self._person(
+            False, "Counto", title=title.id, partner_kind="supporter_group"
+        )
+
+    def test_kind_of_the_staff_kept_by_the_job(self):
+        """The kind chosen by the staff before the job stays, with the accounting of
+        the members, whether or not something is merged."""
+        group = self._person("Karin", "Counto", title=self.madam.id)
+        group.partner_kind = "supporter_group"
+        member = self._person("Lea", "Counto", parent_id=group.id, type="contact")
+        double = self._person("Karin", "Counto")
+        for duplicates in ([], double.ids):
+            with self.subTest(duplicates=duplicates):
+                group._dedup_merge(duplicates)
+                self.env.flush_all()
+                self.env.invalidate_all()
+                self.assertEqual(group.partner_kind, "supporter_group")
+                self.assertEqual(member.commercial_partner_id, member)
+        self.assertFalse(double.exists())
+
     def test_kind_changed_by_the_job(self):
-        """What depends on the kind follows it, when the job changes it."""
-        church, couple, karin = self._church_with_a_couple()
+        """What depends on the kind follows it, when the job changes it: the title
+        of the merged family goes to the record kept."""
+        church, couple, karin = self._church_with_a_couple(firstname=False)
         self.assertEqual(karin.commercial_partner_id, karin.parent_id)
-        couple._dedup_merge([])
+        couple._dedup_merge(self._family_double().ids)
         self.env.flush_all()
         self.env.invalidate_all()
         self.assertEqual(couple.partner_kind, "supporter_group")

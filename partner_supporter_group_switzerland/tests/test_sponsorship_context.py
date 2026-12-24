@@ -366,6 +366,38 @@ class TestSponsorshipContext(TransactionCase):
             ("Luz", "Birthday gift"),
         )
 
+    def test_gifts_of_another_office(self):
+        """The yearly gifts show in the currency of their sponsorship."""
+        currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})
+        office = self.env["res.company"].create(
+            {"name": "Other office", "currency_id": currency.id}
+        )
+        contract = self._sponsorship(self.sponsor, self._child("Luz", 1))
+        self._force(contract, birthday_invoice=30, company_id=office.id)
+        sponsor = self.sponsor.with_context(
+            allowed_company_ids=[self.env.company.id, office.id]
+        )
+        (gift,) = sponsor._sponsorship_yearly_gifts(contract.with_env(sponsor.env))
+        self.assertIn("TZL", gift["amount"])
+
+    def test_birthday_on_the_overview(self):
+        """The birthday of a sponsored child is in the overview, not the one of a
+        child whose sponsorship ended."""
+        today = fields.Date.context_today(self.sponsor)
+        birthdate = today + relativedelta(days=5, years=-8)
+        for name, index, state in (("Zawadi", 1, "active"), ("Neema", 2, "terminated")):
+            self._sponsorship(
+                self.sponsor, self._child(name, index, birthdate=birthdate), state
+            )
+        entries = [
+            entry
+            for entry in self.sponsor.get_partner_context_data("overview")["attention"]
+            if entry["key"].startswith("birthday-")
+        ]
+        self.assertEqual(len(entries), 1)
+        self.assertIn("Zawadi", entries[0]["title"])
+        self.assertNotIn("Neema", entries[0]["title"])
+
     def test_payment(self):
         """Late as in the overview: an invoice due for more than a month. The
         last month paid shows in every case, also paid in advance."""

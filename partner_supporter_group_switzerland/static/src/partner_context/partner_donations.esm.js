@@ -4,6 +4,7 @@
 import { Component, onWillUpdateProps, useState } from "@odoo/owl";
 import { CopyButton } from "@web/core/copy_button/copy_button";
 import { _t } from "@web/core/l10n/translation";
+import { readOrReport } from "./reading.esm";
 import { useService } from "@web/core/utils/hooks";
 
 /** Donations of a year shown before "Show more". */
@@ -45,6 +46,7 @@ export class PartnerDonations extends Component {
       opened: {},
       showAll: false,
       amounts: false,
+      failed: false,
     };
   }
 
@@ -85,14 +87,25 @@ export class PartnerDonations extends Component {
   /** Show the donations of a year. When another year is chosen before the
    * answer, it stays: each year keeps its own donations. */
   async chooseYear(year) {
-    Object.assign(this.state, { year, kind: "", opened: {}, showAll: false });
+    Object.assign(this.state, {
+      year,
+      kind: "",
+      opened: {},
+      showAll: false,
+      failed: false,
+    });
     if (!this.state.donations[year]) {
-      const donations = await this.orm.call(
-        "res.partner",
-        "get_partner_donations",
-        [[this.props.record.resId], year],
+      const donations = await readOrReport(
+        this.orm.call("res.partner", "get_partner_donations", [
+          [this.props.record.resId],
+          year,
+        ]),
       );
-      this.state.donations[year] = donations;
+      if (donations) {
+        this.state.donations[year] = donations;
+      } else if (year === this.state.year) {
+        this.state.failed = true;
+      }
     }
   }
 

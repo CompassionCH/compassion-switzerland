@@ -6,6 +6,7 @@ import {
   Many2OneField,
   many2OneField,
 } from "@web/views/fields/many2one/many2one_field";
+import { readOrReport } from "./reading.esm";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
 import { useService } from "@web/core/utils/hooks";
@@ -47,7 +48,8 @@ function openPartner(action, viewId, resId) {
 /**
  * Foyer or company of a person, shown as a band under the name: the parent,
  * the other members, and a link to change it with the usual field. Without a
- * parent, an empty band invites to link the person.
+ * parent, an empty band invites to link the person. When the parent can't be read,
+ * the usual field shows.
  *
  * The record keeps the same object when the parent changes: the id is watched.
  */
@@ -82,10 +84,12 @@ export class PartnerMembershipField extends Component {
 
   async load(parentId) {
     const data = parentId
-      ? await this.orm.call("res.partner", "get_partner_membership", [parentId])
+      ? await readOrReport(
+          this.orm.call("res.partner", "get_partner_membership", [parentId]),
+        )
       : {};
     if (parentId === this.parentId) {
-      this.state.data = data;
+      this.state.data = data || {};
     }
   }
 
@@ -144,11 +148,11 @@ export class PartnerMembers extends Component {
   setup() {
     this.orm = useService("orm");
     this.action = useService("action");
-    this.state = useState({ data: {} });
+    this.state = useState({ data: {}, failed: false });
     onWillStart(() => this.load(this.props.record.resId));
     useEffect(
       (resId) => {
-        if (resId !== this.state.data.id) {
+        if (resId !== this.loadedId) {
           this.load(resId);
         }
       },
@@ -157,11 +161,15 @@ export class PartnerMembers extends Component {
   }
 
   async load(resId) {
+    this.loadedId = resId;
+    this.state.failed = false;
     const data = resId
-      ? await this.orm.call("res.partner", "get_partner_members", [[resId]])
+      ? await readOrReport(
+          this.orm.call("res.partner", "get_partner_members", [[resId]]),
+        )
       : {};
     if (resId === this.props.record.resId) {
-      this.state.data = data;
+      Object.assign(this.state, { data: data || {}, failed: !data });
     }
   }
 

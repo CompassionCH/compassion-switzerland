@@ -1,32 +1,48 @@
 /* Copyright 2026 Compassion CH
    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). */
 
-import { Component, onWillStart, useEffect, useRef, useState } from "@odoo/owl";
+import {
+  Component,
+  EventBus,
+  onWillStart,
+  toRaw,
+  useEffect,
+  useRef,
+  useState,
+} from "@odoo/owl";
+import { useBus, useService } from "@web/core/utils/hooks";
 import { PartnerDonations } from "./partner_donations.esm";
 import { PartnerFollowup } from "./partner_followup.esm";
 import { PartnerInvolvement } from "./partner_involvement.esm";
 import { PartnerOverview } from "./partner_overview.esm";
 import { PartnerSponsorship } from "./partner_sponsorship.esm";
 import { browser } from "@web/core/browser/browser";
+import { readOrReport } from "./reading.esm";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
-import { useService } from "@web/core/utils/hooks";
 
 /**
  * Data of the contexts already read or being read (promises, so that the
- * widgets of a same context read it once), for each form: {form model: Map}. The
- * notebook only renders the open page, so a context is built again each time
- * it is opened: it takes its data from here instead of reading it again. The
- * cache lives as long as the form: coming back to it (breadcrumbs) or
- * reloading the page reads the data again.
+ * widgets of a same context read it once), for each form: {form model: Map}, with
+ * a bus for these widgets. A failed reading is kept as null until it is tried
+ * again, so that its error shows once. The notebook only renders the open page, so
+ * a context is built again each time it is opened: it takes its data from here
+ * instead of reading it again. The cache lives as long as the form: coming back to
+ * it (breadcrumbs) or reloading the page reads the data again.
  */
 const contextCache = new WeakMap();
 
+/** Event of the bus of a form: read a context again, given by its key. */
+const READ_AGAIN = "READ_AGAIN";
+
+/** The cache of the form of a record. Each widget gets its own reactive proxy of
+ * the form model: the model behind it is the same for all. */
 function cacheOf(record) {
-  let cache = contextCache.get(record.model);
+  const model = toRaw(record.model);
+  let cache = contextCache.get(model);
   if (!cache) {
-    cache = new Map();
-    contextCache.set(record.model, cache);
+    cache = Object.assign(new Map(), { bus: new EventBus() });
+    contextCache.set(model, cache);
   }
   return cache;
 }
@@ -46,9 +62,10 @@ function cacheKey(record, contextName) {
  * opened, then keeps it while the form stays open.
  *
  * The record keeps the same object when a new partner is saved or another one is
- * opened: the widget watches its id and last change (the key of the state, see
+ * opened: the widget watches its id and last change (the key requested last, see
  * cacheKey) instead of its props. The resId of the state is the partner of the
- * data shown: after a save, the data stays shown until the new one is read.
+ * data shown: after a save, the data stays shown until the new one is read. When
+ * the reading fails, a message offers to try again.
  */
 export class PartnerContext extends Component {
   static template = "partner_supporter_group_switzerland.PartnerContext";
@@ -68,11 +85,20 @@ export class PartnerContext extends Component {
   setup() {
     this.orm = useService("orm");
     this.root = useRef("root");
-    this.state = useState({ key: false, resId: false, data: {} });
+    this.state = useState({
+      resId: false,
+      data: {},
+      failed: false,
+    });
+    useBus(cacheOf(this.props.record).bus, READ_AGAIN, ({ detail }) => {
+      if (detail === this.key) {
+        this.load();
+      }
+    });
     onWillStart(() => this.load());
     useEffect(
       (key) => {
-        if (key !== this.state.key) {
+        if (key !== this.requestedKey) {
           this.load();
         }
       },
@@ -88,55 +114,73 @@ export class PartnerContext extends Component {
     return this.state.resId === this.props.record.resId;
   }
 
-  /** What the user may not see in this context. The follow-up shows in several
-   * parts of the form: only the first one tells it. */
+  /** The follow-up shows in several parts of the form: only the first one tells
+   * what is hidden or could not be read. */
+  get tellsNotices() {
+    const { part } = this.props;
+    return !part || part === "summary";
+  }
+
+  /** What the user may not see in this context. */
   get hidden() {
-    const { part, record } = this.props;
-    return record.resId && this.loaded && (!part || part === "summary")
+    return this.props.record.resId && this.loaded && this.tellsNotices
       ? this.state.data.hidden || []
       : [];
   }
 
   async load() {
     const key = this.key;
-    const data = await (cacheOf(this.props.record).get(key) || this.fetch(key));
-    if (key === this.key) {
-      Object.assign(this.state, { key, resId: this.props.record.resId, data });
+    this.requestedKey = key;
+    this.state.failed = false;
+    this.show(
+      key,
+      await (cacheOf(this.props.record).get(key) || this.fetch(key)),
+    );
+  }
+
+  /** After a failure: every widget of the context reads the new data. */
+  retry() {
+    const cache = cacheOf(this.props.record);
+    cache.delete(this.key);
+    cache.bus.trigger(READ_AGAIN, this.key);
+  }
+
+  /** Show the data read for a key, null when the reading failed: what was shown
+   * for this partner stays. Another partner may have been opened meanwhile. */
+  show(key, data) {
+    if (key !== this.key) {
+      return;
     }
+    if (data) {
+      Object.assign(this.state, { resId: this.props.record.resId, data });
+    }
+    this.state.failed = !data;
   }
 
   /** Read the data again, after a dialog opened from the context (the
    * child protection documents...) changed the partner. */
   async reload() {
     const key = this.key;
-    const data = await this.fetch(key);
-    if (key === this.key) {
-      Object.assign(this.state, { key, resId: this.props.record.resId, data });
-    }
+    this.show(key, await this.fetch(key));
   }
 
   /** Read the data of the context and keep it in the cache of the form. A
-   * failed reading is not kept. */
+   * failed reading gives null. */
   async fetch(key) {
     const record = this.props.record;
     if (!record.resId) {
       return {};
     }
-    const cache = cacheOf(record);
-    const reading = this.orm.call("res.partner", "get_partner_context_data", [
-      [record.resId],
-      this.props.contextName,
-    ]);
-    cache.set(key, reading);
-    try {
-      return await reading;
-    } catch (error) {
-      cache.delete(key);
-      throw error;
-    }
+    const reading = readOrReport(
+      this.orm.call("res.partner", "get_partner_context_data", [
+        [record.resId],
+        this.props.contextName,
+      ]),
+    );
+    cacheOf(record).set(key, reading);
+    return reading;
   }
 
-  /** Open another context of the form (overview cards). */
   /**
    * Show a context, and put a field of the form in focus (scrolled into
    * view): pageName and fieldName are both optional.

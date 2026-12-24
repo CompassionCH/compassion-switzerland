@@ -63,14 +63,12 @@
                                     <field
                                         name="title"
                                         placeholder="Title"
-                                        required="partner_kind == 'person' and type == 'contact'"
                                         options="{'no_open': True, 'no_create': True}"
                                         class="o_partner_context_title"
                                     />
                                     <field
                                         name="firstname"
                                         placeholder="First name"
-                                        required="partner_kind == 'person' and type == 'contact'"
                                     />
                                     <field
                                         name="lastname"
@@ -361,13 +359,13 @@
                                     <field
                                         name="lastname"
                                         invisible="not form_has_lastname_first"
-                                        required="form_has_lastname_first and lastname_required"
+                                        required="form_has_lastname_first and (lastname_required or (type == 'contact' and not is_company))"
                                     />
                                     <field name="firstname" required="firstname_required" />
                                     <field
                                         name="lastname"
                                         invisible="form_has_lastname_first"
-                                        required="not form_has_lastname_first and lastname_required"
+                                        required="not form_has_lastname_first and (lastname_required or (type == 'contact' and not is_company))"
                                     />
                                 </group>
                             </div>

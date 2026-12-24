@@ -26,9 +26,10 @@ The default form of a partner has one tab per subject:
   mailings and surveys.
 
 Beside the tabs, a history panel replaces the chatter. It shows the interaction
-resume, the notes and the planned activities. The history of a supporter group
-and its members is shared, with a filter by person. The usual form stays
-available with the Full form button.
+resume, the notes and the planned activities. A supporter group shows the
+exchanges of its members too, with a filter by person; a member shows its own and
+those of its supporter group, not those of the other members. The usual form
+stays available with the Full form button.
 
 Everything is read with the rights of the user. What a user may not see is
 hidden, and a note with a lock names it: missing rights never look like a partner

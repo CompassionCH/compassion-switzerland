@@ -403,6 +403,29 @@ class TestExchangeHistory(TransactionCase):
             },
         )
 
+    def test_shared_mailbox_of_an_archived_member(self):
+        """The exchanges of an archived member don't show under the name of the
+        other member who shares its mailbox."""
+        _group, anna, peter, _luca = self._create_group()
+        peter.active = False
+        history = anna.refresh_exchange_history()
+        self.assertEqual(
+            {subject for subject in self._calls(history)},
+            {"Call of Anna", "Call of the group"},
+        )
+
+    def test_unreadable_group_is_not_named(self):
+        """The contexts of a member leave out a supporter group that the user may not
+        read, and still show the rest."""
+        group, anna, _peter, _luca = self._create_group()
+        self._hide(group)
+        member = anna.with_user(self.user)
+        self.assertTrue(member._is_supporter_group_member())
+        overview = member.get_partner_context_data("overview")
+        self.assertFalse(overview["involvement"]["group"])
+        self.assertFalse(member._donation_group())
+        self.assertNotIn(group, member._donation_linked_partners())
+
     def test_portal_own_partner(self):
         """A portal user can read its own partner, but not what the form shows
         to the staff about it."""
@@ -417,9 +440,11 @@ class TestExchangeHistory(TransactionCase):
             ("get_partner_donations", [2026]),
             ("get_exchange_history", []),
             ("refresh_exchange_history", []),
+            ("get_partner_members", []),
         ):
             with self.subTest(method=method, args=args), self.assertRaises(AccessError):
                 getattr(partner, method)(*args)
+        self.assertEqual(partner.get_partner_membership(partner.id), {})
 
     def test_person_alone(self):
         """Nothing to filter by for a partner without a supporter group."""

@@ -10,7 +10,7 @@ from odoo.tests import TransactionCase, new_test_user, tagged
 
 @tagged("post_install", "-at_install")
 class TestInvolvement(TransactionCase):
-    """Involvement and network context of the partner form (T3797)."""
+    """Involvement and network context of the partner form."""
 
     @classmethod
     def setUpClass(cls):
@@ -213,6 +213,38 @@ class TestInvolvement(TransactionCase):
                 self.member.action_view_involvement_events()["domain"]
             ),
         )
+
+    def test_income_of_another_office(self):
+        """The income of the events adds up for the active company only; each event
+        shows its own currency."""
+        currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})
+        office = self.env["res.company"].create(
+            {"name": "Other office", "currency_id": currency.id}
+        )
+        ours = self._event(partner_id=self.church.id)
+        theirs = self._event(name="Easter concert", partner_id=self.church.id)
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE crm_event_compassion SET total_income = 50 WHERE id = %s",
+            [ours.id],
+        )
+        self.env.cr.execute(
+            "UPDATE crm_event_compassion SET total_income = 700, company_id = %s "
+            "WHERE id = %s",
+            [office.id, theirs.id],
+        )
+        self.env.invalidate_all()
+        church = self.church.with_context(
+            allowed_company_ids=[self.env.company.id, office.id]
+        )
+        data = church.get_partner_context_data("involvement")
+        figures = {figure["key"]: figure["value"] for figure in data["figures"]}
+        self.assertEqual(figures["hosted"], "2")
+        self.assertIn("50", figures["income"])
+        self.assertNotIn("750", figures["income"])
+        results = {line["key"]: line["result"] for line in data["activities"]["lines"]}
+        self.assertIn("TZL", results[f"compassion-event-{theirs.id}"])
+        self.assertNotIn("TZL", results[f"compassion-event-{ours.id}"])
 
     def test_events_without_the_website_events(self):
         """The Events app without website_event_compassion: no link between the

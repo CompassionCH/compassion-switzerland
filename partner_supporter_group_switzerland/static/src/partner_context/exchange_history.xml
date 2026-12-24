@@ -132,6 +132,9 @@
                 <div t-elif="state.loading" class="text-muted">
                     <i class="fa fa-spinner fa-spin me-1" />Loading...
                 </div>
+                <t t-elif="state.loadFailed" t-call="partner_supporter_group_switzerland.ReadingFailed">
+                    <t t-set="retry" t-value="() => this.start(props.threadId)" />
+                </t>
                 <t t-else="">
                     <div t-if="!visibleLines.length and !state.updating" class="text-muted py-2">
                         No exchange in this period.

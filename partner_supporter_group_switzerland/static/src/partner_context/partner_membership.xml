@@ -83,8 +83,11 @@
     </t>
 
     <t t-name="partner_supporter_group_switzerland.PartnerMembers">
+        <t t-if="state.failed" t-call="partner_supporter_group_switzerland.ReadingFailed">
+            <t t-set="retry" t-value="() => this.load(props.record.resId)" />
+        </t>
         <a
-            t-if="loaded and kind === 'person' and !state.data.count and !props.readonly"
+            t-elif="loaded and kind === 'person' and !state.data.count and !props.readonly"
             href="#"
             class="o_partner_membership_add_alias"
             t-on-click.prevent="add"

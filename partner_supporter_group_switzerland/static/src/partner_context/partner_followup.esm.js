@@ -18,10 +18,10 @@ const CHECKED_CHANNELS = ["digital", "digital_only"];
  * with their values without paper. The anniversary card, a yes or no, is checked
  * apart. */
 const PAPERLESS = {
-  global_communication_delivery_preference: /only|none/,
-  letter_delivery_preference: /only|none/,
-  photo_delivery_preference: /only|none/,
-  thankyou_preference: /only|none/,
+  global_communication_delivery_preference: /only|none|sms/,
+  letter_delivery_preference: /only|none|sms/,
+  photo_delivery_preference: /only|none|sms/,
+  thankyou_preference: /only|none|sms/,
   tax_certificate: /only|no/,
   nbmag: /email|no_mag/,
 };
@@ -40,6 +40,7 @@ export class PartnerFollowup extends Component {
     part: String,
     data: Object,
     loaded: Boolean,
+    failed: { type: Boolean, optional: true },
     record: Object,
     readonly: { type: Boolean, optional: true },
   };

@@ -373,7 +373,10 @@ class ResPartner(models.Model):
                     "amount": amount,
                     "amount_label": self._given_label(amount),
                     "receipt": receipts.get(year)
-                    or (amount > 0 and self._donation_receipt_to_come(year))
+                    or (
+                        self._given_amount(self._donation_own_lines(year_lines)) > 0
+                        and self._donation_receipt_to_come(year)
+                    )
                     or "",
                 }
             )
@@ -431,6 +434,14 @@ class ResPartner(models.Model):
                 text = _("waiting to be sent")
             receipts[job._tax_receipt_year()] = text
         return receipts
+
+    def _donation_own_lines(self, lines):
+        """Of the donations shown, those on the tax receipt of this partner: a
+        supporter group leaves out the ones of its members, who get their own."""
+        payer = self.commercial_partner_id
+        return lines.filtered(
+            lambda line: line.partner_id.commercial_partner_id == payer
+        )
 
     def _donation_receipt_to_come(self, year):
         """The receipts of a year are sent in January of the next one."""
@@ -771,7 +782,12 @@ class ResPartner(models.Model):
         account number: only its end shows, and not the one of a colleague, that
         Odoo keeps for the human resources and the accounting."""
         mandate = self.env["account.banking.mandate"].search(
-            [("partner_id", "=", partner.id), ("state", "=", "valid")], limit=1
+            [
+                ("partner_id", "=", partner.id),
+                ("company_id", "=", self.env.company.id),
+                ("state", "=", "valid"),
+            ],
+            limit=1,
         )
         bank = mandate.partner_bank_id._filtered_access("read")
         account = bank.sanitized_acc_number or ""
@@ -872,9 +888,9 @@ class ResPartner(models.Model):
 
     def _donation_group(self):
         """For a member of a supporter group: the group, when it gave."""
-        if not self._is_supporter_group_member():
+        group = self._readable_supporter_group()
+        if not group:
             return False
-        group = self.parent_id
         others = group._sponsorship_partners() - self
         if not others._given_summary()["last"]:
             return False
@@ -889,8 +905,8 @@ class ResPartner(models.Model):
                 links.setdefault(
                     relation.other_partner_id, relation.type_selection_id.display_name
                 )
-        if self._is_supporter_group_member():
-            links.setdefault(self.parent_id, _("supporter group"))
+        if group := self._readable_supporter_group():
+            links.setdefault(group, _("supporter group"))
         if self.company_group_id:
             links.setdefault(self.company_group_id, _("group of companies"))
         for company in self.company_group_member_ids:

@@ -170,7 +170,7 @@ class ResPartner(models.Model):
         PARTNER_KINDS,
         string="Partner kind",
         required=True,
-        default="person",
+        default=lambda self: self._default_partner_kind(),
         index=True,
         tracking=True,
         help="Person, supporter group (a couple or a family, parent of one "
@@ -180,6 +180,17 @@ class ResPartner(models.Model):
     company_group_member_count = fields.Integer(
         "Member companies", compute="_compute_company_group_member_count"
     )
+
+    @api.model
+    def _default_partner_kind(self):
+        """An organisation where the context creates companies, as the actions of
+        the Contacts, Customers and Vendors menus do."""
+        context = self.env.context
+        is_company = (
+            context.get("default_is_company")
+            or context.get("default_company_type") == "company"
+        )
+        return "organisation" if is_company else "person"
 
     @api.model
     def _kind_from_company_flag(self, is_company, kind=None):
@@ -215,7 +226,20 @@ class ResPartner(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([self._sync_kind_vals(vals) for vals in vals_list])
+        """The kind is always written: the default values, added later, could
+        contradict the values given."""
+        default_kind = self.default_get(["partner_kind"])["partner_kind"]
+        return super().create(
+            [
+                self._sync_kind_vals(
+                    {
+                        "partner_kind": default_kind,
+                        **self._sync_kind_vals(vals, default_kind),
+                    }
+                )
+                for vals in vals_list
+            ]
+        )
 
     def write(self, vals):
         """When is_company changes alone, the new kind depends on the one of
@@ -231,6 +255,13 @@ class ResPartner(models.Model):
     @api.onchange("partner_kind")
     def _onchange_partner_kind(self):
         self.is_company = self.partner_kind in COMPANY_KINDS
+        if self.partner_kind == "church":
+            self.church_id = False
+
+    @api.constrains("church_id", "partner_kind")
+    def _check_church_id(self):
+        """Checked when the kind changes too: is_church follows it."""
+        return super()._check_church_id()
 
     @api.constrains("partner_kind", "parent_id")
     def _check_supporter_group(self):
@@ -287,6 +318,16 @@ class ResPartner(models.Model):
         return self.sudo().parent_id.partner_kind == "supporter_group" and (
             self.type == "contact"
         )
+
+    def _readable_supporter_group(self):
+        """The supporter group of a member, empty for any other partner or when the
+        user may not read it. The right is checked here: only the kind may be read
+        as superuser (_is_supporter_group_member), and reading more of a hidden group
+        would refuse the whole part of the form that names it."""
+        self.ensure_one()
+        if not self._is_supporter_group_member():
+            return self.browse()
+        return self.parent_id._filtered_access("read")
 
     @api.depends("parent_id.partner_kind", "type")
     def _compute_commercial_partner(self):
@@ -355,14 +396,22 @@ class ResPartner(models.Model):
 
     def _dedup_merge(self, duplicate_ids):
         """Job of the cleanup of the duplicates: merge the duplicates in this
-        partner, one at a time, then set its kind again. A duplicate that can't be
-        merged any more (see merge_obstacle) is left for a review.
+        partner, one at a time. A duplicate that can't be merged any more (see
+        merge_obstacle) is left for a review.
 
-        The kind is set in SQL: what depends on it (the names and the accounting of
-        the members, the member count of the church) is marked as changed.
+        After a merge, the kind is set again from the values of both partners,
+        unless it isn't the one of the rules any more: the staff changed it since
+        the install. The merge is done in SQL: what depends on the kind (the names
+        and the accounting of the members, the member count of the church) is marked
+        as changed.
 
         The install hook is imported here, as it imports this module."""
+        from ..hooks import _kinds_by_rules, _set_partner_kinds
+
         self.ensure_one()
+        kind_of_rules = _kinds_by_rules(self.env, self.ids)[self.id]
+        kept_by_staff = self.partner_kind != kind_of_rules
+        merged = False
         obstacles = []
         for duplicate in self.browse(duplicate_ids).exists():
             obstacle = merge_obstacle(self.env, self, duplicate)
@@ -372,13 +421,14 @@ class ResPartner(models.Model):
             email, normalized = duplicate.email, duplicate.email_normalized
             self._merge_duplicates(duplicate.ids)
             if not duplicate.exists():
+                merged = True
                 self._dedup_keep_email(email, normalized)
         if obstacles:
             schedule_review(self.env, self, REVIEW_SUMMARY, obstacles)
-        from ..hooks import _set_partner_kinds
-
-        _set_partner_kinds(self.env, partner_ids=self.ids)
-        self.modified(["partner_kind", "is_company", "is_church"])
+        if merged and not kept_by_staff:
+            _set_partner_kinds(self.env, partner_ids=self.ids)
+        if merged:
+            self.modified(["partner_kind", "is_company", "is_church"])
         return True
 
     def _dedup_keep_email(self, email, normalized):
@@ -426,7 +476,7 @@ class ResPartner(models.Model):
         if not parent:
             return {}
         try:
-            parent.check_access("read")
+            parent._check_context_access()
             return parent._membership_data([("type", "=", "contact")])
         except AccessError:
             return {}
@@ -434,8 +484,7 @@ class ResPartner(models.Model):
     def get_partner_members(self):
         """Members, contacts and other addresses of a supporter group or a
         company, for the members band of its header."""
-        self.ensure_one()
-        self.check_access("read")
+        self._check_context_access()
         return self._membership_data([])
 
     def _membership_data(self, domain):
@@ -476,6 +525,7 @@ class ResPartner(models.Model):
             "parent_id": self.id,
             "street": self.street,
             "street2": self.street2,
+            "street3": self.street3,
             "city": self.city,
             "state_id": self.state_id.id,
             "zip": self.zip,
@@ -1225,12 +1275,16 @@ class ResPartner(models.Model):
 
     def _sponsorship_gifts(self, sponsorships, ended):
         """The last gifts to the children, of any date, with their number and
-        amount over the last 12 months, and the gifts invoiced each year."""
+        amount over the last 12 months for the active company, and the gifts
+        invoiced each year."""
         gift_obj = self.env["sponsorship.gift"]
         currency = self.env.company.currency_id
         yearly = self._sponsorship_yearly_gifts(sponsorships)
         domain = self._sponsorship_gift_domain()
-        recent = domain + [("gift_date", ">=", self._sponsorship_year_ago())]
+        recent = domain + [
+            ("gift_date", ">=", self._sponsorship_year_ago()),
+            ("company_id", "=", self.env.company.id),
+        ]
         ((count, amount),) = gift_obj._read_group(
             recent, aggregates=["__count", "amount:sum"]
         )
@@ -1282,11 +1336,12 @@ class ResPartner(models.Model):
         }
 
     def _sponsorship_yearly_gifts(self, sponsorships):
-        """Gifts invoiced each year for the running sponsorships."""
-        currency = self.env.company.currency_id
+        """Gifts invoiced each year for the running sponsorships, in the currency
+        of each one."""
         yearly = []
         for contract in self._overview_child_sponsorships(sponsorships):
             name = self._overview_child_name(contract.child_id)
+            currency = self._currency_of_company(contract.company_id)
             for amount, label in (
                 (contract.birthday_invoice, _("Birthday gift")),
                 (contract.christmas_invoice, _("Christmas gift")),
@@ -1301,6 +1356,12 @@ class ResPartner(models.Model):
                         }
                     )
         return yearly
+
+    @api.model
+    def _currency_of_company(self, company):
+        """Currency of a company, the active one by default. Read as superuser: the
+        record shown can be of an office that the user may not read."""
+        return (company.sudo() or self.env.company).currency_id
 
     @staticmethod
     def _sponsorships_of_type(sponsorships, contract_type):
@@ -1425,9 +1486,9 @@ class ResPartner(models.Model):
     def _sponsorship_group(self, sponsorships, ended):
         """For a member of a supporter group: the group, when it has other
         sponsorships."""
-        if not self._is_supporter_group_member():
+        group = self._readable_supporter_group()
+        if not group:
             return False
-        group = self.parent_id
         others = self.env["recurring.contract"].search_count(
             group._sponsorship_domain() + [("id", "not in", sponsorships.ids)]
         )
@@ -1573,7 +1634,8 @@ class ResPartner(models.Model):
 
     def _history_mailbox_people(self):
         """Everyone who may share a mailbox with this partner: its supporter group
-        and all the members. Empty for a partner without supporter group.
+        and all the members, archived ones included. Empty for a partner without
+        supporter group.
 
         Read as superuser, only to know whose exchange is whose: without the people
         hidden from the user, their exchanges would show under the name of another
@@ -1587,7 +1649,7 @@ class ResPartner(models.Model):
             group = partner.parent_id
         else:
             return partner.browse()
-        members = partner.search(
+        members = partner.with_context(active_test=False).search(
             [("parent_id", "=", group.id), ("type", "=", "contact")]
         )
         return partner | group | members
@@ -1677,9 +1739,10 @@ class ResPartner(models.Model):
         The sources are matched by e-mail address, so an exchange of people
         sharing a mailbox is in the resume of each of them. It is shown once,
         for the partner its source is linked to, or else for the first of the
-        people who holds it. The exchanges of anyone else sharing the mailbox are
-        left out: the other members in the history of a member, and the people the
-        user may not read."""
+        people who holds it, also when that partner is not of the supporter group (a
+        duplicate...). The exchanges of anyone else of the group sharing the mailbox
+        are left out: the other members in the history of a member, the archived
+        members, and the people the user may not read."""
         everyone = self._history_mailbox_people()
         if not everyone:
             return dict.fromkeys(resumes.ids, self.id)
@@ -2751,11 +2814,12 @@ class ResPartner(models.Model):
 
     def _overview_followup_card(self, sponsorships):
         """The preferences are read in the form itself: only what is not a
-        field of the form."""
+        field of the form. "unsubscribed" is None when the user may not know."""
+        unsubscribed = self._if_readable(self._followup_unsubscribed, default=None)
         return {
             "segment": self.primary_segment_id.name or "",
             "surveys": self._if_readable(self._followup_survey_count),
-            "unsubscribed": bool(self._if_readable(self._followup_unsubscribed)),
+            "unsubscribed": None if unsubscribed is None else bool(unsubscribed),
         }
 
     def _overview_involvement_card(self, sponsorships):
@@ -2801,11 +2865,16 @@ class ResPartner(models.Model):
         crowdfundings = self._overview_crowdfundings()
         if crowdfundings:
             card["crowdfundings"] = len(crowdfundings)
-            card["crowdfunding_amount"] = format_amount(
-                self.env,
-                sum(project.amount_reached for project, _role in crowdfundings),
-                self.env.company.currency_id,
-            )
+            company = self.env.company
+            ours = [
+                project.amount_reached
+                for project, _role in crowdfundings
+                if (project.website_id.company_id or company) == company
+            ]
+            if ours:
+                card["crowdfunding_amount"] = format_amount(
+                    self.env, sum(ours), company.currency_id
+                )
         protection = self._if_readable(self._involvement_protection)
         card["protection_due"] = bool(protection and protection["record_due"])
         leads = self._involvement_open_leads()
@@ -2817,8 +2886,8 @@ class ResPartner(models.Model):
                 "user": lead.user_id.name or "",
                 "count": len(leads),
             }
-        group = self.parent_id
-        if group.partner_kind == "supporter_group":
+        group = self._readable_supporter_group()
+        if group:
             card["group"] = {
                 "id": group.id,
                 "name": group.name,
@@ -2888,7 +2957,8 @@ class ResPartner(models.Model):
         ]
 
     def _involvement_hosted_figures(self, year_ago):
-        """The events at the place of a company, and what they brought."""
+        """The events at the place of a company, and what they brought. The income is
+        the one of the active company."""
         hosted = self._involvement_hosted_events()
         if not hosted:
             return []
@@ -2917,7 +2987,8 @@ class ResPartner(models.Model):
                     action,
                 )
             )
-        income = sum(hosted.mapped("total_income"))
+        ours = hosted.filtered(lambda event: event.company_id == self.env.company)
+        income = sum(ours.mapped("total_income"))
         if income:
             figures.append(
                 self._involvement_figure(
@@ -3317,7 +3388,6 @@ class ResPartner(models.Model):
             limit=INVOLVEMENT_ACTIVITY_LIMIT,
         )
         fields_ = registrations._fields
-        currency = self.env.company.currency_id
         lines = []
         for registration in registrations:
             event = registration.event_id
@@ -3343,6 +3413,7 @@ class ResPartner(models.Model):
                 and registration.fundraising
                 and registration.amount_objective
             ):
+                currency = registration.currency_id
                 raised = registration.amount_raised
                 objective = registration.amount_objective
                 line["progress"] = min(100, round(100 * raised / objective))
@@ -3376,7 +3447,6 @@ class ResPartner(models.Model):
             ._fields["type"]
             ._description_selection(self.env)
         )
-        currency = self.env.company.currency_id
         lines = []
         for event in events:
             host = event.partner_id == self
@@ -3401,6 +3471,7 @@ class ResPartner(models.Model):
             elif event.won_sponsorships:
                 results.append(_("%s sponsorships", event.won_sponsorships))
             if host and event.total_income:
+                currency = self._currency_of_company(event.company_id)
                 results.append(format_amount(self.env, event.total_income, currency))
             line["result"] = " · ".join(results)
             details = [types.get(event.type, "")]
@@ -3419,7 +3490,6 @@ class ResPartner(models.Model):
             ._fields["state"]
             ._description_selection(self.env)
         )
-        currency = self.env.company.currency_id
         lines = []
         for project, role in projects[:INVOLVEMENT_ACTIVITY_LIMIT]:
             owner = project.project_owner_id == self
@@ -3436,6 +3506,7 @@ class ResPartner(models.Model):
                 {"res_model": "crowdfunding.project", "res_id": project.id},
             )
             line["sort"] = fields.Date.to_string(project.deadline) or ""
+            currency = self._currency_of_company(project.website_id.company_id)
             results = [format_amount(self.env, project.amount_reached, currency)]
             if project.number_sponsorships_reached:
                 results.append(

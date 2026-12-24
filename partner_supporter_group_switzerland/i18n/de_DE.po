@@ -842,7 +842,7 @@ msgstr "Click2dial fehlgeschlagen"
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
-msgid "Click2dial successfull"
+msgid "Click2dial successful"
 msgstr "Click2dial erfolgreich"
 
 #. module: partner_supporter_group_switzerland
@@ -1777,6 +1777,7 @@ msgstr "Nächste Schritte"
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_involvement.xml:0
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.esm.js:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_sponsorship.xml:0
 msgid "No access"
@@ -2844,6 +2845,12 @@ msgid "Thanked on"
 msgstr "Verdankt am"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "The data could not be loaded."
+msgstr "Die Daten konnten nicht geladen werden."
+
+#. module: partner_supporter_group_switzerland
 #. odoo-python
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "The partner form by context is for the staff."
@@ -2920,6 +2927,12 @@ msgstr "Übersetzer/in"
 #: code:addons/partner_supporter_group_switzerland/models/res_partner.py:0
 msgid "Trips & Muskathlon"
 msgstr "Reisen & Muskathlon"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_context.xml:0
+msgid "Try again"
+msgstr "Erneut versuchen"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript
@@ -3128,6 +3141,12 @@ msgstr "in den Präferenzen ändern"
 #: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
 msgid "church members"
 msgstr "Kirchenmitglieder"
+
+#. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_overview.xml:0
+msgid "crowdfunding"
+msgstr "Crowdfunding"
 
 #. module: partner_supporter_group_switzerland
 #. odoo-javascript

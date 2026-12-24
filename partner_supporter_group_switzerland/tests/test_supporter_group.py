@@ -50,6 +50,29 @@ class TestSupporterGroup(TransactionCase):
         self.church.write({"is_company": True})
         self.assertEqual(self.church.partner_kind, "foundation")
 
+    def test_kind_from_the_context(self):
+        """The menus of Contacts create companies by default; the values given
+        win."""
+        companies = self.partner_obj.with_context(default_is_company=True)
+        for vals, kind in (
+            ({"name": "Menuiserie"}, "organisation"),
+            ({"name": "Zingg", "is_company": False}, "person"),
+            ({"name": "Zingg", "partner_kind": "supporter_group"}, "supporter_group"),
+            ({"name": "Kirche", "partner_kind": "church"}, "church"),
+        ):
+            with self.subTest(vals=vals):
+                partner = companies.create(vals)
+                self.assertEqual(partner.partner_kind, kind)
+                self.assertEqual(partner.is_company, kind in ("organisation", "church"))
+        defaults = companies.default_get(["partner_kind", "is_company"])
+        self.assertEqual(defaults, {"partner_kind": "organisation", "is_company": True})
+
+    def test_church_has_no_church(self):
+        """Also when a member of a church becomes one."""
+        self.sandra.church_id = self.church
+        with self.assertRaises(ValidationError):
+            self.sandra.partner_kind = "church"
+
     def test_member_keeps_own_accounting(self):
         self.assertEqual(self.sandra.commercial_partner_id, self.sandra)
         self.assertEqual(self.group.commercial_partner_id, self.group)

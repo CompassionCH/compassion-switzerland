@@ -6,7 +6,7 @@
             <t t-if="props.part === 'settings'" t-call="partner_supporter_group_switzerland.FollowupSettings" />
             <t t-elif="props.part === 'email'" t-call="partner_supporter_group_switzerland.FollowupEmail" />
             <t t-elif="props.record.resId">
-                <div t-if="!props.loaded and props.part === 'summary'" class="text-muted">
+                <div t-if="!props.loaded and !props.failed and props.part === 'summary'" class="text-muted">
                     <i class="fa fa-spinner fa-spin me-1" />Loading...
                 </div>
                 <t t-elif="props.loaded and props.part === 'summary'" t-call="partner_supporter_group_switzerland.FollowupSummary" />

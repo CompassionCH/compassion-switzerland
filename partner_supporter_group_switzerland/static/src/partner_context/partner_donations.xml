@@ -153,7 +153,10 @@
                 <span t-esc="donationsTitle" />
                 <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_received_donations')">All donations →</a>
             </h5>
-            <div t-if="!donations" class="text-muted"><i class="fa fa-spinner fa-spin me-1" />Loading...</div>
+            <t t-if="!donations and state.failed" t-call="partner_supporter_group_switzerland.ReadingFailed">
+                <t t-set="retry" t-value="() => this.chooseYear(state.year)" />
+            </t>
+            <div t-elif="!donations" class="text-muted"><i class="fa fa-spinner fa-spin me-1" />Loading...</div>
             <div t-elif="!donations.entries.length" class="text-muted">No donation this year</div>
             <t t-else="">
                 <div t-if="donations.kinds.length > 1" class="o_partner_sponsorship_filters">

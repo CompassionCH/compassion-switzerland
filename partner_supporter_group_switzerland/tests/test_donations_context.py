@@ -591,6 +591,19 @@ class TestDonationsContext(TransactionCase):
             [p.get_receipt(2026) for p in (group, thomas, claire)], [1100, 35, 7]
         )
 
+    def test_receipt_to_come_of_a_supporter_group(self):
+        """A group whose members only gave gets no receipt: none is announced."""
+        group = self._partner(False, "Berger", partner_kind="supporter_group")
+        thomas = self._partner("Thomas", "Berger", parent_id=group.id, type="contact")
+        self._donation(thomas, date(2026, 6, 1), 30)
+        coming = "to come in January 2027"
+        for partner, receipt in ((group, ""), (thomas, coming)):
+            (year,) = self._data(partner)["years"]["lines"]
+            self.assertEqual((year["amount"], year["receipt"]), (30.0, receipt))
+        self._donation(group, date(2026, 7, 1), 10)
+        (year,) = self._data(group)["years"]["lines"]
+        self.assertEqual(year["receipt"], coming)
+
     def _other_office(self):
         """Another company with its own currency, and what an invoice needs."""
         currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})

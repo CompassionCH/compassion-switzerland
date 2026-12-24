@@ -67,9 +67,9 @@ def _group_title_ids(env):
     ) or (0,)
 
 
-def _set_partner_kinds(env, partner_ids=None):
-    """Give the existing partners their kind, from their tags, title and name.
-    The first matching rule wins.
+def _kinds_query(env, partner_ids=None):
+    """Query of the kind of the partners (id, kind) with its parameters, from their
+    tags, title and name. The first matching rule wins.
 
     - Companies: a name with a legal form is a business, an organisation.
     - Persons: only the partners without parent can be groups or companies, the
@@ -78,17 +78,11 @@ def _set_partner_kinds(env, partner_ids=None):
 
     :param partner_ids: only these partners (the ones kept by a merge)
     """
-    env.flush_all()
-    cr = env.cr
-    title_ids = _group_title_ids(env)
     tag_obj = env["res.partner.category"].with_context(lang="en_US")
     church_tags = tuple(tag_obj.search([("name", "in", CHURCH_TAGS)]).ids) or (0,)
     foundation_tags = tuple(tag_obj.search([("name", "=", FOUNDATION_TAG)]).ids) or (0,)
-    params = {"partner_ids": tuple(partner_ids or ()) or (0,)}
     scope = "WHERE p.id IN %(partner_ids)s" if partner_ids is not None else ""
-    cr.execute(
-        f"""
-        WITH kinds AS (
+    query = f"""
             SELECT p.id, CASE
                 WHEN p.is_company AND (p.is_church OR EXISTS (
                     SELECT 1 FROM res_partner_res_partner_category_rel r
@@ -122,7 +116,35 @@ def _set_partner_kinds(env, partner_ids=None):
             END AS kind
             FROM res_partner p
             {scope}
-        )
+    """
+    return query, {
+        "church_tags": church_tags,
+        "foundation_tags": foundation_tags,
+        "titles": _group_title_ids(env),
+        "partner_ids": tuple(partner_ids or ()) or (0,),
+        **KIND_NAME_PATTERNS,
+    }
+
+
+def _kinds_by_rules(env, partner_ids):
+    """Kind the rules give to these partners as they are now: {id: kind}."""
+    env.flush_all()
+    env.cr.execute(*_kinds_query(env, partner_ids))
+    return dict(env.cr.fetchall())
+
+
+def _set_partner_kinds(env, partner_ids=None):
+    """Give the existing partners their kind (see _kinds_query), in SQL. The stored
+    fields that depend on it are marked as changed.
+
+    :param partner_ids: only these partners (the ones kept by a merge)
+    """
+    env.flush_all()
+    cr = env.cr
+    query, params = _kinds_query(env, partner_ids)
+    cr.execute(
+        f"""
+        WITH kinds AS ({query})
         UPDATE res_partner p
         SET partner_kind = kinds.kind,
             is_company = kinds.kind IN %(company_kinds)s
@@ -130,16 +152,11 @@ def _set_partner_kinds(env, partner_ids=None):
         WHERE kinds.id = p.id
         AND (p.partner_kind IS DISTINCT FROM kinds.kind
              OR p.is_company IS DISTINCT FROM (kinds.kind IN %(company_kinds)s))
+        RETURNING p.id
         """,
-        {
-            "church_tags": church_tags,
-            "foundation_tags": foundation_tags,
-            "titles": title_ids,
-            "company_kinds": COMPANY_KINDS,
-            **params,
-            **KIND_NAME_PATTERNS,
-        },
+        {**params, "company_kinds": COMPANY_KINDS},
     )
+    changed = {row[0] for row in cr.fetchall()}
     _logger.info("Partner kind set on %s partners", cr.rowcount)
     scope = "AND id IN %(partner_ids)s" if partner_ids is not None else ""
     cr.execute(
@@ -160,15 +177,37 @@ def _set_partner_kinds(env, partner_ids=None):
         f"""
         UPDATE res_partner SET is_church = (partner_kind = 'church')
         WHERE is_church IS DISTINCT FROM (partner_kind = 'church') {scope}
+        RETURNING id
         """,
         params,
     )
+    changed |= {row[0] for row in cr.fetchall()}
     if partner_ids is None:
         cr.execute(
             "SELECT partner_kind, count(*) FROM res_partner GROUP BY partner_kind"
         )
         _logger.info("Partner kinds: %s", dict(cr.fetchall()))
     env.invalidate_all()
+    env["res.partner"].browse(sorted(changed)).modified(
+        ["partner_kind", "is_company", "is_church"]
+    )
+    _clear_church_of_churches(env, partner_ids)
+
+
+def _clear_church_of_churches(env, partner_ids=None):
+    """A church can't have a church (_check_church_id): a partner that becomes one
+    loses its own."""
+    domain = [("partner_kind", "=", "church"), ("church_id", "!=", False)]
+    if partner_ids is not None:
+        domain.append(("id", "in", list(partner_ids)))
+    churches = env["res.partner"].with_context(active_test=False).search(domain)
+    if churches:
+        _logger.warning(
+            "%s churches were linked to another church, to review: %s",
+            len(churches),
+            {church.id: church.church_id.id for church in churches},
+        )
+        churches.write({"church_id": False})
 
 
 def _recompute_members(env):

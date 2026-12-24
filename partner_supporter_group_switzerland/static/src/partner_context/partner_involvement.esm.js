@@ -11,7 +11,7 @@ const ACTIVITIES_SHOWN = 10;
 const ORIGIN_COLORS = ["#71639e", "#0d9488", "#e8890c", "#3b82f6", "#9ca3af"];
 
 /**
- * Involvement and network context of the partner form (T3797): key figures,
+ * Involvement and network context of the partner form: key figures,
  * role cards, one activity list filtered by kind, then the relationship
  * (opportunities), the network, and for a company the people to know and its
  * members.

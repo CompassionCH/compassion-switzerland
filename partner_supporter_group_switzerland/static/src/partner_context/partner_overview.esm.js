@@ -9,7 +9,7 @@ import { useService } from "@web/core/utils/hooks";
 const OFF_VALUES = ["none"];
 
 /**
- * Overview context of the partner form (T3788): what to deal
+ * Overview context of the partner form: what to deal
  * with, the key figures, then one card per context. The preferences are the
  * fields of the form: a click on a tile switches the value and saves.
  */
@@ -186,6 +186,16 @@ export class PartnerOverview extends Component {
     );
   }
 
+  /** The user may not know whether the partner unsubscribed: this must not show
+   * as subscribed. */
+  isSubscriptionHidden(tile) {
+    return (
+      tile.name === "opt_out" &&
+      !this.props.record.data.opt_out &&
+      (this.followup.no_access || this.followup.unsubscribed === null)
+    );
+  }
+
   preferenceValue(tile) {
     const record = this.props.record;
     const field = record.fields[tile.name];
@@ -197,6 +207,14 @@ export class PartnerOverview extends Component {
         status: "off",
         editable,
         title: _t("See the preferences"),
+      };
+    }
+    if (this.isSubscriptionHidden(tile)) {
+      return {
+        value: _t("No access"),
+        status: "off",
+        editable,
+        title: editable ? _t("Click to change") : "",
       };
     }
     if (field.type === "boolean") {
@@ -287,7 +305,7 @@ export class PartnerOverview extends Component {
     }
     if (result && typeof result === "object") {
       this.notification.add(_t("Number dialed: %s", result.dialed_number), {
-        title: _t("Click2dial successfull"),
+        title: _t("Click2dial successful"),
         type: "success",
       });
       if (result.action_model) {

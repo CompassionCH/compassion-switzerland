@@ -55,9 +55,29 @@ class TestPartnerContext(TransactionCase):
         form = Form(self.thomas.with_user(user), view=self.form_view)
         self.assertEqual(form.firstname, "Thomas")
 
+    def test_only_the_last_name_is_required(self):
+        """A contact without title nor first name can be changed; without a last
+        name it can't. The groups and the companies have one name."""
+        form = Form(self.env["res.partner"], view=self.form_view)
+        form.lastname = "Zingg"
+        contact = form.save()
+        self.assertEqual((contact.partner_kind, contact.name), ("person", "Zingg"))
+        form = Form(self.env["res.partner"], view=self.form_view)
+        form.firstname = "Thomas"
+        with self.assertRaises(AssertionError):
+            form.save()
+        group = self.env["res.partner"].create(
+            {"lastname": "Zingg", "partner_kind": "supporter_group"}
+        )
+        for partner in (group, self.church):
+            with self.subTest(kind=partner.partner_kind):
+                with Form(partner, view=self.form_view) as form:
+                    form.phone = "+41 79 123 45 67"
+                self.assertTrue(partner.phone)
+
     def test_address_without_personal_name(self):
-        """Only a contact needs a title and a first name: an invoice address or an
-        e-mail alias can be changed without them."""
+        """An invoice address or an e-mail alias can be changed without a title nor
+        a first name."""
         for address_type in ("invoice", "delivery", "other", "email_alias"):
             with self.subTest(type=address_type):
                 address = self.env["res.partner"].create(
@@ -70,10 +90,6 @@ class TestPartnerContext(TransactionCase):
                 with Form(address, view=self.form_view) as form:
                     form.lastname = "Billing office"
                 self.assertEqual(address.name, "Billing office")
-        form = Form(self.env["res.partner"], view=self.form_view)
-        form.lastname = "Zingg"
-        with self.assertRaises(AssertionError):
-            form.save()
 
     def test_refused_part_is_named(self):
         """A part refused by a record rule is named too, once."""

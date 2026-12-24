@@ -242,6 +242,8 @@ class TestFollowupContext(TransactionCase):
         overview = self.paul.get_partner_context_data("overview")
         self.assertTrue(overview["followup"]["unsubscribed"])
         self.paul.action_resubscribe()
+        overview = self.paul.get_partner_context_data("overview")
+        self.assertIs(overview["followup"]["unsubscribed"], False)
         self.assertFalse(subscription.opt_out)
         self.assertFalse(self._data()["unsubscribed"])
 
@@ -266,6 +268,10 @@ class TestFollowupContext(TransactionCase):
             ["Requests", "Mailings", "Newsletter subscriptions", "Surveys"],
         )
         self.assertEqual(data["figures"], [])
+        overview = self.paul.with_user(self.plain_user).get_partner_context_data(
+            "overview"
+        )
+        self.assertIsNone(overview["followup"]["unsubscribed"])
         with self.assertRaises(AccessError):
             self.paul.with_user(self.plain_user).action_resubscribe()
 

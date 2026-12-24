@@ -15,7 +15,8 @@ are not companies.
    e-mail or an address (spouses, households), become the members of a new
    supporter group.
 4. The same person recorded several times is merged, in jobs: same e-mail and
-   first name (or one missing), same name and address, same name and phone.
+   first name (or one missing), same name and address, same name and phone. A
+   family (a plural title) is never merged with one of its persons.
    Partners with more than one user or running sponsorship are never merged:
    a review activity is scheduled instead.
 
@@ -69,7 +70,7 @@ def clean_duplicates(env, group_title_ids, partner_ids=None):
     archive_redundant_children(env, partner_ids)
     attach_members(env, group_title_ids, partner_ids)
     group_households(env, group_title_ids, partner_ids)
-    enqueue_merges(env, partner_ids)
+    enqueue_merges(env, group_title_ids, partner_ids)
 
 
 def _key(text):
@@ -221,13 +222,14 @@ def archive_redundant_children(env, partner_ids=None):
 
 def attach_members(env, group_title_ids, partner_ids=None):
     """A person with the last name and address of a partner with a plural title
-    becomes its member. A person matching several groups is left as it is."""
+    becomes its member. A person matching several groups is left as it is, and so
+    are the persons of several companies matching the same group."""
     persons = _read_persons(env.cr, partner_ids)
     groups = defaultdict(list)
     for person in persons.values():
         if person["title"] in group_title_ids and person["address"]:
             groups[(person["last"], person["address"])].append(person["id"])
-    members = {}
+    matches = defaultdict(list)
     ambiguous = 0
     for person in persons.values():
         if person["title"] in group_title_ids or not person["first"]:
@@ -238,13 +240,19 @@ def attach_members(env, group_title_ids, partner_ids=None):
             if _compatible_companies([person, persons[group_id]])
         ]
         if len(matching) == 1:
-            members[person["id"]] = matching[0]
+            matches[matching[0]].append(person["id"])
         elif matching:
             ambiguous += 1
+    members = {}
+    for group_id, ids in matches.items():
+        if _compatible_companies([persons[pid] for pid in (group_id, *ids)]):
+            members.update(dict.fromkeys(ids, group_id))
+        else:
+            ambiguous += len(ids)
     _set_members(env, members)
     _logger.info(
         "%s persons attached to %s supporter groups, %s matching several groups "
-        "left as they are",
+        "or of several companies left as they are",
         len(members),
         len(set(members.values())),
         ambiguous,
@@ -326,6 +334,7 @@ def _create_group(env, rows):
             "title": group_title.id if group_title else False,
             "street": source.street,
             "street2": source.street2,
+            "street3": source.street3,
             "zip": source.zip,
             "city": source.city,
             "state_id": source.state_id.id,
@@ -339,10 +348,22 @@ def _create_group(env, rows):
     )
 
 
-def _find_duplicate_groups(persons):
+def _same_person(rows, group_title_ids):
+    """Whether the rows can all be the same person: one first name at most, and no
+    family (a plural title) beside a person with a first name."""
+    families = [r for r in rows if r["title"] in group_title_ids]
+    people = [r for r in rows if r["first"] and r["title"] not in group_title_ids]
+    return len({r["first"] for r in rows if r["first"]}) <= 1 and not (
+        families and people
+    )
+
+
+def _find_duplicate_groups(persons, group_title_ids):
     """Groups of ids of the same person, linked by any rule: same name and
     address, same name and phone, or same e-mail with the same first name (or one
-    missing) and a compatible address."""
+    missing) and a compatible address. A family sharing the e-mail of one of its
+    persons is left out. The rules can link different people through a record
+    without a first name: see _same_person."""
     keys = defaultdict(list)
     by_email = defaultdict(list)
     for person in persons.values():
@@ -353,10 +374,10 @@ def _find_duplicate_groups(persons):
         if person["full"]:
             for phone in person["phones"]:
                 keys[("phone", person["full"], phone)].append(person["id"])
-    for email, rows in by_email.items():
-        if len({r["first"] for r in rows if r["first"]}) <= 1 and (
-            _compatible_addresses(rows)
-        ):
+    for email, sharing in by_email.items():
+        single = [r for r in sharing if r["title"] not in group_title_ids]
+        rows = single if any(r["first"] for r in single) else sharing
+        if _same_person(rows, group_title_ids) and _compatible_addresses(rows):
             keys[("email",) + email] = [r["id"] for r in rows]
     return _clusters(keys)
 
@@ -384,18 +405,21 @@ def _clusters(keys):
     return [sorted(ids) for ids in clusters.values() if len(ids) > 1]
 
 
-def enqueue_merges(env, partner_ids=None):
+def enqueue_merges(env, group_title_ids, partner_ids=None):
     """One job per kept partner, merging its duplicates in it. With other
     birthdates, the same name is another person (a relative...). Partners of
     different companies belong to different offices."""
     persons = _read_persons(env.cr, partner_ids)
-    groups = _find_duplicate_groups(persons)
+    groups = _find_duplicate_groups(persons, group_title_ids)
     involved = {pid: persons[pid] for group in groups for pid in group}
     _add_usage(env.cr, involved)
     partners = env["res.partner"]
-    jobs = merged = flagged = different = companies = 0
+    jobs = merged = flagged = different = companies = several = 0
     for ids in groups:
         rows = [persons[pid] for pid in ids]
+        if not _same_person(rows, group_title_ids):
+            several += 1
+            continue
         if len({r["birthdate_date"] for r in rows if r["birthdate_date"]}) > 1:
             different += 1
             continue
@@ -431,14 +455,15 @@ def enqueue_merges(env, partner_ids=None):
         merged += len(duplicate_ids)
     _logger.info(
         "%s groups of duplicates: %s partners to merge in %s jobs, %s flagged for "
-        "review, %s with other birthdates and %s of several companies left as they "
-        "are",
+        "review, %s with other birthdates, %s of several companies and %s of several "
+        "people left as they are",
         len(groups),
         merged,
         jobs,
         flagged,
         different,
         companies,
+        several,
     )
 
 
