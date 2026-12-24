@@ -36,6 +36,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from odoo.osv import expression
 from odoo.tools import format_amount, format_date, html2plaintext
 
 from odoo.addons.crm_request.tools.partner_cleanup import schedule_review
@@ -299,6 +300,19 @@ class ResPartner(models.Model):
             member.commercial_partner_id = member
         return super(ResPartner, self - members)._compute_commercial_partner()
 
+    def _get_receipt_partner_domain(self, field):
+        """The tax receipt of a member holds its own gifts, not those of its
+        supporter group, and the one of the group leaves out those of the members:
+        a gift is on one receipt only. The commercial partner tells them apart, as
+        for the rest of their accounting. The other addresses still count."""
+        domain = super()._get_receipt_partner_domain(field)
+        if self.partner_kind == "supporter_group" or self._is_supporter_group_member():
+            payer = self.commercial_partner_id
+            domain = expression.AND(
+                [domain, [(f"{field}.commercial_partner_id", "=", payer.id)]]
+            )
+        return domain
+
     @api.depends("parent_id.partner_kind", "parent_id.lastname", "firstname", "lang")
     def _compute_complete_name(self):
         return super()._compute_complete_name()
@@ -344,6 +358,9 @@ class ResPartner(models.Model):
         partner, one at a time, then set its kind again. A duplicate that can't be
         merged any more (see merge_obstacle) is left for a review.
 
+        The kind is set in SQL: what depends on it (the names and the accounting of
+        the members, the member count of the church) is marked as changed.
+
         The install hook is imported here, as it imports this module."""
         self.ensure_one()
         obstacles = []
@@ -361,11 +378,14 @@ class ResPartner(models.Model):
         from ..hooks import _set_partner_kinds
 
         _set_partner_kinds(self.env, partner_ids=self.ids)
+        self.modified(["partner_kind", "is_company", "is_church"])
         return True
 
     def _dedup_keep_email(self, email, normalized):
         """Another e-mail of a merged duplicate stays as an e-mail alias of this
-        partner, as the merge wizard of partner_compassion does."""
+        partner, as the merge wizard of partner_compassion does. The alias is a
+        person, whatever the kind of the partner: a supporter group can't have a
+        parent."""
         known = [self.email_normalized, *self.child_ids.mapped("email_normalized")]
         if not self.email_normalized or not normalized or normalized in known:
             return
@@ -377,6 +397,7 @@ class ResPartner(models.Model):
                 "parent_id": self.id,
                 "email": email,
                 "type": "email_alias",
+                "partner_kind": "person",
             }
         )
 
@@ -1481,7 +1502,7 @@ class ResPartner(models.Model):
         result = {
             "page": page,
             "lines": self._history_lines(page, since, until),
-            "has_older": since > min(people.mapped("create_date")),
+            "has_older": self._history_has_older(people, since),
         }
         if not page:
             fresh_since = fields.Datetime.now() - relativedelta(
@@ -1525,6 +1546,51 @@ class ResPartner(models.Model):
         if self._is_supporter_group_member():
             return self | self.parent_id._filtered_access("read")
         return self._sponsorship_partners()
+
+    def _history_has_older(self, people, since):
+        """Whether to offer the exchanges before a date. People recorded since that
+        date can still have older ones (import, merge): their sources are searched,
+        as fetch_interactions does and with the same rights, and their messages."""
+        if since > min(people.mapped("create_date")):
+            return True
+        before = [("date", "<", since)]
+        addresses = people | people._get_email_aliases()
+        for model in ("partner.communication.job", *HISTORY_CONTEXT_OF_SOURCE):
+            source_obj = self.env[model].sudo()
+            domains = [
+                domain
+                for address in addresses
+                if (domain := source_obj._get_interaction_partner_domain(address))
+            ]
+            if domains and source_obj.search_count(
+                expression.AND([expression.OR(domains), before]), limit=1
+            ):
+                return True
+        messages = self.env["mail.message"].search_count(
+            self._history_message_domain(addresses) + before, limit=1
+        )
+        return bool(messages)
+
+    def _history_mailbox_people(self):
+        """Everyone who may share a mailbox with this partner: its supporter group
+        and all the members. Empty for a partner without supporter group.
+
+        Read as superuser, only to know whose exchange is whose: without the people
+        hidden from the user, their exchanges would show under the name of another
+        one. The members are searched: child_ids would keep the hidden ones in the
+        cache, for the user too."""
+        self.ensure_one()
+        partner = self.sudo()
+        if partner.partner_kind == "supporter_group":
+            group = partner
+        elif partner._is_supporter_group_member():
+            group = partner.parent_id
+        else:
+            return partner.browse()
+        members = partner.search(
+            [("parent_id", "=", group.id), ("type", "=", "contact")]
+        )
+        return partner | group | members
 
     def _history_contacts(self):
         """People to filter the history by, empty when the partner is alone. The
@@ -1611,14 +1677,13 @@ class ResPartner(models.Model):
         The sources are matched by e-mail address, so an exchange of people
         sharing a mailbox is in the resume of each of them. It is shown once,
         for the partner its source is linked to, or else for the first of the
-        people who holds it. In the history of a member, the exchanges of the
-        other members are left out."""
-        people = self._history_people()
-        if len(people) == 1:
+        people who holds it. The exchanges of anyone else sharing the mailbox are
+        left out: the other members in the history of a member, and the people the
+        user may not read."""
+        everyone = self._history_mailbox_people()
+        if not everyone:
             return dict.fromkeys(resumes.ids, self.id)
-        everyone = people
-        for group in people.filtered(lambda p: p.partner_kind == "supporter_group"):
-            everyone |= group._sponsorship_partners()
+        people = self._history_people()
         person_ids = everyone._history_person_ids()
         owners = self._history_source_partners(resumes)
         order = {person.id: index for index, person in enumerate(people)}
@@ -1739,6 +1804,24 @@ class ResPartner(models.Model):
             )
         return lines
 
+    @api.model
+    def _history_message_domain(self, partners):
+        """Notes, messages and activities done on these partners."""
+        note = self.env.ref("mail.mt_note")
+        comment = self.env.ref("mail.mt_comment")
+        activity_done = self.env.ref("mail.mt_activities")
+        return [
+            ("model", "=", self._name),
+            ("res_id", "in", partners.ids),
+            "|",
+            "&",
+            ("message_type", "in", ("comment", "email", "email_outgoing")),
+            ("subtype_id", "in", (note | comment).ids),
+            "&",
+            ("message_type", "=", "notification"),
+            ("subtype_id", "=", activity_done.id),
+        ]
+
     def _history_message_lines(self, date_domain):
         """Notes, messages and activities done on the people of the history (and
         on their e-mail aliases).
@@ -1748,22 +1831,10 @@ class ResPartner(models.Model):
         """
         note = self.env.ref("mail.mt_note")
         comment = self.env.ref("mail.mt_comment")
-        activity_done = self.env.ref("mail.mt_activities")
         person_ids = self._history_people()._history_person_ids()
         partners = self.browse(person_ids)
         messages = self.env["mail.message"].search(
-            [
-                ("model", "=", self._name),
-                ("res_id", "in", partners.ids),
-                "|",
-                "&",
-                ("message_type", "in", ("comment", "email", "email_outgoing")),
-                ("subtype_id", "in", (note | comment).ids),
-                "&",
-                ("message_type", "=", "notification"),
-                ("subtype_id", "=", activity_done.id),
-                *date_domain,
-            ]
+            self._history_message_domain(partners) + date_domain
         )
         lines = []
         for message in messages:
@@ -2225,10 +2296,11 @@ class ResPartner(models.Model):
 
     def _attention_invoices(self, sponsorships):
         """Invoices due for more than a month only: the open ones would be
-        too many."""
+        too many. Those of the active company, as in the donations context."""
         invoices = self.env["account.move"].search(
             [
                 ("partner_id", "in", self._sponsorship_partners().ids),
+                ("company_id", "=", self.env.company.id),
                 *self._overdue_invoice_domain(),
             ],
             order="invoice_date_due, id",
@@ -2968,9 +3040,12 @@ class ResPartner(models.Model):
         A line counts when its invoice is paid (or reversed by a credit note,
         which then cancels it out), or when it was booked directly from a
         bank statement line, as for the barometer of the events
-        (website_event_compassion, _received_donation_domain)."""
+        (website_event_compassion, _received_donation_domain).
+
+        Only the active company, whose currency labels the total."""
         return [
             ("user_id", "=", self.id),
+            ("company_id", "=", self.env.company.id),
             ("contract_id", "=", False),
             ("parent_state", "=", "posted"),
             ("account_id.account_type", "in", ("income", "income_other")),
@@ -3690,14 +3765,20 @@ class ResPartner(models.Model):
     def action_view_involvement_events(self):
         """Compassion events of the partner: at its place (venue), as staff,
         or registered through their website event. Replaces open_events of
-        crm_compassion, which only lists the events at its place."""
+        crm_compassion, which only lists the events at its place.
+
+        The link from a website event comes from website_event_compassion, which
+        is not a dependency: the Events app can be there without it."""
         self.ensure_one()
         domain = [
             "|",
             ("partner_id", "child_of", self.id),
             ("staff_ids", "=", self.id),
         ]
-        if "event.registration" in self.env:
+        if (
+            "event.registration" in self.env
+            and "compassion_event_id" in self.env["event.event"]._fields
+        ):
             registered = (
                 self.env["event.registration"]
                 .search([("partner_id", "=", self.id), ("state", "!=", "cancel")])

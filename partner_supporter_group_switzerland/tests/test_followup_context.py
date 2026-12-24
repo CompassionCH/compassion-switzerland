@@ -17,7 +17,12 @@ class TestFollowupContext(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(
-            context=dict(cls.env.context, tracking_disable=True, mail_create_nolog=True)
+            context=dict(
+                cls.env.context,
+                lang="en_US",
+                tracking_disable=True,
+                mail_create_nolog=True,
+            )
         )
         cls.now = fields.Datetime.now()
         cls.paul = cls.env["res.partner"].create(

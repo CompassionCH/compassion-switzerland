@@ -55,6 +55,7 @@ def post_init_hook(env):
     clean_duplicates(env, _group_title_ids(env))
     _set_partner_kinds(env)
     _recompute_members(env)
+    _recompute_churches(env)
     _map_relation_types(env)
 
 
@@ -184,6 +185,24 @@ def _recompute_members(env):
     env.add_to_compute(partner_obj._fields["complete_name"], members)
     env.flush_all()
     _logger.info("%s members of supporter groups recomputed", len(members))
+
+
+def _recompute_churches(env):
+    """The stored member count of the churches leaves out the supporter groups
+    with members, and the cleanup set the groups and their members in SQL. Only the
+    partners that have or had members are counted again."""
+    env.flush_all()
+    env.cr.execute(
+        """
+        SELECT church_id FROM res_partner WHERE church_id IS NOT NULL
+        UNION
+        SELECT id FROM res_partner WHERE church_member_count > 0
+        """
+    )
+    churches = env["res.partner"].browse([row[0] for row in env.cr.fetchall()])
+    env.add_to_compute(churches._fields["church_member_count"], churches)
+    churches.flush_recordset(["church_member_count"])
+    _logger.info("Members of %s churches counted again", len(churches))
 
 
 def _map_relation_types(env):

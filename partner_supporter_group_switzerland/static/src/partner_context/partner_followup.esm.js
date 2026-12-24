@@ -14,13 +14,16 @@ const AUTO = "auto_";
 /** The channels with a choice between sending at once and checking first. */
 const CHECKED_CHANNELS = ["digital", "digital_only"];
 
-/** The settings that "No paper" changes, with their values without paper. */
+/** The settings that "No paper" changes (compute_inverse_no_physical_letter),
+ * with their values without paper. The anniversary card, a yes or no, is checked
+ * apart. */
 const PAPERLESS = {
   global_communication_delivery_preference: /only|none/,
   letter_delivery_preference: /only|none/,
   photo_delivery_preference: /only|none/,
   thankyou_preference: /only|none/,
   tax_certificate: /only|no/,
+  nbmag: /email|no_mag/,
 };
 
 /**
@@ -229,8 +232,11 @@ export class PartnerFollowup extends Component {
 
   /** Nothing to change: every setting is already without paper. */
   get paperless() {
-    return Object.entries(PAPERLESS).every(([name, pattern]) =>
-      pattern.test(this.values[name] || ""),
+    return (
+      !this.values.sponsorship_anniversary_card &&
+      Object.entries(PAPERLESS).every(([name, pattern]) =>
+        pattern.test(this.values[name] || ""),
+      )
     );
   }
 

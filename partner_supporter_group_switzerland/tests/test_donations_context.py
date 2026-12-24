@@ -22,7 +22,12 @@ class TestDonationsContext(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.env = cls.env(
-            context=dict(cls.env.context, tracking_disable=True, mail_create_nolog=True)
+            context=dict(
+                cls.env.context,
+                lang="en_US",
+                tracking_disable=True,
+                mail_create_nolog=True,
+            )
         )
         clock = freeze_time(TODAY)
         clock.start()
@@ -571,6 +576,83 @@ class TestDonationsContext(TransactionCase):
         self.assertEqual(self._years(self._data(thomas)), {2026: {"once": 30.0}})
         self.assertEqual(self._data(claire)["group"]["id"], group.id)
         self.assertEqual(self._data(claire)["years"]["lines"], [])
+
+    def test_receipts_of_a_supporter_group(self):
+        """Each gift is on the receipt of its payer only: the group and its
+        members don't add up. An other address counts for its person."""
+        group = self._partner(False, "Berger", partner_kind="supporter_group")
+        thomas = self._partner("Thomas", "Berger", parent_id=group.id, type="contact")
+        claire = self._partner("Claire", "Berger", parent_id=group.id, type="contact")
+        office = self._partner("Thomas", "Berger", parent_id=thomas.id, type="other")
+        for payer, amount in ((group, 100), (thomas, 30), (claire, 7), (office, 5)):
+            self._donation(payer, date(2026, 6, 1), amount)
+        self._bank_entry(group, date(2026, 5, 6), 1000, self.income)
+        self.assertEqual(
+            [p.get_receipt(2026) for p in (group, thomas, claire)], [1100, 35, 7]
+        )
+
+    def _other_office(self):
+        """Another company with its own currency, and what an invoice needs."""
+        currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})
+        office = self.env["res.company"].create(
+            {"name": "Other office", "currency_id": currency.id}
+        )
+        income, receivable = (
+            self.env["account.account"]
+            .with_company(office)
+            .create(
+                {
+                    "name": f"Other office {account_type}",
+                    "code": code,
+                    "account_type": account_type,
+                    "reconcile": account_type == "asset_receivable",
+                    "company_ids": [Command.set(office.ids)],
+                }
+            )
+            for code, account_type in (
+                ("T3758I", "income"),
+                ("T3758R", "asset_receivable"),
+            )
+        )
+        journal = self.env["account.journal"].create(
+            {
+                "name": "Other office",
+                "code": "T58S",
+                "type": "sale",
+                "company_id": office.id,
+                "default_account_id": income.id,
+            }
+        )
+        self.donor.with_company(office).property_account_receivable_id = receivable
+        return office, journal, income
+
+    def test_companies_are_not_added_up(self):
+        """With two offices selected, the figures are those of the active one, in
+        its currency."""
+        office, journal, income = self._other_office()
+        ours = self.env.company
+        day = date(2026, 5, 1)
+        self._donation(self.donor, day, 30)
+        with (
+            patch.object(type(self), "sale_journal", journal),
+            patch.object(type(self), "income", income),
+        ):
+            self._donation(self.donor, day, 100)
+            self._invoice(self.donor, date(2026, 9, 1), [(self.water, 70, False)])
+        for company, amount, overdue in ((ours, 30.0, False), (office, 100.0, True)):
+            with self.subTest(company=company.name):
+                donor = self.donor.with_context(
+                    allowed_company_ids=[company.id, *(ours + office - company).ids]
+                )
+                data = self._data(donor)
+                self.assertEqual(self._years(data), {2026: {"once": amount}})
+                self.assertEqual(bool(data["invoices"]), overdue)
+                overview = self._overview(donor)
+                self.assertEqual(overview["figures"]["given_amount"], amount)
+                self.assertEqual(
+                    "invoices" in [entry["key"] for entry in overview["attention"]],
+                    overdue,
+                )
 
     def test_around(self):
         """The strong relations who gave in the last 12 months, never added to

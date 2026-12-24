@@ -99,7 +99,7 @@ export class PartnerContext extends Component {
 
   async load() {
     const key = this.key;
-    const data = cacheOf(this.props.record).get(key) || (await this.fetch(key));
+    const data = await (cacheOf(this.props.record).get(key) || this.fetch(key));
     if (key === this.key) {
       Object.assign(this.state, { key, resId: this.props.record.resId, data });
     }

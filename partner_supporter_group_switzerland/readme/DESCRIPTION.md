@@ -34,6 +34,9 @@ Everything is read with the rights of the user. What a user may not see is
 hidden, and a note with a lock names it: missing rights never look like a partner
 without donation or sponsorship.
 
+The donations and the invoices are those of the active company only, as each office
+has its own currency. Switch the company to see those of another office.
+
 ## What installing changes in the existing contacts
 
 **Make a backup first: these changes can't be undone by uninstalling the

@@ -18,7 +18,9 @@ class TestExchangeHistory(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env(
+            context=dict(cls.env.context, lang="en_US", tracking_disable=True)
+        )
         cls.thomas = cls.env["res.partner"].create(
             {
                 "firstname": "Thomas",
@@ -93,7 +95,6 @@ class TestExchangeHistory(TransactionCase):
         self.assertEqual(line["contexts"], ["followup"])
         self.assertTrue(line["resume_id"])
         self.assertNotIn(OLD_VISIT, [line["subject"] for line in history["lines"]])
-        self.assertFalse(history["has_older"])
 
     def test_older_page(self):
         """An older page is fetched into the cache when it is asked for."""
@@ -107,6 +108,21 @@ class TestExchangeHistory(TransactionCase):
         self.assertNotIn("filters", history)
         self.thomas.refresh_exchange_history()
         self.assertEqual(self.thomas.last_interaction_fetch_page, 1)
+
+    def test_older_than_the_partner(self):
+        """The older exchanges of a partner recorded after them (import, merge)
+        can be reached, and nothing is offered once they are all shown."""
+        self.assertTrue(self.thomas.refresh_exchange_history()["has_older"])
+        self.assertFalse(self.thomas.get_exchange_history(page=1)["has_older"])
+        self.old_visit.unlink()
+        self.assertFalse(self.thomas.refresh_exchange_history()["has_older"])
+        note = self.thomas.message_post(
+            body="Met at a concert",
+            subtype_xmlid="mail.mt_note",
+            message_type="comment",
+        )
+        note.date = fields.Datetime.now() - relativedelta(years=3)
+        self.assertTrue(self.thomas.get_exchange_history()["has_older"])
 
     def test_notes_and_messages(self):
         """Notes and messages posted on the partner are in every context."""
@@ -342,16 +358,50 @@ class TestExchangeHistory(TransactionCase):
     def test_member_of_an_unreadable_group(self):
         """A member keeps its own history when the user can't read its group."""
         group, _anna, _peter, luca = self._create_group()
-        self.env["ir.rule"].create(
-            {
-                "name": "Hide one supporter group",
-                "model_id": self.env["ir.model"]._get_id("res.partner"),
-                "domain_force": [("id", "!=", group.id)],
-            }
-        )
+        self._hide(group)
         history = luca.with_user(self.user).refresh_exchange_history()
         self.assertEqual(history["contacts"], [])
         self._line(history["lines"], "Call of Luca")
+
+    def _hide(self, partner):
+        self.env["ir.rule"].create(
+            {
+                "name": "Hide one partner",
+                "model_id": self.env["ir.model"]._get_id("res.partner"),
+                "domain_force": [("id", "!=", partner.id)],
+            }
+        )
+        self.env.invalidate_all()
+
+    def _calls(self, history):
+        return {
+            line["subject"]: line["contact_id"]
+            for line in history["lines"]
+            if line.get("resume_id")
+        }
+
+    def test_shared_mailbox_of_an_unreadable_group(self):
+        """Without the right to read the group, the exchanges of the others who
+        share the mailbox don't show under the name of the member."""
+        group, anna, _peter, _luca = self._create_group()
+        self._hide(group)
+        history = anna.with_user(self.user).refresh_exchange_history()
+        self.assertEqual(self._calls(history), {"Call of Anna": anna.id})
+
+    def test_shared_mailbox_of_an_unreadable_member(self):
+        """The exchanges of a member the user can't read don't show under the name
+        of its group."""
+        group, anna, peter, luca = self._create_group()
+        self._hide(peter)
+        history = group.with_user(self.user).refresh_exchange_history()
+        self.assertEqual(
+            self._calls(history),
+            {
+                "Call of the group": group.id,
+                "Call of Anna": anna.id,
+                "Call of Luca": luca.id,
+            },
+        )
 
     def test_portal_own_partner(self):
         """A portal user can read its own partner, but not what the form shows

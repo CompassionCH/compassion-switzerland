@@ -49,7 +49,10 @@ class ResPartner(models.Model):
     The accounting is read with the rights of the user: without them the form says
     that the donations are hidden, never that there is none. A user of the
     sponsorships only may read a donation but not its contract, when it has no
-    child: the product then tells what it is for."""
+    child: the product then tells what it is for.
+
+    Everything is for the active company only: each office has its own currency,
+    and their amounts can't be added up."""
 
     _inherit = "res.partner"  # pylint: disable=consider-merging-classes-inherited
 
@@ -64,8 +67,8 @@ class ResPartner(models.Model):
 
         The state is the one of the line, not of the invoice: beside the
         other condition, PostgreSQL would read all the paid invoices. The
-        company is the one of the journal: with the one of the line, it reads
-        the index of all the lines of the company."""
+        active company is the one of the journal: with the one of the line, it
+        reads the index of all the lines of the company."""
         paid = [("payment_state", "=", "paid"), ("last_payment", "!=", False)]
         booked = [("credit", ">", 0), ("statement_line_id", "!=", False)]
         for field, domain in (("last_payment", paid), ("date", booked)):
@@ -77,7 +80,7 @@ class ResPartner(models.Model):
             [
                 [
                     ("partner_id", "in", self.ids),
-                    ("journal_id.company_id", "in", self.env.companies.ids),
+                    ("journal_id.company_id", "=", self.env.company.id),
                     ("account_id.account_type", "=", "income"),
                     ("parent_state", "=", "posted"),
                     "|",
@@ -687,6 +690,7 @@ class ResPartner(models.Model):
         groups = self.env["recurring.contract.group"].search(
             [
                 ("partner_id", "in", self._sponsorship_partners().ids),
+                ("company_id", "=", self.env.company.id),
                 ("contract_ids.state", "in", ACTIVE_SPONSORSHIP_STATES),
             ]
         )
@@ -782,7 +786,7 @@ class ResPartner(models.Model):
     def _donation_open_invoice_domain(self):
         return [
             ("partner_id", "in", self._sponsorship_partners().ids),
-            ("company_id", "in", self.env.companies.ids),
+            ("company_id", "=", self.env.company.id),
             ("move_type", "=", "out_invoice"),
             ("state", "=", "posted"),
             ("payment_state", "in", ("not_paid", "partial")),
@@ -849,7 +853,7 @@ class ResPartner(models.Model):
             .search(
                 [
                     ("partner_id", "in", self._sponsorship_partners().ids),
-                    ("company_id", "in", self.env.companies.ids),
+                    ("company_id", "=", self.env.company.id),
                     ("account_id.account_type", "=", "asset_receivable"),
                     ("parent_state", "=", "posted"),
                     ("reconciled", "=", False),

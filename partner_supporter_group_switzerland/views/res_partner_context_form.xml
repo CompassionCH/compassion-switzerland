@@ -63,19 +63,19 @@
                                     <field
                                         name="title"
                                         placeholder="Title"
-                                        required="partner_kind == 'person'"
+                                        required="partner_kind == 'person' and type == 'contact'"
                                         options="{'no_open': True, 'no_create': True}"
                                         class="o_partner_context_title"
                                     />
                                     <field
                                         name="firstname"
                                         placeholder="First name"
-                                        required="partner_kind == 'person'"
+                                        required="partner_kind == 'person' and type == 'contact'"
                                     />
                                     <field
                                         name="lastname"
                                         placeholder="Last name"
-                                        required="partner_kind == 'person'"
+                                        required="partner_kind == 'person' and type == 'contact'"
                                     />
                                 </div>
                             </h1>
@@ -253,6 +253,7 @@
                             <field name="photo_delivery_preference" invisible="1" />
                             <field name="thankyou_preference" invisible="1" />
                             <field name="tax_certificate" invisible="1" />
+                            <field name="nbmag" invisible="1" />
                             <field name="birthday_reminder" invisible="1" />
                             <field name="sponsorship_anniversary_card" invisible="1" />
                             <field name="opt_out" invisible="1" />

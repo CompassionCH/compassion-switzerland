@@ -14,7 +14,9 @@ class TestPartnerContext(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env(
+            context=dict(cls.env.context, lang="en_US", tracking_disable=True)
+        )
         partner_obj = cls.env["res.partner"]
         cls.thomas = partner_obj.create({"firstname": "Thomas", "lastname": "Zingg"})
         cls.church = partner_obj.create(
@@ -52,6 +54,26 @@ class TestPartnerContext(TransactionCase):
         )
         form = Form(self.thomas.with_user(user), view=self.form_view)
         self.assertEqual(form.firstname, "Thomas")
+
+    def test_address_without_personal_name(self):
+        """Only a contact needs a title and a first name: an invoice address or an
+        e-mail alias can be changed without them."""
+        for address_type in ("invoice", "delivery", "other", "email_alias"):
+            with self.subTest(type=address_type):
+                address = self.env["res.partner"].create(
+                    {
+                        "lastname": "Billing",
+                        "type": address_type,
+                        "parent_id": self.thomas.id,
+                    }
+                )
+                with Form(address, view=self.form_view) as form:
+                    form.lastname = "Billing office"
+                self.assertEqual(address.name, "Billing office")
+        form = Form(self.env["res.partner"], view=self.form_view)
+        form.lastname = "Zingg"
+        with self.assertRaises(AssertionError):
+            form.save()
 
     def test_refused_part_is_named(self):
         """A part refused by a record rule is named too, once."""

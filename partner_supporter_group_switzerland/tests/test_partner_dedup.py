@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
 
-from ..hooks import _group_title_ids
+from .. import hooks
+from ..hooks import _group_title_ids, post_init_hook
 from ..tools.partner_dedup import clean_duplicates
 
 
@@ -144,6 +145,54 @@ class TestPartnerDedup(TransactionCase):
         self._clean()
         self.assertFalse(double.exists())
         self.assertIn("lisa@two.ch", lisa.child_ids.mapped("email"))
+
+    def test_merge_supporter_groups(self):
+        """The other e-mail of a duplicated family becomes an alias, although the
+        family already has its kind when the job runs."""
+        title = self.env.ref("partner_compassion.res_partner_title_family")
+        vals = {"title": title.id, "partner_kind": "supporter_group"}
+        family = self._person(False, "Familio", email="one@familio.ch", **vals)
+        double = self._person(False, "Familio", email="two@familio.ch", **vals)
+        family._dedup_merge(double.ids)
+        self.assertFalse(double.exists())
+        self.assertEqual(family.partner_kind, "supporter_group")
+        (alias,) = family.child_ids
+        self.assertEqual(alias.email, "two@familio.ch")
+        self.assertEqual(alias.type, "email_alias")
+        self.assertEqual(alias.partner_kind, "person")
+
+    def _church_with_a_couple(self):
+        """A church counting a couple still recorded as a person, and its child
+        contact. The cleanup is about to make it a supporter group."""
+        church = self.env["res.partner"].create(
+            {"name": "Church of Countwil", "partner_kind": "church"}
+        )
+        couple = self._person("Karin und Martin", "Counto", church_id=church.id)
+        karin = self._person(
+            "Karin", "Counto", parent_id=couple.id, church_id=church.id, type="contact"
+        )
+        self.assertEqual(church.church_member_count, 2)
+        return church, couple, karin
+
+    def test_church_count_after_the_install(self):
+        """The whole hook, without the cleanup of the other partners."""
+        church, couple, _karin = self._church_with_a_couple()
+        with patch.object(hooks, "clean_duplicates"):
+            post_init_hook(self.env)
+        self.assertEqual(couple.partner_kind, "supporter_group")
+        self.env.invalidate_all()
+        self.assertEqual(church.church_member_count, 1)
+
+    def test_kind_changed_by_the_job(self):
+        """What depends on the kind follows it, when the job changes it."""
+        church, couple, karin = self._church_with_a_couple()
+        self.assertEqual(karin.commercial_partner_id, karin.parent_id)
+        couple._dedup_merge([])
+        self.env.flush_all()
+        self.env.invalidate_all()
+        self.assertEqual(couple.partner_kind, "supporter_group")
+        self.assertEqual(church.church_member_count, 1)
+        self.assertEqual(karin.commercial_partner_id, karin)
 
     def test_merge_same_phone(self):
         hans = self._person("Hans", "Phono", mobile="+41 79 123 45 67", zip="1000")

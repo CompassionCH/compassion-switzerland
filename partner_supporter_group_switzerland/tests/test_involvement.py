@@ -1,5 +1,7 @@
 #    Copyright (C) 2026 Compassion CH (http://www.compassion.ch)
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+from unittest.mock import patch
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import Command, fields
@@ -13,7 +15,9 @@ class TestInvolvement(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env = cls.env(context=dict(cls.env.context, tracking_disable=True))
+        cls.env = cls.env(
+            context=dict(cls.env.context, lang="en_US", tracking_disable=True)
+        )
         partner_obj = cls.env["res.partner"]
         cls.thomas = partner_obj.create({"firstname": "Thomas", "lastname": "Zingg"})
         cls.church = partner_obj.create(
@@ -209,6 +213,21 @@ class TestInvolvement(TransactionCase):
                 self.member.action_view_involvement_events()["domain"]
             ),
         )
+
+    def test_events_without_the_website_events(self):
+        """The Events app without website_event_compassion: no link between the
+        two kinds of events, but the list opens."""
+        event_class = type(self.env["event.event"])
+        event_fields = {
+            name: field
+            for name, field in event_class._fields.items()
+            if name != "compassion_event_id"
+        }
+        hosted = self._event(partner_id=self.thomas.id)
+        with patch.object(event_class, "_fields", event_fields):
+            action = self.thomas.action_view_involvement_events()
+        found = self.env["crm.event.compassion"].search(action["domain"])
+        self.assertEqual(found, hosted)
 
     def test_raised_as_ambassador(self):
         """Paid lines with the partner as ambassador and no contract, its
