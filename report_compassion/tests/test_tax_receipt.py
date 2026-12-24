@@ -6,8 +6,10 @@
 #
 ##############################################################################
 import base64
+from datetime import date
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.tests import TransactionCase, tagged
 
 from ..wizards import print_tax_receipt
@@ -36,6 +38,88 @@ class TestTaxReceipt(TransactionCase):
             else company._get_signature_closing_line()
         )
         self.assertIn(expected, self._render(donor))
+
+    def _paid_invoice(self, donor, company, amount):
+        """An invoice of a company, with the accounts it needs. The state of the
+        payment is written directly: it is set by the reconciliation."""
+        env = self.env(context=dict(self.env.context, allowed_company_ids=company.ids))
+        income, receivable = env["account.account"].create(
+            [
+                {
+                    "name": f"Receipt test {account_type}",
+                    "code": code,
+                    "account_type": account_type,
+                    "reconcile": account_type == "asset_receivable",
+                    "company_ids": [Command.set(company.ids)],
+                }
+                for code, account_type in (
+                    ("T3758I", "income"),
+                    ("T3758R", "asset_receivable"),
+                )
+            ]
+        )
+        journal = env["account.journal"].create(
+            {
+                "name": "Receipt test",
+                "code": "T58S",
+                "type": "sale",
+                "company_id": company.id,
+                "default_account_id": income.id,
+            }
+        )
+        donor.with_env(env).property_account_receivable_id = receivable
+        product = env["product.product"].create(
+            {"name": "Water", "requires_thankyou": True, "taxes_id": False}
+        )
+        invoice = env["account.move"].create(
+            {
+                "move_type": "out_invoice",
+                "partner_id": donor.id,
+                "journal_id": journal.id,
+                "invoice_date": date(2025, 5, 1),
+                "invoice_line_ids": [
+                    Command.create(
+                        {
+                            "product_id": product.id,
+                            "price_unit": amount,
+                            "account_id": income.id,
+                            "tax_ids": False,
+                        }
+                    )
+                ],
+            }
+        )
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE account_move_line SET payment_state = 'paid', last_payment = %s "
+            "WHERE move_id = %s",
+            [date(2025, 5, 1), invoice.id],
+        )
+        self.env.invalidate_all()
+
+    def test_offices_are_not_added_up(self):
+        """With two offices selected, the receipt is for the donations to the active
+        one, also as superuser. Without any, there is nothing to certify."""
+        ours = self.env.company
+        currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})
+        theirs, other = self.env["res.company"].create(
+            [
+                {"name": "Other office", "currency_id": currency.id},
+                {"name": "Third office", "currency_id": currency.id},
+            ]
+        )
+        donor = self.env["res.partner"].create({"name": "Anna Nowak"})
+        self._paid_invoice(donor, ours, 30)
+        self._paid_invoice(donor, theirs, 100)
+        for company, amount in ((ours, 30), (theirs, 100), (other, 0)):
+            with self.subTest(company=company.name):
+                companies = company + (ours + theirs + other - company)
+                self.assertEqual(
+                    donor.with_context(allowed_company_ids=companies.ids)
+                    .sudo()
+                    .get_receipt(2025),
+                    amount,
+                )
 
 
 @tagged("post_install", "-at_install")

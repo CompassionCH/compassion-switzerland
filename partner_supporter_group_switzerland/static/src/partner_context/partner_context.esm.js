@@ -5,12 +5,12 @@ import {
   Component,
   EventBus,
   onWillStart,
+  status,
   toRaw,
   useEffect,
   useRef,
   useState,
 } from "@odoo/owl";
-import { useBus, useService } from "@web/core/utils/hooks";
 import { PartnerDonations } from "./partner_donations.esm";
 import { PartnerFollowup } from "./partner_followup.esm";
 import { PartnerInvolvement } from "./partner_involvement.esm";
@@ -20,6 +20,7 @@ import { browser } from "@web/core/browser/browser";
 import { readOrReport } from "./reading.esm";
 import { registry } from "@web/core/registry";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { useBus } from "@web/core/utils/hooks";
 
 /**
  * Data of the contexts already read or being read (promises, so that the
@@ -83,7 +84,6 @@ export class PartnerContext extends Component {
   };
 
   setup() {
-    this.orm = useService("orm");
     this.root = useRef("root");
     this.state = useState({
       resId: false,
@@ -146,9 +146,10 @@ export class PartnerContext extends Component {
   }
 
   /** Show the data read for a key, null when the reading failed: what was shown
-   * for this partner stays. Another partner may have been opened meanwhile. */
+   * for this partner stays. Another partner or tab may have been opened
+   * meanwhile. */
   show(key, data) {
-    if (key !== this.key) {
+    if (status(this) === "destroyed" || key !== this.key) {
       return;
     }
     if (data) {
@@ -165,14 +166,16 @@ export class PartnerContext extends Component {
   }
 
   /** Read the data of the context and keep it in the cache of the form. A
-   * failed reading gives null. */
+   * failed reading gives null. The service is used without useService, whose
+   * answers never come once the widget is gone: another widget may wait for this
+   * reading, when the tab is left then opened again. */
   async fetch(key) {
     const record = this.props.record;
     if (!record.resId) {
       return {};
     }
     const reading = readOrReport(
-      this.orm.call("res.partner", "get_partner_context_data", [
+      this.env.services.orm.call("res.partner", "get_partner_context_data", [
         [record.resId],
         this.props.contextName,
       ]),

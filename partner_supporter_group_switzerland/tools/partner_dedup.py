@@ -7,8 +7,9 @@ persons with the same name and e-mail, zip, birthdate or street. Only the
 active partners are looked at; persons are the partners without parent that
 are not companies.
 
-1. The children of a person that carry nothing of their own (e-mail, address,
-   phone numbers, birthdate) are archived, their relations moved to the parent.
+1. The children of a person that carry nothing of their own (name, e-mail,
+   address, phone numbers, birthdate) are archived, their relations moved to the
+   parent.
 2. The persons with the last name and address of a partner with a plural title
    become its members.
 3. The persons with the same last name and other first names, sharing an
@@ -90,6 +91,19 @@ def _phone_keys(*numbers):
     return {d[-9:] for d in digits if len(d) >= 9}
 
 
+def _compatible_names(one, other):
+    """Whether two partners, rows or records, can be the same person: the same full
+    name, or no other first name nor last name (either may lack one)."""
+    if _key(one["name"]) == _key(other["name"]):
+        return True
+    return all(
+        not _key(one[field])
+        or not _key(other[field])
+        or _key(one[field]) == _key(other[field])
+        for field in ("firstname", "lastname")
+    )
+
+
 def _scope(column, partner_ids):
     if partner_ids is None:
         return "", {}
@@ -97,7 +111,9 @@ def _scope(column, partner_ids):
 
 
 def _read_persons(cr, partner_ids=None):
-    """The active persons without parent, with the keys of the rules."""
+    """The active persons without parent, with the keys of the rules: "home" is the
+    address when its town is known, "companies" the companies of the partner and of
+    its contacts."""
     scope, params = _scope("p.id", partner_ids)
     cr.execute(
         f"""
@@ -110,14 +126,25 @@ def _read_persons(cr, partner_ids=None):
         """,
         params,
     )
+    rows = cr.dictfetchall()
+    cr.execute(
+        "SELECT DISTINCT parent_id, company_id FROM res_partner "
+        "WHERE active AND parent_id IS NOT NULL AND company_id IS NOT NULL"
+    )
+    companies = defaultdict(set)
+    for parent_id, company_id in cr.fetchall():
+        companies[parent_id].add(company_id)
     persons = {}
-    for row in cr.dictfetchall():
+    for row in rows:
         street = _street_key(row["street"])
+        town = (row["zip"] or "").strip() or _key(row["city"])
         row["first"] = _key(row["firstname"])
         row["last"] = _key(row["lastname"])
         row["full"] = _key(row["name"])
         row["email_key"] = row["email_normalized"] or ""
-        row["address"] = (street, (row["zip"] or "").strip()) if street else None
+        row["address"] = (street, town) if street else None
+        row["home"] = row["address"] if town else None
+        row["companies"] = companies[row["id"]] | {row["company_id"]} - {None}
         row["phones"] = _phone_keys(row["phone"], row["mobile"])
         row["info"] = sum(1 for field in INFO_FIELDS if row[field])
         persons[row["id"]] = row
@@ -130,8 +157,9 @@ def _compatible_addresses(rows):
 
 
 def _compatible_companies(rows):
-    """At most one company among the partners (the others have none)."""
-    return len({r["company_id"] for r in rows if r["company_id"]}) <= 1
+    """At most one company among the partners and their contacts (the others have
+    none)."""
+    return len(set().union(*(r["companies"] for r in rows))) <= 1
 
 
 def _add_usage(cr, persons):
@@ -185,12 +213,16 @@ def _set_members(env, members):
 def archive_redundant_children(env, partner_ids=None):
     """Archive the other addresses and e-mail aliases of a person that carry
     nothing of their own; their relations go to the person. The contacts of a
-    company are other people, and the members (type contact) are kept."""
+    company are other people, the members (type contact) are kept, and so are the
+    children with another name."""
     cr = env.cr
     scope, params = _scope("c.id", partner_ids)
     cr.execute(
         f"""
-        SELECT c.id, c.parent_id FROM res_partner c
+        SELECT c.id, c.parent_id, c.name, c.firstname, c.lastname,
+            p.name AS parent_name, p.firstname AS parent_firstname,
+            p.lastname AS parent_lastname
+        FROM res_partner c
         JOIN res_partner p ON p.id = c.parent_id
         WHERE c.active AND p.active AND NOT COALESCE(p.is_company, false)
         AND c.type IN ('other', 'email_alias')
@@ -205,7 +237,17 @@ def archive_redundant_children(env, partner_ids=None):
         """,
         params,
     )
-    parents = dict(cr.fetchall())
+    parents = {
+        row["id"]: row["parent_id"]
+        for row in cr.dictfetchall()
+        if _compatible_names(
+            row,
+            {
+                field: row[f"parent_{field}"]
+                for field in ("name", "firstname", "lastname")
+            },
+        )
+    }
     if not parents:
         return
     redundant, _with_email = cleanup.classify_aliases(cr, parents)
@@ -227,8 +269,8 @@ def attach_members(env, group_title_ids, partner_ids=None):
     persons = _read_persons(env.cr, partner_ids)
     groups = defaultdict(list)
     for person in persons.values():
-        if person["title"] in group_title_ids and person["address"]:
-            groups[(person["last"], person["address"])].append(person["id"])
+        if person["title"] in group_title_ids and person["home"]:
+            groups[(person["last"], person["home"])].append(person["id"])
     matches = defaultdict(list)
     ambiguous = 0
     for person in persons.values():
@@ -236,7 +278,7 @@ def attach_members(env, group_title_ids, partner_ids=None):
             continue
         matching = [
             group_id
-            for group_id in groups.get((person["last"], person["address"]), [])
+            for group_id in groups.get((person["last"], person["home"]), [])
             if _compatible_companies([person, persons[group_id]])
         ]
         if len(matching) == 1:
@@ -263,8 +305,9 @@ def group_households(env, group_title_ids, partner_ids=None):
     """Persons with the same last name and other first names, sharing an
     e-mail (spouses sharing a mailbox) or an address (a household), with a
     compatible address. If one of them has a plural title, the others become
-    its members; otherwise a new supporter group gets them all as members.
-    Persons with the same first name are the same person, merged later."""
+    its members, whether or not it has a first name; otherwise a new supporter
+    group gets them all as members. Persons with the same first name are the same
+    person, merged later."""
     persons = _read_persons(env.cr, partner_ids)
     keys = defaultdict(list)
     for person in persons.values():
@@ -272,22 +315,21 @@ def group_households(env, group_title_ids, partner_ids=None):
             continue
         if person["email_key"]:
             keys[("email", person["last"], person["email_key"])].append(person["id"])
-        if person["address"]:
-            keys[("home", person["last"], person["address"])].append(person["id"])
+        if person["home"]:
+            keys[("home", person["last"], person["home"])].append(person["id"])
     members = {}
     created = 0
     for ids in _clusters(keys):
         rows = [persons[pid] for pid in ids]
-        firsts = [r["first"] for r in rows]
+        plural = [r for r in rows if r["title"] in group_title_ids]
+        firsts = [r["first"] for r in rows if r["title"] not in group_title_ids]
         if (
-            not all(firsts)
+            len(plural) > 1
+            or not all(firsts)
             or len(set(firsts)) < len(firsts)
             or not _compatible_addresses(rows)
             or not _compatible_companies(rows)
         ):
-            continue
-        plural = [r for r in rows if r["title"] in group_title_ids]
-        if len(plural) > 1:
             continue
         if plural:
             group_id = plural[0]["id"]
@@ -369,8 +411,8 @@ def _find_duplicate_groups(persons, group_title_ids):
     for person in persons.values():
         if person["email_key"] and person["last"]:
             by_email[(person["email_key"], person["last"])].append(person)
-        if person["full"] and person["address"]:
-            keys[("address", person["full"], person["address"])].append(person["id"])
+        if person["full"] and person["home"]:
+            keys[("address", person["full"], person["home"])].append(person["id"])
         if person["full"]:
             for phone in person["phones"]:
                 keys[("phone", person["full"], phone)].append(person["id"])
@@ -470,14 +512,23 @@ def enqueue_merges(env, group_title_ids, partner_ids=None):
 def merge_obstacle(env, partner, duplicate):
     """Why a duplicate can't be merged in a partner any more, or an empty text.
     The job may run long after the cleanup: meanwhile the duplicate can have got a
-    user or a sponsorship, or another company."""
+    user or a sponsorship, or another company, and the staff can have corrected a
+    name or a birthdate."""
     env.flush_all()
     usage = {duplicate.id: {}}
     _add_usage(env.cr, usage)
     protected = usage[duplicate.id]["protected"]
     if protected:
         return "linked to " + " and ".join(protected)
-    companies = [{"company_id": p.company_id.id} for p in partner | duplicate]
+    if not _compatible_names(partner, duplicate):
+        return "with another name"
+    birthdates = {p.birthdate_date for p in partner | duplicate if p.birthdate_date}
+    if len(birthdates) > 1:
+        return "with another birthdate"
+    companies = [
+        {"companies": set((p | p.child_ids).company_id.ids)}
+        for p in partner | duplicate
+    ]
     return "" if _compatible_companies(companies) else "of another company"
 
 

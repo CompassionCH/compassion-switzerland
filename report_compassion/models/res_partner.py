@@ -32,7 +32,10 @@ class ResPartner(models.Model):
 
     def get_receipt(self, year):
         """
-        Return the amount paid from the partner in the given year
+        Return the amount paid from the partner in the given year to the active
+        company. The offices share the database, each with its own currency: their
+        donations can't be added up. The company is in the domain as the receipts
+        are printed as superuser, without the record rules.
         :param year: int: year of selection
         :return: float: total amount
         """
@@ -65,7 +68,11 @@ class ResPartner(models.Model):
             )
             lines = self.env["account.move.line"].search(
                 expression.AND(
-                    [expression.OR([paid_invoices, bank_entries]), product_domain]
+                    [
+                        [("company_id", "=", self.env.company.id)],
+                        expression.OR([paid_invoices, bank_entries]),
+                        product_domain,
+                    ]
                 )
             )
             return sum(lines.mapped("credit")) - sum(lines.mapped("debit"))

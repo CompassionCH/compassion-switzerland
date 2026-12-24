@@ -159,6 +159,9 @@ of the fields of Odoo and of the OCA modules, to keep maintenance low.
     members' contracts waiting for an LSV mandate
     (sponsorship_switzerland, account_banking_mandate.py,
     \_trigger_contracts);
+  - cancelling a mandate of the supporter group also sets the members'
+    active LSV contracts back to waiting for a mandate (same method),
+    even when the member has its own mandate;
   - the reconciliation model matching on the commercial partner (T3677)
     proposes the members' open items for a payment of the supporter
     group.

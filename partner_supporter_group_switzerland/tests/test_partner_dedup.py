@@ -2,6 +2,7 @@
 #    License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.tests import TransactionCase, tagged
 
 from .. import hooks
@@ -60,6 +61,62 @@ class TestPartnerDedup(TransactionCase):
         self.assertTrue(own_email.active)
         self.assertTrue(own_address.active)
         self.assertTrue(anna.active)
+
+    def test_children_with_another_name(self):
+        """A child recorded under another name is someone else: it stays, also when
+        it has nothing of its own. Without a first name, it is the same person."""
+        anna = self._person(
+            "Anna", "Dedupb", email="anna@dedupb.ch", street="Rue 1", zip="1000"
+        )
+        vals = {"parent_id": anna.id, "type": "other", "street": "Rue 1", "zip": "1000"}
+        marc = self._person("Marc", "Dedupb", **vals)
+        unnamed = self._person(False, "Dedupb", **vals)
+        self._clean()
+        self.assertTrue(marc.active)
+        self.assertFalse(unnamed.active)
+
+    def test_member_of_a_family_without_first_name(self):
+        """A person sharing the e-mail of a family becomes its member, whether or not
+        the family has a first name."""
+        title = self.env.ref("partner_compassion.res_partner_title_family")
+        for firstname, lastname in ((False, "Unnama"), ("Karin und Jan", "Unnamb")):
+            with self.subTest(firstname=firstname):
+                email = f"{lastname}@example.ch"
+                family = self._person(firstname, lastname, title=title.id, email=email)
+                karin = self._person("Karin", lastname, email=email)
+                self._clean()
+                self.assertEqual(karin.parent_id, family)
+
+    def test_same_street_of_unknown_town(self):
+        """The same name and street are the same person only in the same town."""
+        for lastname, vals, other_vals, same in (
+            ("Towna", {"city": "Bern"}, {"city": "Thun"}, False),
+            ("Townb", {}, {}, False),
+            ("Townc", {"city": "Bern"}, {"city": "bern"}, True),
+        ):
+            with self.subTest(vals=vals, other=other_vals):
+                street = {"street": "Hauptstrasse 1"}
+                one = self._person("Hans", lastname, **street, **vals)
+                other = self._person("Hans", lastname, **street, **other_vals)
+                self._clean()
+                self.assertEqual(len((one | other).exists()), 1 if same else 2)
+                self.partners -= one | other
+
+    def test_members_of_two_offices_by_different_rules(self):
+        """A group without company got a member of an office by its address: the one
+        of another office, matching by e-mail, stays apart."""
+        other = self.env["res.company"].create({"name": "Other office"})
+        title = self.env.ref("partner_compassion.res_partner_title_family")
+        address = {"street": "Weg 1", "zip": "1200"}
+        email = "officee@example.ch"
+        family = self._person(
+            "Jan und Ewa", "Officee", title=title.id, email=email, **address
+        )
+        jan = self._person("Jan", "Officee", company_id=self.env.company.id, **address)
+        ewa = self._person("Ewa", "Officee", company_id=other.id, email=email)
+        self._clean()
+        self.assertEqual(jan.parent_id, family)
+        self.assertFalse(ewa.parent_id)
 
     def test_members_of_group(self):
         family = self.env.ref("partner_compassion.res_partner_title_family")
@@ -346,6 +403,46 @@ class TestPartnerDedup(TransactionCase):
         (activity,) = lisa.activity_ids
         self.assertIn("a running sponsorship", activity.note)
         self.assertIn("another company", activity.note)
+
+    def test_corrected_before_the_job(self):
+        """The staff corrected the name or the birthdate of the duplicate since the
+        cleanup: it is not merged any more."""
+        lisa = self._person("Lisa", "Korrekta", birthdate_date="1980-01-01")
+        renamed = self._person("Lea", "Korrekta")
+        born = self._person("Lisa", "Korrekta", birthdate_date="2010-01-01")
+        same = self._person("Lisa", "Korrekta")
+        lisa._dedup_merge((renamed | born | same).ids)
+        self.assertTrue(renamed.exists() and born.exists())
+        self.assertFalse(same.exists())
+        (activity,) = lisa.activity_ids
+        self.assertIn("another name", activity.note)
+        self.assertIn("another birthdate", activity.note)
+
+    def test_kept_partner_deleted_before_the_job(self):
+        lisa = self._person("Lisa", "Weggo")
+        double = self._person("Lisa", "Weggo")
+        lisa.unlink()
+        self.assertTrue(lisa._dedup_merge(double.ids))
+        self.assertTrue(double.exists())
+
+    def test_manual_merge_in_a_supporter_group(self):
+        """The merge wizard keeps the other e-mail in an alias of the group."""
+        group = self._person(
+            False, "Manuelo", partner_kind="supporter_group", email="one@manuelo.ch"
+        )
+        double = self._person("Karin", "Manuelo", email="two@manuelo.ch")
+        self.env["base.partner.merge.automatic.wizard"].create(
+            {
+                "partner_ids": [Command.set((group | double).ids)],
+                "dst_partner_id": group.id,
+            }
+        ).action_merge()
+        self.assertFalse(double.exists())
+        (alias,) = group.child_ids
+        self.assertEqual(
+            (alias.email, alias.type, alias.partner_kind),
+            ("two@manuelo.ch", "email_alias", "person"),
+        )
 
     def test_failed_merge_leaves_no_alias(self):
         lisa = self._person("Lisa", "Failo", email="lisa@one.ch")

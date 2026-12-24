@@ -241,6 +241,16 @@ class ResPartner(models.Model):
             ]
         )
 
+    def copy_data(self, default=None):
+        """A copy of a supporter group under another partner is a person: a group
+        can't have a parent. The merge wizard of partner_compassion keeps the other
+        e-mails this way, in aliases."""
+        vals_list = super().copy_data(default)
+        for vals in vals_list:
+            if vals.get("parent_id") and vals.get("partner_kind") == "supporter_group":
+                vals["partner_kind"] = "person"
+        return vals_list
+
     def write(self, vals):
         """When is_company changes alone, the new kind depends on the one of
         each record: they are written one by one."""
@@ -397,7 +407,8 @@ class ResPartner(models.Model):
     def _dedup_merge(self, duplicate_ids):
         """Job of the cleanup of the duplicates: merge the duplicates in this
         partner, one at a time. A duplicate that can't be merged any more (see
-        merge_obstacle) is left for a review.
+        merge_obstacle) is left for a review. Nothing is done when this partner was
+        deleted since the cleanup.
 
         After a merge, the kind is set again from the values of both partners,
         unless it isn't the one of the rules any more: the staff changed it since
@@ -409,6 +420,8 @@ class ResPartner(models.Model):
         from ..hooks import _kinds_by_rules, _set_partner_kinds
 
         self.ensure_one()
+        if not self.exists():
+            return True
         kind_of_rules = _kinds_by_rules(self.env, self.ids)[self.id]
         kept_by_staff = self.partner_kind != kind_of_rules
         merged = False
@@ -1275,19 +1288,18 @@ class ResPartner(models.Model):
 
     def _sponsorship_gifts(self, sponsorships, ended):
         """The last gifts to the children, of any date, with their number and
-        amount over the last 12 months for the active company, and the gifts
-        invoiced each year."""
+        amount over the last 12 months, and the gifts invoiced each year. Only the
+        gifts in the currency of the active company add up: a gift without
+        sponsorship has no company, but the currency of its invoice."""
         gift_obj = self.env["sponsorship.gift"]
         currency = self.env.company.currency_id
         yearly = self._sponsorship_yearly_gifts(sponsorships)
         domain = self._sponsorship_gift_domain()
         recent = domain + [
             ("gift_date", ">=", self._sponsorship_year_ago()),
-            ("company_id", "=", self.env.company.id),
         ]
-        ((count, amount),) = gift_obj._read_group(
-            recent, aggregates=["__count", "amount:sum"]
-        )
+        ours = gift_obj.search(recent).filtered(lambda g: g.currency_id == currency)
+        count, amount = len(ours), sum(ours.mapped("amount"))
         gifts = gift_obj.search(
             domain,
             order="gift_date desc nulls last, id desc",

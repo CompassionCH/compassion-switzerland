@@ -380,6 +380,36 @@ class TestSponsorshipContext(TransactionCase):
         (gift,) = sponsor._sponsorship_yearly_gifts(contract.with_env(sponsor.env))
         self.assertIn("TZL", gift["amount"])
 
+    def test_total_of_the_gifts(self):
+        """The gifts of 12 months add up in the currency of the active company, with
+        those without sponsorship, and without those of another office."""
+        currency = self.env["res.currency"].create({"name": "TZL", "symbol": "TZL"})
+        office = self.env["res.company"].create(
+            {"name": "Other office", "currency_id": currency.id}
+        )
+        self.sds_user.company_ids |= office
+        ours = self._sponsorship(self.sponsor, self._child("Luz", 1))
+        theirs = self._sponsorship(self.sponsor, self._child("Ana", 2))
+        self._force(theirs, company_id=office.id)
+        gift_type = self.env.ref("sponsorship_compassion.gift_type_birthday")
+        for contract, amount in ((ours, 50), (False, 7), (theirs, 1000)):
+            gift = self.env["sponsorship.gift"].create(
+                {
+                    "sponsorship_id": contract and contract.id,
+                    "partner_id": self.sponsor.id,
+                    "gift_type_id": gift_type.id,
+                }
+            )
+            self._force(
+                gift, gift_date=self.today, amount=amount, partner_id=self.sponsor.id
+            )
+        sponsor = self.sponsor.with_context(
+            allowed_company_ids=[self.env.company.id, office.id]
+        )
+        gifts = self._data(sponsor)["gifts"]
+        self.assertEqual((gifts["recent"], gifts["total"]), (2, 3))
+        self.assertIn("57", gifts["recent_amount"])
+
     def test_birthday_on_the_overview(self):
         """The birthday of a sponsored child is in the overview, not the one of a
         child whose sponsorship ended."""
