@@ -1,0 +1,150 @@
+.o_partner_context_form {
+  .o_partner_context_header {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 2fr) minmax(0, 1fr);
+    gap: $o-horizontal-padding * 2;
+    align-items: start;
+    margin-bottom: map-get($spacers, 3);
+
+    @include media-breakpoint-down(lg) {
+      grid-template-columns: 96px minmax(0, 1fr);
+
+      .o_partner_context_contact {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @include media-breakpoint-down(md) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: map-get($spacers, 2);
+    }
+  }
+
+  .o_partner_context_avatar img {
+    max-width: 96px;
+    max-height: 96px;
+    border-radius: $border-radius-lg;
+  }
+
+  .o_partner_street {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .o_partner_street_add {
+    flex: none;
+    width: 1.5rem;
+    margin-left: -1.5rem;
+    padding: 0;
+    text-align: left;
+  }
+
+  .o_field_partner_street:empty {
+    display: none;
+  }
+
+  .o_field_widget input::placeholder,
+  .o_field_widget textarea::placeholder {
+    color: $gray-600;
+  }
+
+  .o_partner_context_name {
+    margin: 0 0 map-get($spacers, 1);
+
+    .o_field_widget input {
+      font-size: inherit;
+    }
+
+    .o_partner_context_title {
+      max-width: 9em;
+    }
+
+    .o_field_widget {
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+
+    .o_input {
+      field-sizing: content;
+      min-width: 4ch;
+    }
+  }
+
+  .o_address_format + .o_partner_context_channel {
+    margin-top: map-get($spacers, 2);
+  }
+
+  .o_partner_context_channel {
+    display: flex;
+    align-items: center;
+    gap: map-get($spacers, 2);
+
+    > .fa {
+      color: $text-muted;
+    }
+
+    > .o_field_widget {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+  }
+
+  .o_partner_contexts .o_notebook_headers .nav-link {
+    font-weight: 500;
+  }
+}
+
+.o_partner_tags_segments {
+  border: 1px dashed $border-color;
+  color: $text-muted;
+  background: transparent;
+  font-weight: normal;
+
+  &:hover {
+    color: $body-color;
+    border-color: $text-muted;
+  }
+}
+
+.o_partner_tags_segment_list .o_tag {
+  opacity: 0.75;
+}
+
+.o_partner_context_ref {
+  display: flex;
+  align-items: center;
+  gap: map-get($spacers, 1);
+
+  .o_partner_context_kind {
+    width: auto;
+    margin-right: map-get($spacers, 2);
+  }
+
+  .o_partner_kind_badge {
+    font-size: 0.8rem;
+  }
+  margin-bottom: map-get($spacers, 1);
+}
+
+.o_partner_context_company_group {
+  display: flex;
+  align-items: center;
+  gap: map-get($spacers, 2);
+  margin-bottom: map-get($spacers, 1);
+
+  .o_field_many2one {
+    flex: 1 1 auto;
+  }
+
+  .btn-link .o_field_integer {
+    display: inline;
+  }
+}
+
+.o_partner_hidden_notice {
+  margin-bottom: map-get($spacers, 2);
+  padding: map-get($spacers, 1) map-get($spacers, 2);
+  border-left: 3px solid $o-gray-400;
+  background-color: $o-gray-100;
+}

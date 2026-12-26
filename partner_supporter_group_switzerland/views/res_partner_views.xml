@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <record id="view_partner_form_supporter_group" model="ir.ui.view">
+        <field name="name">res.partner.form.supporter.group</field>
+        <field name="model">res.partner</field>
+        <field
+            name="inherit_id"
+            ref="partner_compassion.view_partner_form_compassion_ch"
+        />
+        <field name="arch" type="xml">
+            <field name="company_type" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </field>
+            <field name="company_type" position="after">
+                <field
+                    name="partner_kind"
+                    widget="radio"
+                    options="{'horizontal': true}"
+                />
+            </field>
+            <xpath
+                expr="//div[hasclass('oe_title')]//field[@name='parent_id']"
+                position="attributes"
+            >
+                <attribute name="domain">
+                    ['|', ('is_company', '=', True), ('partner_kind', '=', 'supporter_group')]
+                </attribute>
+                <attribute name="invisible">
+                    (((is_company and not parent_id) or company_name) and company_name != '') or partner_kind == 'supporter_group'
+                </attribute>
+            </xpath>
+            <field name="child_ids" position="before">
+                <separator
+                    string="Members and other contacts"
+                    invisible="partner_kind != 'supporter_group'"
+                />
+            </field>
+            <field name="child_ids" position="attributes">
+                <attribute name="context">
+                    {
+                        'default_parent_id': id,
+                        'default_street': street,
+                        'default_street2': street2,
+                        'default_street3': street3,
+                        'default_city': city,
+                        'default_state_id': state_id,
+                        'default_zip': zip,
+                        'default_country_id': country_id,
+                        'default_lang': lang,
+                        'default_user_id': user_id,
+                        'default_type': 'contact' if partner_kind == 'supporter_group' else 'email_alias',
+                        'default_partner_kind': 'person',
+                        'default_title': False if partner_kind == 'supporter_group' else title,
+                        'default_firstname': False if partner_kind == 'supporter_group' else firstname,
+                        'default_lastname': lastname,
+                        'default_name': lastname if partner_kind == 'supporter_group' else name,
+                        'default_email': False,
+                        'default_phone': False,
+                        'default_mobile': False,
+                        'default_opt_out': partner_kind != 'supporter_group',
+                        'default_birthday_reminder': partner_kind == 'supporter_group',
+                        'default_global_communication_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                        'default_photo_delivery_preference': 'both' if partner_kind == 'supporter_group' else 'none',
+                        'default_letter_delivery_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                        'default_tax_certificate': 'default' if partner_kind == 'supporter_group' else 'no',
+                        'default_thankyou_preference': 'auto_digital' if partner_kind == 'supporter_group' else 'none',
+                    }
+                </attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_partner_tree_supporter_group" model="ir.ui.view">
+        <field name="name">res.partner.list.supporter.group</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_tree" />
+        <field name="arch" type="xml">
+            <field name="complete_name" position="after">
+                <field
+                    name="partner_kind"
+                    widget="badge"
+                    optional="show"
+                    decoration-warning="partner_kind == 'supporter_group'"
+                    decoration-info="partner_kind in ('organisation', 'foundation', 'association')"
+                    decoration-success="partner_kind == 'church'"
+                />
+            </field>
+        </field>
+    </record>
+
+    <record id="view_res_partner_filter_supporter_group" model="ir.ui.view">
+        <field name="name">res.partner.search.supporter.group</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter" />
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='type_company']" position="after">
+                <separator />
+                <filter
+                    name="kind_person"
+                    string="Persons"
+                    domain="[('partner_kind', '=', 'person')]"
+                />
+                <filter
+                    name="kind_supporter_group"
+                    string="Supporter groups"
+                    domain="[('partner_kind', '=', 'supporter_group')]"
+                />
+                <filter
+                    name="kind_organisation"
+                    string="Organisations"
+                    domain="[('partner_kind', 'in', ('organisation', 'foundation', 'association'))]"
+                />
+                <filter
+                    name="kind_church"
+                    string="Churches"
+                    domain="[('partner_kind', '=', 'church')]"
+                />
+                <separator />
+                <filter
+                    name="no_work_contact"
+                    string="Without work contacts"
+                    domain="['|', ('parent_id', '=', False), ('parent_id.is_company', '=', False)]"
+                />
+            </xpath>
+            <xpath expr="//group[@name='group_by']" position="inside">
+                <filter
+                    name="group_partner_kind"
+                    string="Partner kind"
+                    context="{'group_by': 'partner_kind'}"
+                />
+            </xpath>
+        </field>
+    </record>
+</odoo>

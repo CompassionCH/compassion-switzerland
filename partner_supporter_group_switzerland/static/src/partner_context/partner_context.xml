@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.HiddenNotice">
+        <div class="o_partner_hidden_notice text-muted" role="note">
+            <i class="fa fa-lock me-1" />Not shown, you don't have the rights to see: <b t-esc="hidden.join(', ')" />
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.ReadingFailed">
+        <div class="text-muted" role="alert">
+            <i class="fa fa-exclamation-triangle me-1" /><span>The data could not be loaded.</span>
+            <button type="button" class="btn btn-link btn-sm" t-on-click="retry">Try again</button>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.PartnerContext">
+        <div class="o_partner_context" t-ref="root">
+            <t t-if="hidden.length" t-call="partner_supporter_group_switzerland.HiddenNotice" />
+            <t t-if="state.failed and tellsNotices" t-call="partner_supporter_group_switzerland.ReadingFailed">
+                <t t-set="retry" t-value="() => this.retry()" />
+            </t>
+            <PartnerFollowup
+                t-if="props.contextName === 'followup'"
+                part="props.part"
+                data="loaded ? state.data : {}"
+                loaded="loaded"
+                failed="state.failed"
+                record="props.record"
+                readonly="props.readonly"
+            />
+            <div t-elif="!props.record.resId" class="text-muted">
+                Save the partner to see this context.
+            </div>
+            <div t-elif="!loaded and !state.failed" class="text-muted">
+                <i class="fa fa-spinner fa-spin me-1" />Loading...
+            </div>
+            <t t-elif="loaded and !state.data.no_access">
+                <PartnerOverview
+                    t-if="props.contextName === 'overview'"
+                    data="state.data"
+                    record="props.record"
+                    readonly="props.readonly"
+                    openContext.bind="openContext"
+                />
+                <PartnerSponsorship
+                    t-elif="props.contextName === 'sponsorship'"
+                    data="state.data"
+                    record="props.record"
+                    openContext.bind="openContext"
+                />
+                <PartnerDonations
+                    t-elif="props.contextName === 'donations'"
+                    data="state.data"
+                    record="props.record"
+                    openContext.bind="openContext"
+                />
+                <PartnerInvolvement
+                    t-elif="props.contextName === 'involvement'"
+                    data="state.data"
+                    record="props.record"
+                    reload.bind="reload"
+                />
+            </t>
+        </div>
+    </t>
+
+</templates>

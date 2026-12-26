@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.PartnerDonations">
+        <div class="o_partner_donations o_partner_sponsorship o_partner_overview">
+
+            <div t-if="data.major">
+                <span class="o_partner_sponsorship_chip o_partner_sponsorship_chip_warning"><i class="fa fa-star" />Major donor</span>
+                <small class="text-muted ms-2"><t t-esc="data.major.amount" /> of one-time donations in <t t-esc="data.major.year" /></small>
+            </div>
+
+            <div t-if="data.figures.length" class="o_partner_overview_figures">
+                <div
+                    t-foreach="data.figures"
+                    t-as="figure"
+                    t-key="figure.key"
+                    class="o_partner_overview_figure"
+                    t-att-role="figure.action ? 'button' : undefined"
+                    t-on-click="() => figure.action and this.openPartnerAction(figure.action)"
+                >
+                    <small t-esc="figure.label" />
+                    <strong t-att-class="{ 'o_partner_sponsorship_text_danger': figure.danger }" t-esc="figure.value" />
+                    <small t-if="figure.detail" class="text-muted" t-esc="figure.detail" />
+                    <small
+                        t-if="figure.trend !== undefined and figure.trend !== false"
+                        t-attf-class="o_partner_sponsorship_text_{{ figure.trend >= 0 ? 'success' : 'danger' }}"
+                    >
+                        <t t-if="figure.trend >= 0">▲ +</t><t t-else="">▼ </t><t t-esc="figure.trend" /> % vs the year before
+                    </small>
+                </div>
+            </div>
+
+            <div t-if="!years.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-heart" /><b>No donation yet</b>
+            </div>
+            <div t-if="data.last" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-heart" />
+                <span>
+                    <b>No donation in the last 12 months</b>
+                    · the last one: <t t-esc="data.last.amount" /> on <t t-esc="data.last.date" /> (<t t-esc="data.last.name" />)
+                    · <t t-esc="data.last.total" /> in total since <t t-esc="data.last.since" />
+                </span>
+            </div>
+
+            <t t-if="years.lines.length" t-call="partner_supporter_group_switzerland.DonationYears" />
+
+            <div class="o_partner_donations_columns">
+                <div t-if="state.year" class="o_partner_donations_column">
+                    <t t-call="partner_supporter_group_switzerland.DonationEntries" />
+                </div>
+                <div class="o_partner_donations_column">
+                    <t t-if="part('payment') and data.payment.lines.length" t-call="partner_supporter_group_switzerland.DonationPayment" />
+                    <t t-if="part('invoices')" t-call="partner_supporter_group_switzerland.DonationInvoices" />
+                    <t t-if="data.once" t-call="partner_supporter_group_switzerland.DonationOnce" />
+                    <t t-if="part('around') and data.around.lines.length" t-call="partner_supporter_group_switzerland.DonationAround" />
+                    <div t-if="part('relationship') and data.relationship.count" class="o_partner_overview_card">
+                        <h5>
+                            <span>Relationship</span>
+                            <a href="#" t-on-click.prevent="() => props.openContext('ctx_involvement')">Involvement →</a>
+                        </h5>
+                        <a href="#" t-on-click.prevent="() => this.openRecord('crm.lead', data.relationship.id)" t-esc="data.relationship.name" />
+                        <span t-if="data.relationship.stage" class="o_partner_sponsorship_chip o_partner_sponsorship_chip_info ms-2" t-esc="data.relationship.stage" />
+                        <small class="d-block text-muted">
+                            <t t-esc="data.relationship.user" />
+                            <t t-if="data.relationship.next.length"> · next step: <t t-esc="data.relationship.next[0].name" />, <t t-esc="data.relationship.next[0].date" /></t>
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div t-if="part('group')" class="text-muted">
+                Only the donations of this person. See also
+                <a href="#" t-on-click.prevent="() => this.openRecord('res.partner', data.group.id)" t-esc="data.group.name" />
+            </div>
+            <small class="text-muted">
+                Tax receipt: <t t-esc="preference('tax_certificate')" />
+                (<a href="#" t-on-click.prevent="() => props.openContext('ctx_followup', 'tax_certificate')">change</a>)
+                · Thank-you: <t t-esc="preference('thankyou_preference')" />
+                (<a href="#" t-on-click.prevent="() => props.openContext('ctx_followup', 'thankyou_preference')">change</a>)
+            </small>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationYears">
+        <div class="o_partner_overview_card">
+            <h5>
+                <span>Given per year</span>
+                <span class="o_partner_sponsorship_links">
+                    <a href="#" t-on-click.prevent="() => this.toggleAmounts()"><t t-if="state.amounts">Hide the amounts</t><t t-else="">Show the amounts</t></a>
+                    <a t-if="data.can_print_receipt" href="#" t-on-click.prevent="() => this.printReceipt()">Print a tax receipt…</a>
+                </span>
+            </h5>
+            <div class="o_partner_donations_year o_partner_donations_year_head">
+                <span>Year</span><span /><span class="o_partner_donations_total">Given</span><span>Tax receipt</span>
+            </div>
+            <button
+                t-foreach="years.lines"
+                t-as="year"
+                t-key="year.year"
+                type="button"
+                class="o_partner_donations_year"
+                t-att-aria-pressed="year.year === state.year ? 'true' : 'false'"
+                t-on-click="() => this.chooseYear(year.year)"
+            >
+                <span><b t-esc="year.year" /><small t-if="year.current" class="d-block text-muted">so far</small></span>
+                <span class="o_partner_donations_bar">
+                    <i
+                        t-foreach="bar(year)"
+                        t-as="segment"
+                        t-key="segment.key"
+                        t-attf-class="o_partner_giving_{{ segment.key }}"
+                        t-att-style="segment.style"
+                        t-att-title="segment.title"
+                    />
+                </span>
+                <b class="o_partner_donations_total" t-esc="year.amount_label" />
+                <small class="o_partner_donations_receipt text-muted" t-esc="year.receipt or '–'" />
+            </button>
+            <div t-if="years.earlier" class="o_partner_donations_year text-muted">
+                <small class="text-nowrap" t-esc="years.earlier.label" />
+                <span />
+                <span class="o_partner_donations_total" t-esc="years.earlier.amount_label" />
+            </div>
+            <div class="o_partner_donations_legend">
+                <span t-foreach="years.kinds" t-as="kind" t-key="kind.key">
+                    <i t-attf-class="o_partner_donations_swatch o_partner_giving_{{ kind.key }}" /><t t-esc="kind.label" />
+                </span>
+            </div>
+            <div t-if="state.amounts" class="table-responsive">
+                <table class="table table-sm o_partner_sponsorship_table">
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th t-foreach="years.kinds" t-as="kind" t-key="kind.key" class="text-end" t-esc="kind.label" />
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="years.lines" t-as="year" t-key="year.year">
+                            <td t-esc="year.year" />
+                            <td t-foreach="years.kinds" t-as="kind" t-key="kind.key" class="text-end text-nowrap" t-esc="amountOf(year, kind.key)" />
+                            <td class="text-end text-nowrap"><b t-esc="year.amount_label" /></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationEntries">
+        <div class="o_partner_overview_card">
+            <h5>
+                <span t-esc="donationsTitle" />
+                <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_received_donations')">All donations →</a>
+            </h5>
+            <t t-if="!donations and state.failed" t-call="partner_supporter_group_switzerland.ReadingFailed">
+                <t t-set="retry" t-value="() => this.chooseYear(state.year)" />
+            </t>
+            <div t-elif="!donations" class="text-muted"><i class="fa fa-spinner fa-spin me-1" />Loading...</div>
+            <div t-elif="!donations.entries.length" class="text-muted">No donation this year</div>
+            <t t-else="">
+                <div t-if="donations.kinds.length > 1" class="o_partner_sponsorship_filters">
+                    <button type="button" class="o_partner_sponsorship_filter" t-att-class="{ active: !state.kind }" t-on-click="() => this.setKind('')">All</button>
+                    <button
+                        t-foreach="donations.kinds"
+                        t-as="kind"
+                        t-key="kind.key"
+                        type="button"
+                        class="o_partner_sponsorship_filter"
+                        t-att-class="{ active: state.kind === kind.key }"
+                        t-on-click="() => this.setKind(kind.key)"
+                        t-esc="kind.label"
+                    />
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover o_partner_sponsorship_table o_partner_donations_table">
+                        <thead><tr><th>Date</th><th>Donation</th><th class="text-end">Amount</th><th>Thank-you</th></tr></thead>
+                        <tbody>
+                            <t t-foreach="shownEntries" t-as="entry" t-key="entry.key">
+                                <tr t-att-class="{ 'cursor-pointer': canOpen(entry) }" t-on-click="() => this.openEntry(entry)">
+                                    <td>
+                                        <button
+                                            t-if="isFolded(entry)"
+                                            type="button"
+                                            class="btn btn-link p-0"
+                                            t-att-aria-expanded="state.opened[entry.key] ? 'true' : 'false'"
+                                        >
+                                            <t t-esc="entry.date" />
+                                            <i t-attf-class="fa ms-1 fa-chevron-{{ state.opened[entry.key] ? 'up' : 'down' }}" />
+                                        </button>
+                                        <t t-else="" t-esc="entry.date" />
+                                    </td>
+                                    <td>
+                                        <div class="o_partner_donations_what">
+                                            <i t-attf-class="o_partner_donations_swatch o_partner_giving_{{ entry.kind }}" />
+                                            <span><t t-esc="entry.name" /><small class="d-block text-muted" t-esc="entry.detail" /></span>
+                                        </div>
+                                    </td>
+                                    <td class="text-end text-nowrap"><b t-esc="entry.amount_label" /></td>
+                                    <td><t t-call="partner_supporter_group_switzerland.DonationThanks"><t t-set="thanks" t-value="entry.thanks" /></t></td>
+                                </tr>
+                                <t t-if="state.opened[entry.key]">
+                                    <tr
+                                        t-foreach="entry.payments"
+                                        t-as="payment"
+                                        t-key="payment.move_id"
+                                        class="o_partner_donations_payment_line"
+                                        t-att-class="{ 'cursor-pointer': data.can_open_invoices }"
+                                        t-on-click="() => this.openInvoice(payment.move_id)"
+                                    >
+                                        <td t-esc="payment.date" />
+                                        <td />
+                                        <td class="text-end text-nowrap" t-esc="payment.amount_label" />
+                                        <td />
+                                    </tr>
+                                </t>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+                <a t-if="hiddenEntries" href="#" t-on-click.prevent="() => this.showAllEntries()">Show <t t-esc="hiddenEntries" /> more</a>
+                <small t-elif="otherEntries" class="text-muted"><t t-esc="otherEntries" /> more in the list of all donations</small>
+            </t>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationThanks">
+        <span t-if="!thanks" class="text-muted">–</span>
+        <t t-elif="thanks.state === 'done'">
+            <a t-if="data.can_open_thanks" href="#" t-on-click.prevent.stop="() => this.openThanks(thanks)">Thanked on <t t-esc="thanks.date" /></a>
+            <t t-else="">Thanked on <t t-esc="thanks.date" /></t>
+            <small class="d-block text-muted" t-esc="thanks.mode" />
+        </t>
+        <span
+            t-elif="thanks.state === 'waiting' or thanks.state === 'failed'"
+            t-attf-class="o_partner_sponsorship_chip o_partner_sponsorship_chip_{{ thanks.state === 'failed' ? 'danger' : 'warning' }}"
+            t-att-role="data.can_open_thanks ? 'button' : undefined"
+            t-on-click.stop="() => this.openThanks(thanks)"
+        >
+            <t t-if="thanks.state === 'failed'">Failed</t><t t-else="">Waiting since <t t-esc="thanks.date" /></t>
+        </span>
+        <span t-elif="thanks.state === 'unwanted'" class="text-muted">Not wanted</span>
+        <span t-else="" class="o_partner_sponsorship_text_warning">Not thanked</span>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationPayment">
+        <div class="o_partner_overview_card">
+            <h5>
+                <span>How they pay</span>
+                <a t-if="data.can_print_slip" href="#" t-on-click.prevent="() => this.printSlip()">Payment slip…</a>
+            </h5>
+            <div t-foreach="data.payment.lines" t-as="group" t-key="group.id" t-attf-class="o_partner_donations_payment {{ paymentEdge(group) }}">
+                <b t-esc="group.mode" /> · <t t-esc="group.amount_label" /> every month
+                <span t-if="group.late" class="o_partner_sponsorship_chip o_partner_sponsorship_chip_danger">
+                    <i class="fa fa-exclamation-triangle" /><t t-esc="group.late" /> month(s) late
+                </span>
+                <span t-if="group.suspended" class="o_partner_sponsorship_chip o_partner_sponsorship_chip_warning">
+                    <i class="fa fa-pause" />Suspended until <t t-esc="group.suspended" />
+                </span>
+                <small class="d-block text-muted">
+                    <t t-if="group.names">for <t t-esc="group.names" /></t>
+                    <t t-if="group.more_names"> + <t t-esc="group.more_names" /> more</t>
+                    <t t-if="group.payer"> · paid by <t t-esc="group.payer" /></t>
+                </small>
+                <div t-if="group.reference" class="o_partner_donations_fact">
+                    <span>Reference</span>
+                    <span><t t-esc="group.reference" /><CopyButton className="'o_partner_sponsorship_copy'" icon="'fa-clone'" content="group.reference" successText="copiedText" /></span>
+                </div>
+                <div t-if="group.mandate" class="o_partner_donations_fact">
+                    <span>Mandate</span>
+                    <span t-if="group.mandate.valid">
+                        <span class="o_partner_sponsorship_text_success">valid</span>
+                        <t t-if="group.mandate.since"> since <t t-esc="group.mandate.since" /></t>
+                        <t t-if="group.mandate.account"> · account ending in <t t-esc="group.mandate.account" /></t>
+                    </span>
+                    <span t-else="" class="o_partner_sponsorship_text_danger">none valid</span>
+                </div>
+                <div class="o_partner_donations_fact">
+                    <span>Paid until</span>
+                    <span t-att-class="{ 'o_partner_sponsorship_text_danger': group.late }">
+                        <t t-if="group.until" t-esc="group.until" /><t t-else="">nothing paid yet</t>
+                    </span>
+                </div>
+            </div>
+            <small t-if="data.payment.more" class="d-block text-muted">+ <t t-esc="data.payment.more" /> more</small>
+            <div t-if="data.invoices === false" class="o_partner_donations_fact">
+                <span>Invoices</span><span class="o_partner_sponsorship_text_success">nothing overdue</span>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationInvoices">
+        <div class="o_partner_overview_card">
+            <h5>
+                <span>Open invoices</span>
+                <a t-if="data.can_open_invoices" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_open_invoices')">All invoices →</a>
+            </h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover o_partner_sponsorship_table">
+                    <thead><tr><th>Due date</th><th>Invoice</th><th class="text-end">To pay</th></tr></thead>
+                    <tbody>
+                        <tr
+                            t-foreach="data.invoices.lines"
+                            t-as="invoice"
+                            t-key="invoice.id"
+                            t-att-class="{ 'cursor-pointer': data.can_open_invoices }"
+                            t-on-click="() => this.openInvoice(invoice.id)"
+                        >
+                            <td t-att-class="{ 'o_partner_sponsorship_text_danger': invoice.overdue }" t-esc="invoice.date" />
+                            <td t-esc="invoice.name" />
+                            <td class="text-end text-nowrap" t-esc="invoice.amount_label" />
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <small t-if="data.invoices.more" class="d-block text-muted">+ <t t-esc="data.invoices.more" /> more</small>
+            <small t-if="data.invoices.ahead" class="d-block text-muted"><t t-esc="data.invoices.ahead" /> more is billed in advance</small>
+            <span t-if="data.invoices.unlinked" class="o_partner_sponsorship_chip o_partner_sponsorship_chip_info mt-2">
+                <i class="fa fa-info-circle" /><span><t t-esc="data.invoices.unlinked.amount" /> received, the last on <t t-esc="data.invoices.unlinked.date" />, not linked to an invoice</span>
+            </span>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationOnce">
+        <div class="o_partner_overview_card">
+            <h5><span>One-time donations since <t t-esc="data.once.since" /></span></h5>
+            <div t-foreach="data.once.causes" t-as="cause" t-key="cause_index" class="o_partner_donations_cause">
+                <span t-esc="cause.name" />
+                <span><i class="o_partner_giving_once" t-att-style="causeStyle(cause)" /></span>
+                <span class="text-end text-nowrap" t-esc="cause.amount_label" />
+            </div>
+            <div class="o_partner_donations_fact mt-2">
+                <span>Largest</span>
+                <span><t t-esc="data.once.largest.amount" />, <t t-esc="data.once.largest.name" />, <t t-esc="data.once.largest.date" /></span>
+            </div>
+            <div t-if="data.once.usual" class="o_partner_donations_fact">
+                <span>Usual time</span>
+                <span><t t-esc="data.once.usual.month" />, <t t-esc="data.once.usual.count" /> of the last <t t-esc="data.once.usual.years" /> years</span>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.DonationAround">
+        <div class="o_partner_overview_card">
+            <h5><span>Around them</span><small class="text-muted fw-normal">last 12 months, not added above</small></h5>
+            <div t-foreach="data.around.lines" t-as="linked" t-key="linked.id" class="o_partner_donations_fact">
+                <span>
+                    <a href="#" t-on-click.prevent="() => this.openRecord('res.partner', linked.id)" t-esc="linked.name" />
+                    <small class="d-block" t-esc="linked.link" />
+                </span>
+                <span>
+                    <b t-esc="linked.amount_label" />
+                    <small class="d-block text-muted">last on <t t-esc="linked.date" /></small>
+                </span>
+            </div>
+            <small t-if="data.around.more" class="d-block text-muted">+ <t t-esc="data.around.more" /> more</small>
+        </div>
+    </t>
+
+</templates>

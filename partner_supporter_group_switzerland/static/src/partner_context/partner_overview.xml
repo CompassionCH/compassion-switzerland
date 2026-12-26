@@ -1,0 +1,401 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.NoAccessFigure">
+        <span class="text-muted"><i class="fa fa-lock me-1" />No access</span>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.PartnerOverview">
+        <div class="o_partner_overview">
+
+            <div t-if="attention.length" class="o_partner_overview_attention">
+                <h5>Good to know</h5>
+                <div class="o_partner_overview_entries">
+                    <div
+                        t-foreach="attention"
+                        t-as="entry"
+                        t-key="entry.key"
+                        class="o_partner_overview_entry"
+                        t-att-class="{ 'cursor-pointer': entry.action }"
+                        t-att-role="entry.action ? 'button' : undefined"
+                        t-on-click="() => this.open(entry.action)"
+                    >
+                        <span t-attf-class="o_partner_overview_icon o_partner_overview_{{ entry.level }}">
+                            <i t-attf-class="fa {{ entry.icon }}" />
+                        </span>
+                        <div class="o_partner_overview_entry_text">
+                            <div class="o_partner_overview_entry_title" t-esc="entry.title" />
+                            <small t-if="entry.detail" class="text-muted" t-esc="entry.detail" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="o_partner_overview_figures">
+                <div class="o_partner_overview_figure" t-att-role="figures.sponsorships !== undefined ? 'button' : undefined" t-on-click="() => figures.sponsorships !== undefined and this.openFigure('sponsorships')">
+                    <small>Sponsorships</small>
+                    <strong t-if="figures.sponsorships !== undefined" t-esc="figures.sponsorships" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
+                    <small t-if="figures.survival" class="text-muted">
+                        + <t t-esc="figures.survival" /> survival
+                    </small>
+                    <small t-if="figures.communities" class="text-muted">
+                        + <t t-esc="figures.communities" /> Compassion Communities
+                    </small>
+                </div>
+                <div t-if="figures.letters" class="o_partner_overview_figure" role="button" t-on-click="() => this.openFigure('letters')">
+                    <small>Sponsor letters, 12 months</small>
+                    <strong t-esc="figures.letters.total" />
+                    <small class="text-muted">
+                        <t t-esc="figures.letters.received" /> received ·
+                        <t t-esc="figures.letters.written" /> written
+                    </small>
+                </div>
+                <div
+                    class="o_partner_overview_figure"
+                    t-att-role="figures.given ? 'button' : undefined"
+                    t-on-click="() => figures.given and this.openFigure('given')"
+                >
+                    <small>Given, last 12 months</small>
+                    <strong t-if="figures.given" t-esc="figures.given" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
+                    <small
+                        t-if="figures.trend !== false and figures.trend !== undefined"
+                        t-att-class="figures.trend >= 0 ? 'text-success' : 'text-danger'"
+                    >
+                        <t t-if="figures.trend >= 0">▲ +</t><t t-else="">▼ </t><t t-esc="figures.trend" /> % vs the year before
+                    </small>
+                </div>
+                <div class="o_partner_overview_figure">
+                    <small>Supporter since</small>
+                    <strong t-if="figures.given" t-esc="figures.since or '–'" />
+                    <t t-else="" t-call="partner_supporter_group_switzerland.NoAccessFigure" />
+                    <small t-if="figures.since" class="text-muted"><t t-esc="figures.total" /> in total</small>
+                </div>
+            </div>
+
+            <div class="o_partner_overview_cards">
+                <div t-if="sponsorshipEmpty" class="o_partner_overview_card o_partner_overview_empty">
+                    <i class="fa fa-child" /><span><b>Sponsorship</b> · <t t-if="sponsorship.partial">no active sponsorship that you may see</t><t t-else="">no active sponsorship</t></span>
+                </div>
+                <div t-else="" class="o_partner_overview_card">
+                    <h5>
+                        <span>Sponsorship</span>
+                        <a href="#" t-on-click.prevent="() => props.openContext('ctx_sponsorship')">See →</a>
+                    </h5>
+                    <div t-if="sponsorship.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
+                    <t t-else="">
+                        <div class="o_partner_overview_kids">
+                            <div
+                                t-foreach="sponsorship.children"
+                                t-as="tile"
+                                t-key="tile.contract_id"
+                                class="o_partner_overview_kid"
+                                role="button"
+                                t-att-title="tile.country"
+                                t-on-click="() => this.open({ res_model: 'recurring.contract', res_id: tile.contract_id })"
+                            >
+                                <a
+                                    t-if="tile.sub"
+                                    href="#"
+                                    class="o_partner_overview_kid_badge"
+                                    t-att-title="subTitle"
+                                    t-on-click.prevent.stop="() => this.openSub(tile.sub)"
+                                >SUB</a>
+                                <span t-elif="tile.waiting" class="o_partner_overview_kid_badge o_partner_overview_kid_waiting">
+                                    <i class="fa fa-hourglass-half" />
+                                </span>
+                                <img t-if="tile.flag" class="o_partner_overview_flag" t-att-src="tile.flag" t-att-alt="tile.country" />
+                                <img
+                                    t-if="tile.portrait"
+                                    class="o_partner_overview_photo"
+                                    t-att-src="portraitUrl(tile)"
+                                    t-att-alt="tile.name"
+                                />
+                                <span t-else="" class="o_partner_overview_photo o_partner_overview_initial" t-esc="tile.initial" />
+                                <b class="text-truncate">
+                                    <t t-esc="tile.name" /><t t-if="tile.age !== false">, <t t-esc="tile.age" /></t>
+                                </b>
+                                <small class="text-muted">since <t t-esc="tile.since" /></small>
+                                <div class="o_partner_overview_dots">
+                                    <i t-foreach="tile.dots" t-as="dot" t-key="dot_index" t-att-class="dot" />
+                                </div>
+                            </div>
+                            <div
+                                t-foreach="sponsorship.programmes"
+                                t-as="tile"
+                                t-key="tile.contract_id"
+                                class="o_partner_overview_kid o_partner_overview_survival"
+                                role="button"
+                                t-att-title="tile.country"
+                                t-on-click="() => this.open({ res_model: 'recurring.contract', res_id: tile.contract_id })"
+                            >
+                                <img t-if="tile.flag" class="o_partner_overview_flag" t-att-src="tile.flag" t-att-alt="tile.country" />
+                                <span class="o_partner_overview_photo o_partner_overview_initial"><t t-if="tile.communities">CC</t><t t-else="">CSP</t></span>
+                                <b><t t-if="tile.communities">Communities</t><t t-else="">Survival</t></b>
+                                <small class="text-muted">since <t t-esc="tile.since" /></small>
+                            </div>
+                            <div
+                                t-if="sponsorship.more"
+                                class="o_partner_overview_kid o_partner_overview_more"
+                                role="button"
+                                t-on-click="() => this.openPartnerAction('action_view_sponsorships')"
+                            >
+                                <span class="o_partner_overview_photo o_partner_overview_initial">+<t t-esc="sponsorship.more" /></span>
+                                <b>more</b>
+                                <small class="text-muted">see all</small>
+                            </div>
+                        </div>
+                        <div t-if="sponsorship.children.length and sponsorship.children[0].dots.length" class="o_partner_overview_legend">
+                            <span><i class="in" />letter received</span>
+                            <span><i class="out" />letter written</span>
+                            <span>(last 6 months)</span>
+                        </div>
+                    </t>
+                </div>
+
+                <div t-if="donationsEmpty" class="o_partner_overview_card o_partner_overview_empty">
+                    <i class="fa fa-heart" /><span><b>Donations &amp; major donors</b> · no donation in the last 12 months</span>
+                </div>
+                <div t-else="" class="o_partner_overview_card">
+                    <h5>
+                        <span>Donations &amp; major donors</span>
+                        <a href="#" t-on-click.prevent="() => props.openContext('ctx_donations')">See →</a>
+                    </h5>
+                    <div t-if="donations.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
+                    <t t-else="">
+                        <div t-if="donations.parts.length" class="o_partner_overview_giving">
+                            <div class="o_partner_overview_bar">
+                                <span
+                                    t-foreach="bar"
+                                    t-as="segment"
+                                    t-key="segment.key"
+                                    t-attf-class="o_partner_giving_{{ segment.key }}"
+                                    t-att-style="'flex-grow:' + segment.share"
+                                    t-att-title="segment.title"
+                                />
+                            </div>
+                            <div class="o_partner_overview_giving_legend">
+                                <t t-foreach="donations.parts" t-as="part" t-key="part.key">
+                                    <i t-attf-class="o_partner_giving_{{ part.key }}" />
+                                    <span t-esc="part.label" />
+                                    <b t-esc="part.amount_label" />
+                                </t>
+                            </div>
+                        </div>
+                        <div t-else="" class="text-muted">No donation in the last 12 months</div>
+                        <div class="o_partner_overview_chips">
+                            <span t-if="donations.major" class="o_partner_overview_chip o_partner_overview_chip_warn">
+                                <i class="fa fa-star me-1" /> Major donor · <t t-esc="donations.major.amount" /> of one-time donations in <t t-esc="donations.major.year" />
+                            </span>
+                            <span
+                                t-if="donations.payment_mode"
+                                class="o_partner_overview_chip"
+                                t-att-class="{ 'o_partner_overview_chip_ok': donations.mandate }"
+                            >
+                                <t t-esc="donations.payment_mode" /><t t-if="donations.mandate"> · mandate valid</t>
+                            </span>
+                        </div>
+                    </t>
+                </div>
+
+                <div class="o_partner_overview_card">
+                    <h5>
+                        <span>Preferences &amp; follow-up</span>
+                        <a href="#" t-on-click.prevent="() => props.openContext('ctx_followup')">See →</a>
+                    </h5>
+                    <div class="o_partner_overview_prefs">
+                        <button
+                            t-if="emailStatus.status === 'off' and !props.readonly"
+                            type="button"
+                            class="o_partner_overview_pref o_partner_overview_pref_off"
+                            t-att-title="addTitle"
+                            t-on-click="() => props.openContext(false, 'email')"
+                        >
+                            <i class="fa fa-at" />
+                            <span>E-mail</span>
+                            <b t-esc="emailStatus.value" />
+                        </button>
+                        <div t-else="" t-attf-class="o_partner_overview_pref o_partner_overview_pref_{{ emailStatus.status }}">
+                            <i class="fa fa-at" />
+                            <span>E-mail</span>
+                            <b t-esc="emailStatus.value" />
+                        </div>
+                        <button
+                            t-if="phone"
+                            type="button"
+                            class="o_partner_overview_pref o_partner_overview_pref_on"
+                            t-att-title="callTitle"
+                            t-on-click="() => this.dial()"
+                        >
+                            <i class="fa fa-phone" />
+                            <span>Phone</span>
+                            <b t-esc="phone" />
+                        </button>
+                        <div t-else="" class="o_partner_overview_pref o_partner_overview_pref_off">
+                            <i class="fa fa-phone" />
+                            <span>Phone</span>
+                            <b>unknown</b>
+                        </div>
+                        <button
+                            t-foreach="preferences"
+                            t-as="tile"
+                            t-key="tile.name"
+                            type="button"
+                            t-attf-class="o_partner_overview_pref o_partner_overview_pref_{{ tile.status }}"
+                            t-att-disabled="!tile.editable"
+                            t-att-title="tile.title"
+                            t-on-click="() => this.togglePreference(tile)"
+                        >
+                            <i t-attf-class="fa {{ tile.icon }}" />
+                            <span t-esc="tile.label" />
+                            <b t-esc="tile.value" />
+                        </button>
+                        <t t-if="!props.record.data.is_company">
+                            <div t-if="age" class="o_partner_overview_pref o_partner_overview_pref_set">
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b><t t-esc="age" /> years</b>
+                            </div>
+                            <button
+                                t-elif="!props.readonly"
+                                type="button"
+                                class="o_partner_overview_pref o_partner_overview_pref_off"
+                                t-att-title="addTitle"
+                                t-on-click="() => props.openContext('ctx_followup', 'birthdate_date')"
+                            >
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b>unknown</b>
+                            </button>
+                            <div t-else="" class="o_partner_overview_pref o_partner_overview_pref_off">
+                                <i class="fa fa-user-o" />
+                                <span>Age</span>
+                                <b>unknown</b>
+                            </div>
+                        </t>
+                    </div>
+                    <div t-if="!followup.no_access" class="o_partner_overview_chips">
+                        <span t-if="followup.segment" class="o_partner_overview_chip">Segment: <t t-esc="followup.segment" /></span>
+                        <span t-if="followup.surveys" class="o_partner_overview_chip">
+                            <t t-esc="followup.surveys" /> survey(s) answered
+                        </span>
+                    </div>
+                </div>
+
+                <div t-if="involvementEmpty" class="o_partner_overview_card o_partner_overview_empty">
+                    <i class="fa fa-bullhorn" /><span><b>Involvement &amp; network</b> · <t t-if="involvement.partial">nothing that you may see</t><t t-else="">nothing yet</t></span>
+                </div>
+                <div t-else="" class="o_partner_overview_card">
+                    <h5>
+                        <span>Involvement &amp; network</span>
+                        <a href="#" t-on-click.prevent="() => props.openContext('ctx_involvement')">See →</a>
+                    </h5>
+                    <div t-if="involvement.no_access" class="text-muted"><i class="fa fa-lock me-1" />No access</div>
+                    <t t-else="">
+                        <div class="o_partner_overview_badges">
+                            <div
+                                t-if="involvement.advocate"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.open({ res_model: 'advocate.details', res_id: involvement.advocate.id })"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-bullhorn" /></span>
+                                <b>Advocate</b>
+                                <small class="text-muted">
+                                    <t t-esc="involvement.advocate.state" />
+                                    <t t-if="involvement.advocate.engagements"> · <t t-esc="involvement.advocate.engagements" /></t>
+                                </small>
+                            </div>
+                            <div
+                                t-if="involvement.events"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_involvement_events')"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-calendar" /></span>
+                                <b t-esc="involvement.events" />
+                                <small class="text-muted">
+                                    events<t t-if="involvement.next_event"> · <t t-esc="involvement.next_event" /></t>
+                                </small>
+                            </div>
+                            <div
+                                t-if="involvement.brought"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_brought_sponsorships')"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-handshake-o" /></span>
+                                <b t-esc="involvement.brought" />
+                                <small class="text-muted">sponsorships brought</small>
+                            </div>
+                            <div
+                                t-if="involvement.crowdfundings"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => props.openContext('ctx_involvement')"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-flag" /></span>
+                                <b t-esc="involvement.crowdfundings" />
+                                <small t-if="involvement.crowdfunding_amount" class="text-muted">
+                                    crowdfunding · <t t-esc="involvement.crowdfunding_amount" />
+                                </small>
+                                <small t-else="" class="text-muted">crowdfunding</small>
+                            </div>
+                            <div
+                                t-if="involvement.church_members"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.openPartnerAction('action_view_church_members')"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-users" /></span>
+                                <b t-esc="involvement.church_members" />
+                                <small class="text-muted">church members</small>
+                            </div>
+                            <div
+                                t-if="involvement.church_id"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.open({ res_model: 'res.partner', res_id: involvement.church_id })"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-university" /></span>
+                                <b>Church</b>
+                                <small class="text-muted text-truncate" t-esc="involvement.church" />
+                            </div>
+                            <div
+                                t-if="involvement.opportunity"
+                                class="o_partner_overview_badge cursor-pointer"
+                                t-on-click="() => this.open({ res_model: 'crm.lead', res_id: involvement.opportunity.id })"
+                            >
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-comments-o" /></span>
+                                <b>Opportunity</b>
+                                <small class="text-muted">
+                                    <t t-esc="involvement.opportunity.stage" />
+                                    <t t-if="involvement.opportunity.user"> · <t t-esc="involvement.opportunity.user" /></t>
+                                </small>
+                            </div>
+                            <div t-if="involvement.translator" class="o_partner_overview_badge cursor-pointer" t-on-click="() => this.openPartnerAction('action_view_translated_letters')">
+                                <span class="o_partner_overview_badge_icon"><i class="fa fa-language" /></span>
+                                <b>Translator</b>
+                            </div>
+                        </div>
+                        <div class="o_partner_overview_chips">
+                            <span
+                                t-if="involvement.group"
+                                class="o_partner_overview_chip cursor-pointer"
+                                t-on-click="() => this.open({ res_model: 'res.partner', res_id: involvement.group.id })"
+                            >
+                                <i class="fa fa-home me-1" /><t t-esc="involvement.group.name" /> · <t t-esc="involvement.group.members" />
+                            </span>
+                            <span
+                                t-if="involvement.protection_due"
+                                class="o_partner_overview_chip o_partner_overview_chip_warn cursor-pointer"
+                                t-on-click="() => props.openContext('ctx_involvement')"
+                            >
+                                <i class="fa fa-shield me-1" />Criminal record due
+                            </span>
+                            <span t-if="involvement.relations" class="o_partner_overview_chip">
+                                <i class="fa fa-exchange me-1" /><t t-esc="involvement.relations" /> relation(s)
+                            </span>
+                        </div>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+
+</templates>

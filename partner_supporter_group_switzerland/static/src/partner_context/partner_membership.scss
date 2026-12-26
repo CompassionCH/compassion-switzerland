@@ -1,0 +1,89 @@
+// Copyright 2026 Compassion CH
+// License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
+
+.o_partner_membership {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: map-get($spacers, 2) map-get($spacers, 3);
+  margin-bottom: map-get($spacers, 2);
+  padding: map-get($spacers, 2) map-get($spacers, 3);
+  border-left: 4px solid $secondary;
+  border-radius: $border-radius;
+  background-color: rgba($secondary, 0.08);
+
+  @each $colour in warning, info, success {
+    &.o_partner_membership_#{$colour} {
+      border-left-color: map-get($theme-colors, $colour);
+      background-color: rgba(map-get($theme-colors, $colour), 0.12);
+
+      .o_partner_membership_icon {
+        color: map-get($theme-colors, $colour);
+      }
+    }
+  }
+
+  .o_partner_membership_icon {
+    font-size: 1.4em;
+  }
+
+  .o_partner_membership_parent {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+
+    a {
+      font-size: 1.05em;
+      font-weight: 600;
+    }
+  }
+
+  .o_partner_membership_members {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: map-get($spacers, 1);
+    margin-left: auto;
+  }
+
+  .o_partner_membership_member {
+    display: inline-flex;
+    align-items: center;
+    gap: map-get($spacers, 1);
+    padding: 2px 10px 2px 2px;
+    border: 1px solid $border-color;
+    border-radius: 999px;
+    background-color: $o-view-background-color;
+    color: $body-color;
+
+    img {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    &.o_partner_membership_me {
+      border-color: $o-action;
+      font-weight: 600;
+    }
+  }
+}
+
+.o_partner_membership_add_alias {
+  display: inline-block;
+  margin-bottom: map-get($spacers, 2);
+  font-size: 0.9em;
+}
+
+.o_partner_membership_edit {
+  margin-left: map-get($spacers, 2);
+  font-size: 0.9em;
+}
+
+.o_partner_membership_field {
+  display: flex;
+  align-items: center;
+  gap: map-get($spacers, 2);
+  margin-bottom: map-get($spacers, 2);
+}

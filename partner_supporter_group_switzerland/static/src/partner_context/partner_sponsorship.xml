@@ -1,0 +1,412 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates xml:space="preserve">
+
+    <t t-name="partner_supporter_group_switzerland.PartnerSponsorship">
+        <div class="o_partner_sponsorship o_partner_overview">
+
+            <div t-if="data.figures.length" class="o_partner_overview_figures">
+                <div
+                    t-foreach="data.figures"
+                    t-as="figure"
+                    t-key="figure.key"
+                    class="o_partner_overview_figure"
+                    t-att-role="figure.action ? 'button' : undefined"
+                    t-on-click="() => figure.action and this.openPartnerAction(figure.action)"
+                >
+                    <small t-esc="figure.label" />
+                    <strong t-esc="figure.value" />
+                    <small t-if="figure.detail" class="text-muted" t-esc="figure.detail" />
+                </div>
+            </div>
+
+            <div
+                t-foreach="list('leaving')"
+                t-as="child"
+                t-key="child.contract_id"
+                class="o_partner_sponsorship_child o_partner_sponsorship_edge_danger o_partner_sponsorship_leaving"
+            >
+                <span class="o_partner_sponsorship_photo o_partner_sponsorship_initial" t-esc="child.initial" />
+                <div>
+                    <b t-esc="child.name" />
+                    <img t-if="child.flag" class="o_partner_sponsorship_flag" t-att-src="child.flag" t-att-alt="child.country" />
+                    <small class="d-block text-muted">left, no new child yet</small>
+                </div>
+                <div class="o_partner_sponsorship_state">
+                    <span class="o_partner_sponsorship_chip o_partner_sponsorship_chip_danger">
+                        <i class="fa fa-exchange" />
+                        <t t-if="child.since">SUB since <t t-esc="child.since" /></t><t t-else="">SUB</t>
+                    </span>
+                    <small class="text-muted">
+                        <t t-esc="child.state" /><t t-if="child.follower"> · <t t-esc="child.follower" /></t>
+                    </small>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.openSub(child.contract_id)">Follow the SUB</button>
+            </div>
+
+            <div t-if="children.lines.length">
+                <h5>
+                    <span><t t-if="single">Sponsored child</t><t t-else="">Sponsored children</t></span>
+                    <span class="o_partner_sponsorship_links">
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')">All sponsorships →</a>
+                        <a t-if="data.can_create" href="#" t-on-click.prevent="() => this.openPartnerAction('create_contract')">+ New sponsorship</a>
+                    </span>
+                </h5>
+                <div class="o_partner_sponsorship_children">
+                    <div
+                        t-foreach="children.lines"
+                        t-as="line"
+                        t-key="line.contract_id"
+                        t-attf-class="o_partner_sponsorship_child {{ edge(line) }}"
+                    >
+                        <button
+                            t-if="!single"
+                            type="button"
+                            class="o_partner_sponsorship_line"
+                            t-att-aria-expanded="isOpen(line) ? 'true' : 'false'"
+                            t-on-click="() => this.toggle(line)"
+                        >
+                            <img t-if="line.portrait" class="o_partner_sponsorship_photo" t-att-src="portraitUrl(line)" t-att-alt="line.name" />
+                            <span t-else="" class="o_partner_sponsorship_photo o_partner_sponsorship_initial" t-esc="line.initial" />
+                            <span>
+                                <b class="o_partner_sponsorship_name"><t t-esc="line.name" /><t t-if="line.age !== false">, <t t-esc="line.age" /></t></b>
+                                <span class="d-block text-muted">
+                                    <img t-if="line.flag" class="o_partner_sponsorship_flag" t-att-src="line.flag" alt="" />
+                                    <t t-esc="line.country" />
+                                </span>
+                            </span>
+                            <t t-call="partner_supporter_group_switzerland.SponsorshipDates" />
+                            <span class="o_partner_sponsorship_state">
+                                <t t-call="partner_supporter_group_switzerland.SponsorshipAlerts" />
+                                <span t-if="!line.usual" class="o_partner_sponsorship_chip" t-esc="line.type" />
+                                <span t-if="line.people.length" class="text-muted" t-esc="line.people.join(' · ')" />
+                            </span>
+                            <i class="fa fa-chevron-down o_partner_sponsorship_caret" />
+                        </button>
+                        <div t-if="isOpen(line)" class="o_partner_sponsorship_details">
+                            <div class="o_partner_sponsorship_head">
+                                <t t-if="single">
+                                    <img t-if="line.portrait" class="o_partner_sponsorship_photo" t-att-src="portraitUrl(line)" t-att-alt="line.name" />
+                                    <span t-else="" class="o_partner_sponsorship_photo o_partner_sponsorship_initial" t-esc="line.initial" />
+                                    <div class="o_partner_sponsorship_who">
+                                        <b class="o_partner_sponsorship_name"><t t-esc="line.name" /><t t-if="line.age !== false">, <t t-esc="line.age" /></t></b>
+                                        <div class="text-muted">
+                                            <img t-if="line.flag" class="o_partner_sponsorship_flag" t-att-src="line.flag" alt="" />
+                                            <t t-esc="line.country" />
+                                        </div>
+                                    </div>
+                                </t>
+                                <div class="o_partner_sponsorship_buttons">
+                                    <button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.open({ res_model: 'compassion.child', res_id: line.child_id })">Child</button>
+                                    <button type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.openSponsorship(line.contract_id)">Sponsorship</button>
+                                    <button t-if="line.sub" type="button" class="btn btn-secondary btn-sm" t-on-click="() => this.openSub(line.sub)">Follow the SUB</button>
+                                </div>
+                            </div>
+                            <div t-if="single and line.alerts.length" class="o_partner_sponsorship_chips">
+                                <t t-call="partner_supporter_group_switzerland.SponsorshipAlerts" />
+                            </div>
+                            <div class="o_partner_sponsorship_facts">
+                                <div t-if="line.code">
+                                    <small>Child code</small>
+                                    <span><t t-esc="line.code" /><CopyButton className="'o_partner_sponsorship_copy'" icon="'fa-clone'" content="line.code" successText="copiedText" /></span>
+                                </div>
+                                <div t-if="line.global_id">
+                                    <small>Child global ID</small>
+                                    <span><t t-esc="line.global_id" /><CopyButton className="'o_partner_sponsorship_copy'" icon="'fa-clone'" content="line.global_id" successText="copiedText" /></span>
+                                </div>
+                                <div t-if="line.birthday">
+                                    <small>Next birthday</small>
+                                    <span>
+                                        <t t-esc="line.birthday.date" />
+                                        <span t-if="line.birthday.soon" class="o_partner_sponsorship_chip">
+                                            <i class="fa fa-birthday-cake" />
+                                            <t t-if="line.birthday.days"><t t-esc="line.birthday.age" /> years old in <t t-esc="line.birthday.days" /> days</t>
+                                            <t t-else=""><t t-esc="line.birthday.age" /> years old today</t>
+                                        </span>
+                                    </span>
+                                </div>
+                                <div t-if="line.project">
+                                    <small>Project</small>
+                                    <span>
+                                        <a href="#" t-on-click.prevent="() => this.open({ res_model: 'compassion.project', res_id: line.project.id })" t-esc="line.project.code" />
+                                        · <span t-if="line.project.suspended" class="o_partner_sponsorship_text_danger">suspended</span><span t-else="">active</span>
+                                    </span>
+                                </div>
+                                <div t-if="line.since"><small>Sponsored since</small><span t-esc="line.since" /></div>
+                                <div t-if="line.leaves"><small>Planned end of the programme</small><span t-esc="line.leaves" /></div>
+                                <div t-if="line.payment">
+                                    <small>Paid until</small>
+                                    <span><t t-if="line.payment.until" t-esc="line.payment.until" /><t t-else="">nothing paid yet</t></span>
+                                </div>
+                                <div t-if="line.payment and line.payment.late">
+                                    <small>Late in payment</small>
+                                    <a href="#" class="o_partner_sponsorship_text_danger" t-on-click.prevent="() => this.open(line.payment.late.action)"><t t-esc="line.payment.late.amount" />, since <t t-esc="line.payment.late.since" /></a>
+                                </div>
+                                <t t-if="line.payer.id === line.correspondent.id">
+                                    <div><small>Payer and correspondent</small><span t-esc="line.payer.name" /></div>
+                                </t>
+                                <t t-else="">
+                                    <div><small>Payer</small><a href="#" t-on-click.prevent="() => this.openPartner(line.payer.id)" t-esc="line.payer.name" /></div>
+                                    <div><small>Correspondent</small><a href="#" t-on-click.prevent="() => this.openPartner(line.correspondent.id)" t-esc="line.correspondent.name" /></div>
+                                </t>
+                                <div t-if="line.language"><small>Letters in</small><span t-esc="line.language" /></div>
+                                <div><small>Type</small><span t-esc="line.type" /></div>
+                                <div t-if="line.origin"><small>Origin</small><span t-esc="line.origin" /></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <a
+                    t-if="children.more"
+                    href="#"
+                    class="o_partner_sponsorship_more"
+                    t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')"
+                >+ <t t-esc="children.more" /> more</a>
+            </div>
+            <div t-elif="data.children.no_access" class="o_partner_overview_card text-muted"><i class="fa fa-lock me-1" />No access</div>
+            <div t-elif="part('programmes') and !programmes.lines.length" class="o_partner_overview_card o_partner_overview_empty">
+                <i class="fa fa-child" />
+                <span>
+                    <b><t t-if="data.partial">No active sponsorship that you may see</t><t t-else="">No active sponsorship</t></b>
+                    <t t-if="former.last_end"> · the last one ended on <t t-esc="former.last_end" /></t>
+                    <t t-if="data.can_create"> · <a href="#" t-on-click.prevent="() => this.openPartnerAction('create_contract')">+ New sponsorship</a></t>
+                </span>
+            </div>
+
+            <div t-if="programmes.lines.length">
+                <h5>
+                    <span>Survival and Compassion Communities</span>
+                    <a t-if="!children.lines.length" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')">All sponsorships →</a>
+                </h5>
+                <div class="o_partner_sponsorship_children">
+                    <div
+                        t-foreach="programmes.lines"
+                        t-as="line"
+                        t-key="line.contract_id"
+                        t-attf-class="o_partner_sponsorship_child {{ edge(line) }}"
+                    >
+                        <div class="o_partner_sponsorship_line" role="button" t-on-click="() => this.openSponsorship(line.contract_id)">
+                            <span class="o_partner_sponsorship_photo o_partner_sponsorship_initial">
+                                <i t-attf-class="fa {{ line.communities ? 'fa-users' : 'fa-heartbeat' }}" />
+                            </span>
+                            <span>
+                                <b class="o_partner_sponsorship_name"><t t-if="line.communities">Compassion Communities</t><t t-else="">Survival</t></b>
+                                <span class="d-block text-muted">
+                                    <img t-if="line.flag" class="o_partner_sponsorship_flag" t-att-src="line.flag" alt="" />
+                                    <t t-if="line.country" t-esc="line.country" /><t t-else="">Country not set</t>
+                                    <t t-if="line.project"> · <a href="#" t-on-click.prevent.stop="() => this.open({ res_model: 'compassion.project', res_id: line.project.id })" t-esc="line.project.code" /></t>
+                                </span>
+                            </span>
+                            <t t-call="partner_supporter_group_switzerland.SponsorshipDates" />
+                            <span class="o_partner_sponsorship_state">
+                                <t t-call="partner_supporter_group_switzerland.SponsorshipAlerts" />
+                                <a
+                                    t-if="line.payment and line.payment.late"
+                                    href="#"
+                                    class="o_partner_sponsorship_text_danger"
+                                    t-on-click.prevent.stop="() => this.open(line.payment.late.action)"
+                                ><t t-esc="line.payment.late.amount" />, since <t t-esc="line.payment.late.since" /></a>
+                                <span t-if="line.ends" class="text-muted">ends in <t t-esc="line.ends" /></span>
+                                <span t-if="line.people.length" class="text-muted" t-esc="line.people.join(' · ')" />
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <a
+                    t-if="programmes.more"
+                    href="#"
+                    t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')"
+                >+ <t t-esc="programmes.more" /> more</a>
+            </div>
+
+            <a
+                t-if="part('group')"
+                href="#"
+                t-on-click.prevent="() => this.openPartner(data.group.id)"
+            ><t t-esc="data.group.name" />: <t t-esc="data.group.count" /> other sponsorship(s) →</a>
+
+            <div t-if="letters.lines.length or gifts.total or gifts.yearly.length" class="o_partner_sponsorship_columns">
+                <div t-if="letters.lines.length" class="o_partner_overview_card">
+                    <h5>
+                        <span>Letters</span>
+                        <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsor_letters')" t-esc="allLettersLabel" />
+                    </h5>
+                    <div class="o_partner_sponsorship_filters">
+                        <button
+                            t-foreach="letterFilters"
+                            t-as="filter"
+                            t-key="filter.key"
+                            type="button"
+                            t-att-class="{ 'o_partner_sponsorship_filter': 1, active: state.filter === filter.key }"
+                            t-on-click="() => this.setFilter(filter.key)"
+                        >
+                            <t t-if="filter.key === 'all'">All</t>
+                            <t t-elif="filter.key === 'received'">Received</t>
+                            <t t-elif="filter.key === 'written'">Written</t>
+                            <t t-else="">On their way</t>
+                            <t t-esc="' ' + filter.count" />
+                        </button>
+                        <select
+                            t-if="letters.children.length > 1"
+                            class="o_partner_sponsorship_filter"
+                            aria-label="Child"
+                            t-on-change="(ev) => this.setChild(ev)"
+                        >
+                            <option value="0">All children</option>
+                            <option t-foreach="letters.children" t-as="child" t-key="child.id" t-att-value="child.id" t-esc="child.name" />
+                        </select>
+                    </div>
+                    <table class="table table-sm table-hover o_partner_sponsorship_table">
+                        <thead><tr><th>Date</th><th>Letter</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr t-if="!shownLetters.length"><td colspan="3" class="text-muted">No letter</td></tr>
+                            <tr
+                                t-foreach="shownLetters"
+                                t-as="letter"
+                                t-key="letter.id"
+                                class="cursor-pointer"
+                                t-on-click="() => this.open(letter.action)"
+                            >
+                                <td t-esc="letter.date" />
+                                <td>
+                                    <b t-if="letter.received" class="o_partner_sponsorship_text_received">← from <t t-esc="letter.child" /></b>
+                                    <b t-else="" class="o_partner_sponsorship_text_written">→ to <t t-esc="letter.child" /></b>
+                                    <small class="d-block text-muted" t-esc="letter.type" />
+                                </td>
+                                <td>
+                                    <span
+                                        t-if="letter.open"
+                                        t-attf-class="o_partner_sponsorship_chip {{ letter.kind === 'way' ? 'o_partner_sponsorship_chip_info' : 'o_partner_sponsorship_chip_warning' }}"
+                                        t-esc="letter.state"
+                                    />
+                                    <span t-else="" t-att-class="{ 'text-muted': letter.kind === 'other' }" t-esc="letter.state" />
+                                    <small
+                                        t-if="letter.reading"
+                                        t-attf-class="d-block {{ letter.read ? 'o_partner_sponsorship_text_success' : 'text-muted' }}"
+                                        t-esc="letter.reading"
+                                    />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <a t-if="hiddenLetters" href="#" t-on-click.prevent="() => this.showAllLetters()">Show <t t-esc="hiddenLetters" /> more</a>
+                    <a t-if="olderLetters" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsor_letters')">+ <t t-esc="olderLetters" /> more</a>
+                </div>
+                <div t-if="gifts.total or gifts.yearly.length" class="o_partner_overview_card">
+                    <h5>
+                        <span>Gifts to children</span>
+                        <a t-if="gifts.total" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsor_gifts')" t-esc="allGiftsLabel" />
+                    </h5>
+                    <div t-if="gifts.children.length > 1" class="o_partner_sponsorship_filters">
+                        <select class="o_partner_sponsorship_filter" aria-label="Child" t-on-change="(ev) => this.setGiftChild(ev)">
+                            <option value="0">All children</option>
+                            <option t-foreach="gifts.children" t-as="child" t-key="child.id" t-att-value="child.id" t-esc="child.name" />
+                        </select>
+                    </div>
+                    <table t-if="gifts.lines.length" class="table table-sm table-hover o_partner_sponsorship_table">
+                        <thead><tr><th>Date</th><th>Gift</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+                        <tbody>
+                            <tr
+                                t-foreach="shownGifts"
+                                t-as="gift"
+                                t-key="gift.id"
+                                class="cursor-pointer"
+                                t-on-click="() => this.open({ res_model: 'sponsorship.gift', res_id: gift.id })"
+                            >
+                                <td t-esc="gift.date" />
+                                <td>
+                                    <b>→ to <t t-esc="gift.child" /></b>
+                                    <small class="d-block text-muted"><t t-esc="gift.type" /><t t-if="gift.instructions"> · <t t-esc="gift.instructions" /></t></small>
+                                </td>
+                                <td class="text-end text-nowrap" t-esc="gift.amount" />
+                                <td>
+                                    <span t-attf-class="o_partner_sponsorship_gift_{{ gift.kind }}" t-esc="gift.state" />
+                                    <small t-if="gift.reason" class="d-block text-muted" t-esc="gift.reason" />
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <a t-if="hiddenGifts" href="#" t-on-click.prevent="() => this.showAllGifts()">Show <t t-esc="hiddenGifts" /> more</a>
+                    <a t-if="olderGifts" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsor_gifts')">+ <t t-esc="olderGifts" /> more</a>
+                    <t t-if="gifts.yearly.length">
+                        <h6 class="mt-3">Given every year</h6>
+                        <table class="table table-sm table-hover o_partner_sponsorship_table">
+                            <tbody>
+                                <tr
+                                    t-foreach="gifts.yearly"
+                                    t-as="gift"
+                                    t-key="gift_index"
+                                    class="cursor-pointer"
+                                    t-on-click="() => this.openSponsorship(gift.contract_id)"
+                                >
+                                    <td><b>→ to <t t-esc="gift.child" /></b></td>
+                                    <td t-esc="gift.type" />
+                                    <td class="text-end text-nowrap" t-esc="gift.amount" />
+                                </tr>
+                            </tbody>
+                        </table>
+                        <a t-if="gifts.yearly_more" href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsorships')">+ <t t-esc="gifts.yearly_more" /> more</a>
+                    </t>
+                </div>
+            </div>
+
+            <div t-if="former.series.length" class="o_partner_overview_card">
+                <h5>
+                    <span>Children sponsored before</span>
+                    <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_ended_sponsorships')">All ended sponsorships →</a>
+                </h5>
+                <div t-foreach="former.series" t-as="series" t-key="series.key" class="o_partner_sponsorship_series">
+                    <t t-foreach="series.links" t-as="link" t-key="link.contract_id">
+                        <span t-if="!link_first" class="text-muted">followed by →</span>
+                        <div
+                            t-attf-class="o_partner_sponsorship_link {{ link.running ? '' : 'o_partner_sponsorship_link_ended' }}"
+                            role="button"
+                            t-on-click="() => this.openSponsorship(link.contract_id)"
+                        >
+                            <span class="o_partner_sponsorship_photo o_partner_sponsorship_initial" t-esc="link.initial" />
+                            <span>
+                                <b t-esc="link.name" />
+                                <img t-if="link.flag" class="o_partner_sponsorship_flag" t-att-src="link.flag" t-att-alt="link.country" />
+                                <small class="d-block text-muted">
+                                    <t t-if="link.running">since <t t-esc="link.start" /></t>
+                                    <t t-else=""><t t-esc="link.start" /><t t-if="link.end !== link.start"> – <t t-esc="link.end" /></t></t>
+                                    <t t-if="link.reason"> · <span t-att-class="{ 'o_partner_sponsorship_text_warning': !link.by_child }" t-esc="link.reason" /></t>
+                                </small>
+                            </span>
+                        </div>
+                    </t>
+                </div>
+                <a
+                    t-if="former.more"
+                    href="#"
+                    t-on-click.prevent="() => this.openPartnerAction('action_view_ended_sponsorships')"
+                >+ <t t-esc="former.more" /> more</a>
+            </div>
+
+            <div t-if="!letters.lines.length and letters.total" class="text-muted">
+                <a href="#" t-on-click.prevent="() => this.openPartnerAction('action_view_sponsor_letters')"><t t-esc="letters.total" /> letter(s)</a>,
+                the last one on <t t-esc="letters.last" />
+            </div>
+            <div t-if="letterPreference and (children.lines.length or letters.total)" class="text-muted">
+                Child letters: <t t-esc="letterPreference" /> ·
+                <a href="#" t-on-click.prevent="() => props.openContext('ctx_followup', 'letter_delivery_preference')">change in Preferences</a>
+            </div>
+        </div>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.SponsorshipDates">
+        <span class="o_partner_sponsorship_dates">
+            <span t-if="line.since"><small>Since</small><t t-esc="line.since" /></span>
+            <span t-if="line.payment"><small>Paid until</small><t t-if="line.payment.until" t-esc="line.payment.until" /><t t-else="">nothing paid yet</t></span>
+        </span>
+    </t>
+
+    <t t-name="partner_supporter_group_switzerland.SponsorshipAlerts">
+        <t t-foreach="line.alerts" t-as="alert" t-key="alert.key">
+            <span t-attf-class="o_partner_sponsorship_chip o_partner_sponsorship_chip_{{ alert.level }}">
+                <i t-attf-class="fa {{ alert.icon }}" /><t t-esc="alert.label" />
+            </span>
+            <small t-if="alert.detail" class="text-muted" t-esc="alert.detail" />
+        </t>
+    </t>
+
+</templates>

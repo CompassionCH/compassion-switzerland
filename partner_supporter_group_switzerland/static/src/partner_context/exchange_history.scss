@@ -1,0 +1,130 @@
+.o_exchange_history {
+  .o_exchange_history_title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: map-get($spacers, 2);
+    margin: map-get($spacers, 1) 0 map-get($spacers, 2);
+  }
+
+  .o_exchange_history_filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: map-get($spacers, 1);
+    margin-bottom: map-get($spacers, 2);
+
+    .btn {
+      border: $border-width solid $border-color;
+      border-radius: $border-radius-pill;
+      padding: 0 map-get($spacers, 2);
+      background-color: $o-view-background-color;
+
+      &.active {
+        border-color: $o-brand-primary;
+        background-color: rgba($o-brand-primary, 0.1);
+        color: $o-brand-primary;
+        font-weight: 600;
+      }
+    }
+  }
+
+  .o_exchange_history_line,
+  .o_exchange_history_activity {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr);
+    gap: map-get($spacers, 2);
+    padding: map-get($spacers, 2) 0;
+    border-top: $border-width solid $border-color;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba($o-brand-primary, 0.04);
+    }
+  }
+
+  .o_exchange_history_activity {
+    border-top: 0;
+    padding: map-get($spacers, 1) 0;
+  }
+
+  .o_exchange_history_icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $white;
+    font-size: 12px;
+    background-color: $gray-500;
+  }
+
+  .o_exchange_history_icon_in {
+    background-color: $success;
+  }
+
+  .o_exchange_history_icon_out {
+    background-color: $info;
+  }
+
+  .o_exchange_history_icon_mass {
+    background-color: $gray-400;
+  }
+
+  .o_exchange_history_icon_note {
+    background-color: $warning;
+  }
+
+  .o_exchange_history_icon.o_exchange_history_type_Support {
+    background-color: #e23242;
+  }
+
+  .o_exchange_history_activity_overdue {
+    background-color: $danger;
+  }
+
+  .o_exchange_history_activity_today {
+    background-color: $warning;
+  }
+
+  .o_exchange_history_activity_planned {
+    background-color: $success;
+  }
+
+  .o_exchange_history_subject {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .o_exchange_history_tag {
+    font-size: $font-size-sm;
+    color: $o-brand-primary;
+
+    &.text-success {
+      color: darken($success, 15%) !important;
+    }
+
+    &.text-danger {
+      color: darken($danger, 8%) !important;
+    }
+  }
+
+  .o_exchange_history_mass {
+    .o_exchange_history_subject {
+      font-weight: normal;
+      color: $text-muted;
+    }
+  }
+
+  .o_exchange_history_body {
+    margin-top: map-get($spacers, 1);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+  }
+
+  .o_exchange_history_more {
+    text-align: center;
+    margin-top: map-get($spacers, 2);
+  }
+}
