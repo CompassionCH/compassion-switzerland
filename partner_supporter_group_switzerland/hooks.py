@@ -13,7 +13,7 @@ XML ids of the relation types created in the interface.
 import logging
 
 from .models.res_partner import COMPANY_KINDS
-from .tools.partner_dedup import clean_duplicates
+from .tools.partner_dedup import COUPLE_NAME, clean_duplicates
 
 _logger = logging.getLogger(__name__)
 
@@ -36,7 +36,7 @@ KIND_NAME_PATTERNS = {
     "association": r"verein\y|verband\y|club\y|\y(vereinigung|association"
     r"|associazione|f[ée]d[ée]ration)\y|\ye\.\s?v\.",
     "school": r"schule\y|\y([ée]cole|scuola|school)\y",
-    "couple": r"\s(und|u\.|et|e|and|&)\s|,\s*\w",
+    "couple": COUPLE_NAME,
 }
 
 EXISTING_RELATION_TYPES = [

@@ -267,22 +267,28 @@ export class PartnerFollowup extends Component {
   }
 
   /** A partner who unsubscribed by itself is subscribed again only after a
-   * confirmation. The dialog shows its Cancel button only with a cancel
-   * callback, which does nothing here. */
+   * confirmation, also when the user may not see whether it did. The dialog
+   * shows its Cancel button only with a cancel callback, which does nothing
+   * here. */
   toggleMailings() {
     const unsubscribed = this.unsubscribed;
     if (this.subscribed) {
       return this.update("opt_out", true);
     }
-    if (!unsubscribed) {
+    const unknown = this.props.data.unsubscribed?.no_access;
+    if (!unsubscribed && !unknown) {
       return this.update("opt_out", false);
     }
     this.dialog.add(ConfirmationDialog, {
       title: _t("Subscribe again?"),
-      body: _t(
-        "This partner unsubscribed from %s. Subscribe again only if the partner asked for it.",
-        unsubscribed.list,
-      ),
+      body: unknown
+        ? _t(
+            "You can't see whether this partner unsubscribed. Subscribe again only if the partner asked for it.",
+          )
+        : _t(
+            "This partner unsubscribed from %s. Subscribe again only if the partner asked for it.",
+            unsubscribed.list,
+          ),
       confirmLabel: _t("Subscribe again"),
       confirm: () => this.callAndReload("action_resubscribe"),
       cancel: () => undefined,

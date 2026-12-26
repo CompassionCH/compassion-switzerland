@@ -6,7 +6,7 @@ from odoo import Command
 from odoo.tests import TransactionCase, tagged
 
 from .. import hooks
-from ..hooks import _group_title_ids, post_init_hook
+from ..hooks import _group_title_ids, _kinds_by_rules, post_init_hook
 from ..tools.partner_dedup import clean_duplicates
 
 
@@ -86,6 +86,24 @@ class TestPartnerDedup(TransactionCase):
                 karin = self._person("Karin", lastname, email=email)
                 self._clean()
                 self.assertEqual(karin.parent_id, family)
+
+    def test_couple_without_plural_title(self):
+        """A record with the first names of a couple is a family: it becomes the
+        group of the persons sharing its address or its e-mail, never a member."""
+        for lastname, vals in (
+            ("Couplea", {"street": "Weg 3", "zip": "1300"}),
+            ("Coupleb", {"email": "coupleb@example.ch"}),
+        ):
+            with self.subTest(vals=vals):
+                couple = self._person("Karin und Martin", lastname, **vals)
+                karin = self._person("Karin", lastname, **vals)
+                self._clean()
+                self.assertFalse(couple.parent_id)
+                self.assertEqual(karin.parent_id, couple)
+                self.assertEqual(
+                    _kinds_by_rules(self.env, couple.ids),
+                    {couple.id: "supporter_group"},
+                )
 
     def test_same_street_of_unknown_town(self):
         """The same name and street are the same person only in the same town."""

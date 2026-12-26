@@ -10,14 +10,14 @@ are not companies.
 1. The children of a person that carry nothing of their own (name, e-mail,
    address, phone numbers, birthdate) are archived, their relations moved to the
    parent.
-2. The persons with the last name and address of a partner with a plural title
-   become its members.
+2. The persons with the last name and address of a family become its members. A
+   family is a partner with a plural title, or with the first names of a couple.
 3. The persons with the same last name and other first names, sharing an
    e-mail or an address (spouses, households), become the members of a new
    supporter group.
 4. The same person recorded several times is merged, in jobs: same e-mail and
    first name (or one missing), same name and address, same name and phone. A
-   family (a plural title) is never merged with one of its persons.
+   family is never merged with one of its persons.
    Partners with more than one user or running sponsorship are never merged:
    a review activity is scheduled instead.
 
@@ -26,6 +26,8 @@ never put together nor merged. A partner without company goes with any other.
 
 RUNNING_CONTRACT leaves out the ended sponsorships, which are moved to the kept
 partner. INFO_FIELDS are counted to keep the partner with the most information.
+COUPLE_NAME finds the first names of a couple ("Karin und Martin"), here and in the
+SQL rules of the kinds.
 """
 
 import logging
@@ -38,6 +40,7 @@ from odoo.addons.crm_request.tools import partner_cleanup as cleanup
 _logger = logging.getLogger(__name__)
 
 RUNNING_CONTRACT = "state NOT IN ('terminated', 'cancelled')"
+COUPLE_NAME = r"\s(und|u\.|et|e|and|&)\s|,\s*\w"
 MISTER = "base.res_partner_title_mister"
 MADAM = "base.res_partner_title_madam"
 GROUP_TITLE_BY_GENDERS = {
@@ -101,6 +104,14 @@ def _compatible_names(one, other):
         or not _key(other[field])
         or _key(one[field]) == _key(other[field])
         for field in ("firstname", "lastname")
+    )
+
+
+def _is_family(row, group_title_ids):
+    """Whether a person is a couple or a family, as for its kind: from its title, or
+    from its first names."""
+    return row["title"] in group_title_ids or bool(
+        re.search(COUPLE_NAME, row["firstname"] or "", re.IGNORECASE)
     )
 
 
@@ -269,12 +280,12 @@ def attach_members(env, group_title_ids, partner_ids=None):
     persons = _read_persons(env.cr, partner_ids)
     groups = defaultdict(list)
     for person in persons.values():
-        if person["title"] in group_title_ids and person["home"]:
+        if person["home"] and _is_family(person, group_title_ids):
             groups[(person["last"], person["home"])].append(person["id"])
     matches = defaultdict(list)
     ambiguous = 0
     for person in persons.values():
-        if person["title"] in group_title_ids or not person["first"]:
+        if not person["first"] or _is_family(person, group_title_ids):
             continue
         matching = [
             group_id
@@ -304,8 +315,8 @@ def attach_members(env, group_title_ids, partner_ids=None):
 def group_households(env, group_title_ids, partner_ids=None):
     """Persons with the same last name and other first names, sharing an
     e-mail (spouses sharing a mailbox) or an address (a household), with a
-    compatible address. If one of them has a plural title, the others become
-    its members, whether or not it has a first name; otherwise a new supporter
+    compatible address. If one of them is a family, the others become its
+    members, whether or not it has a first name; otherwise a new supporter
     group gets them all as members. Persons with the same first name are the same
     person, merged later."""
     persons = _read_persons(env.cr, partner_ids)
@@ -321,18 +332,18 @@ def group_households(env, group_title_ids, partner_ids=None):
     created = 0
     for ids in _clusters(keys):
         rows = [persons[pid] for pid in ids]
-        plural = [r for r in rows if r["title"] in group_title_ids]
-        firsts = [r["first"] for r in rows if r["title"] not in group_title_ids]
+        families = [r for r in rows if _is_family(r, group_title_ids)]
+        firsts = [r["first"] for r in rows if r not in families]
         if (
-            len(plural) > 1
+            len(families) > 1
             or not all(firsts)
             or len(set(firsts)) < len(firsts)
             or not _compatible_addresses(rows)
             or not _compatible_companies(rows)
         ):
             continue
-        if plural:
-            group_id = plural[0]["id"]
+        if families:
+            group_id = families[0]["id"]
         else:
             group_id = _create_group(env, rows).id
             created += 1
@@ -392,9 +403,9 @@ def _create_group(env, rows):
 
 def _same_person(rows, group_title_ids):
     """Whether the rows can all be the same person: one first name at most, and no
-    family (a plural title) beside a person with a first name."""
-    families = [r for r in rows if r["title"] in group_title_ids]
-    people = [r for r in rows if r["first"] and r["title"] not in group_title_ids]
+    family beside a person with a first name."""
+    families = [r for r in rows if _is_family(r, group_title_ids)]
+    people = [r for r in rows if r["first"] and r not in families]
     return len({r["first"] for r in rows if r["first"]}) <= 1 and not (
         families and people
     )
@@ -417,7 +428,7 @@ def _find_duplicate_groups(persons, group_title_ids):
             for phone in person["phones"]:
                 keys[("phone", person["full"], phone)].append(person["id"])
     for email, sharing in by_email.items():
-        single = [r for r in sharing if r["title"] not in group_title_ids]
+        single = [r for r in sharing if not _is_family(r, group_title_ids)]
         rows = single if any(r["first"] for r in single) else sharing
         if _same_person(rows, group_title_ids) and _compatible_addresses(rows):
             keys[("email",) + email] = [r["id"] for r in rows]

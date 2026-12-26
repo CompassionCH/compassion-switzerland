@@ -1200,9 +1200,10 @@ class ResPartner(models.Model):
         return "way", _("At the National Office")
 
     def _sponsorship_letters(self, sponsorships, ended):
-        """The most recent letters of the last 12 months and those still on
-        their way, with the numbers of all the letters of these months, the
-        total and the last one of all."""
+        """The most recent letters of the last 12 months and, of the same months,
+        those still on their way, with the numbers of all the letters of these
+        months, the total and the last one of all. Many older letters never got a
+        final state: they are left out."""
         letter_obj = self.env["correspondence"]
         domain = self._sponsorship_letter_domain()
         recent = domain + [("create_date", ">=", self._sponsorship_year_ago())]

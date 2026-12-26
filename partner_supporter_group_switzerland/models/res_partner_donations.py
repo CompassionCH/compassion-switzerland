@@ -223,7 +223,8 @@ class ResPartner(models.Model):
 
     def _context_donations(self):
         """Data of the donations context. Without the rights on the donations, there
-        is nothing else to show."""
+        is nothing else to show. The tax receipt is a Swiss certificate, in CHF: it
+        is only offered for a Swiss company."""
         today = fields.Date.context_today(self)
         partners = self._sponsorship_partners()
         lines = partners._given_lines(date(today.year - DONATION_YEARS + 1, 1, 1))
@@ -235,7 +236,8 @@ class ResPartner(models.Model):
             "once": self._donation_once(lines),
             "can_open_invoices": self.env["account.move"].has_access("read"),
             "can_open_thanks": self.env["partner.communication.job"].has_access("read"),
-            "can_print_receipt": self.env["print.tax_receipt"].has_access("create"),
+            "can_print_receipt": self.env.company.country_id.code == "CH"
+            and self.env["print.tax_receipt"].has_access("create"),
             "can_print_slip": self.env["print.sponsorship.bvr"].has_access("create"),
         }
         selected = max((self._given_date(line).year for line in lines), default=False)

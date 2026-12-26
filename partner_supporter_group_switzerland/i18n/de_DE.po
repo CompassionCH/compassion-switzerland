@@ -3030,6 +3030,16 @@ msgid "You can't see if they unsubscribed by themselves"
 msgstr "Du kannst nicht sehen, ob sich die Person selbst abgemeldet hat"
 
 #. module: partner_supporter_group_switzerland
+#. odoo-javascript
+#: code:addons/partner_supporter_group_switzerland/static/src/partner_context/partner_followup.esm.js:0
+msgid ""
+"You can't see whether this partner unsubscribed. Subscribe again only if the "
+"partner asked for it."
+msgstr ""
+"Du kannst nicht sehen, ob sich dieser Partner abgemeldet hat. Melde ihn nur "
+"wieder an, wenn er darum gebeten hat."
+
+#. module: partner_supporter_group_switzerland
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_form_context
 #: model_terms:ir.ui.view,arch_db:partner_supporter_group_switzerland.view_partner_member_form
 msgid "ZIP"

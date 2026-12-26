@@ -591,6 +591,15 @@ class TestDonationsContext(TransactionCase):
             [p.get_receipt(2026) for p in (group, thomas, claire)], [1100, 35, 7]
         )
 
+    def test_receipt_link_of_a_swiss_company(self):
+        """The tax receipt is a Swiss certificate: another office can't print it."""
+        office, _journal, _income = self._other_office()
+        donor = self.donor.with_context(allowed_company_ids=office.ids)
+        for country, offered in (("base.ch", True), ("base.pl", False)):
+            with self.subTest(country=country):
+                office.country_id = self.env.ref(country)
+                self.assertEqual(self._data(donor)["can_print_receipt"], offered)
+
     def test_receipt_to_come_of_a_supporter_group(self):
         """A group whose members only gave gets no receipt: none is announced."""
         group = self._partner(False, "Berger", partner_kind="supporter_group")
