@@ -18,8 +18,8 @@ msgstr ""
 #. module: my_compassion_switzerland
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.donation_form_swiss_contact
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.giving_limits_modal_swiss_contact
-msgid "(Mo-Fri: 9.00-14.00)"
-msgstr "(Lun-Ven: 9h00-14h00)"
+msgid "(Mon, Tue, Thu, Fri: 9.00-14.00)"
+msgstr "(Lun, mar, jeu, ven: 9h00-14h00)"
 
 #. module: my_compassion_switzerland
 #: model:donation.impact.line,description:my_compassion_switzerland.product_template_fund_wtp_before1
@@ -828,24 +828,6 @@ msgstr "Plus de 260’000 femmes perdent la vie lors de l’accouchement"
 #: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.advocate_engagement_form_view
 msgid "Picture"
 msgstr "Photo"
-
-#. module: my_compassion_switzerland
-#: model_terms:ir.ui.view,arch_db:my_compassion_switzerland.user_settings_swiss_contact
-msgid ""
-"Please contact Compassion for assistance at:\n"
-"                    <br/>\n"
-"                    info@compassion.ch\n"
-"                    <br/>\n"
-"                    024 434 21 24"
-msgstr ""
-"Veuillez contacter Compassion\n"
-"                                                            pour\n"
-"                                                            assistance\n"
-"                                                            à:\n"
-"                                                                <br/>\n"
-"                                                                info@compassion.ch\n"
-"                                                                <br/>\n"
-"                                                                024 434 21 24"
 
 #. module: my_compassion_switzerland
 #. odoo-javascript
